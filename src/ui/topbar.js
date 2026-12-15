@@ -1,5 +1,5 @@
 // Top bar (UI.md §3): 56 px pandan bar with brand, context text, star total,
-// EN/BM toggle and "Switch student".
+// EN/BM toggle, and "Switch student" (map) or a Map link (level screen).
 import { t, onLangChange } from '../i18n/i18n.js';
 import { createLangToggle } from './lang-toggle.js';
 
@@ -22,9 +22,11 @@ export function starTotal(progress) {
  * @param {object} ctx app context (store, go)
  * @param {object} [opts]
  * @param {() => string} [opts.context] text after the brand, re-read on every refresh
+ * @param {boolean} [opts.showSwitch] show "Switch student" (default true)
+ * @param {boolean} [opts.showMap] show a Map link to '#/map' (default false)
  * @returns {{ el: HTMLElement, refresh: () => void, destroy: () => void }}
  */
-export function createTopbar(ctx, { context = () => '' } = {}) {
+export function createTopbar(ctx, { context = () => '', showSwitch = true, showMap = false } = {}) {
   const el = document.createElement('header');
   el.className = 'topbar';
   el.innerHTML = `
@@ -33,21 +35,25 @@ export function createTopbar(ctx, { context = () => '' } = {}) {
     <span class="topbar__spacer"></span>
     <span class="topbar__stars"><span class="topbar__star" aria-hidden="true">★</span><span class="topbar__stars-text"></span></span>
     <span class="topbar__toggle"></span>
-    <button type="button" class="btn btn-on-pandan topbar__switch" data-i18n="topbar.switch"></button>`;
+    ${showMap ? '<a class="btn btn-on-pandan topbar__map" href="#/map"></a>' : ''}
+    ${showSwitch ? '<button type="button" class="btn btn-on-pandan topbar__switch"></button>' : ''}`;
 
   const toggle = createLangToggle({ variant: 'pandan' });
   el.querySelector('.topbar__toggle').replaceWith(toggle.el);
   const ctxEl = el.querySelector('.topbar__context');
   const starsEl = el.querySelector('.topbar__stars-text');
 
-  el.querySelector('.topbar__switch').addEventListener('click', () => {
+  const switchBtn = el.querySelector('.topbar__switch');
+  const mapLink = el.querySelector('.topbar__map');
+  switchBtn?.addEventListener('click', () => {
     ctx.store.logout();
     ctx.go('#/login');
   });
 
   function refresh() {
     el.querySelector('.topbar__brand').textContent = t('brand');
-    el.querySelector('.topbar__switch').textContent = t('topbar.switch');
+    if (switchBtn) switchBtn.textContent = t('topbar.switch');
+    if (mapLink) mapLink.textContent = t('topbar.map');
     ctxEl.textContent = context();
     starsEl.textContent = t('topbar.stars', { n: starTotal(ctx.store.progress) });
   }

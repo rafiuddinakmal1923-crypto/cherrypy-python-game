@@ -1,9 +1,13 @@
 // World map placeholder (route '#/map') until M7: top bar, welcome card,
-// Save backup and a disabled Report card button.
+// a compact list of every level (number, title, stars), Save backup and a
+// disabled Report card button.
 import '../styles/map.css';
-import { t, onLangChange, applyI18n } from '../i18n/i18n.js';
+import { t, getLang, onLangChange, applyI18n } from '../i18n/i18n.js';
 import { createTopbar } from '../ui/topbar.js';
 import { downloadText } from '../store/download.js';
+import { escapeHtml } from '../ui/mini-markdown.js';
+import { pickText } from './level-logic.js';
+import { starsText } from './level-view.js';
 
 let cleanups = [];
 
@@ -41,6 +45,8 @@ export function render(root, ctx) {
     <section class="card map-welcome">
       <h1 class="map-welcome__title"></h1>
       <p class="map-welcome__text" data-i18n="map.comingSoon"></p>
+      <h2 class="map-levels__title" data-i18n="map.levelsTitle"></h2>
+      <ol class="map-levels"></ol>
       <div class="map-welcome__actions">
         <button type="button" class="btn btn-secondary map-save" data-i18n="map.saveBackup"></button>
         <button type="button" class="btn btn-secondary map-report" data-i18n="map.reportCard" disabled></button>
@@ -57,8 +63,35 @@ export function render(root, ctx) {
     ctx.toast('backup.saved');
   });
 
+  // Level list (placeholder until the real map in M7).
+  let levels = [];
+  const list = main.querySelector('.map-levels');
+  function renderLevels() {
+    const lang = getLang();
+    list.innerHTML = levels.map((level) => {
+      const stars = store.progress?.levels?.[String(level.id)]?.stars;
+      const n = ['passed', 'short', 'bonus'].filter((k) => stars?.[k]).length;
+      const title = pickText(level.title, lang);
+      const label = t('map.levelLink', { n: level.id, title, stars: n });
+      return `<li><a class="map-level" href="#/level/${level.id}" aria-label="${escapeHtml(label)}">
+        <span class="map-level__n">${level.id}</span>
+        <span class="map-level__title">${escapeHtml(title)}</span>
+        <span class="map-level__stars" aria-hidden="true">${starsText(stars)}</span></a></li>`;
+    }).join('');
+  }
+  let alive = true;
+  cleanups.push(() => {
+    alive = false;
+  });
+  Promise.resolve(ctx.levels).then((loaded) => {
+    if (!alive) return;
+    levels = loaded?.levels ?? [];
+    renderLevels();
+  }, () => {});
+
   function refresh() {
     applyI18n(screen);
+    renderLevels();
     // A student with no level activity yet hasn't been here before.
     const isNew = Object.keys(store.progress?.levels ?? {}).length === 0;
     main.querySelector('.map-welcome__title').textContent = t(isNew ? 'map.welcomeNew' : 'map.welcome', { name: firstName(student()?.name) });

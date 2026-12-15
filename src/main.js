@@ -10,6 +10,9 @@ import { createPythonStatus } from './app/python-status.js';
 import { createRouter } from './router.js';
 import * as loginScreen from './screens/login.js';
 import * as mapScreen from './screens/map.js';
+import * as levelScreen from './screens/level.js';
+import { parseLevelId } from './screens/level-view.js';
+import { loadLevels } from './levels/loader.js';
 
 const DEFAULT_CONFIG = { defaultLang: 'en', runTimeoutMs: 5000 };
 
@@ -90,6 +93,12 @@ async function boot() {
   const config = await loadConfig();
   const timeoutMs = Number(config.runTimeoutMs) > 0 ? Number(config.runTimeoutMs) : DEFAULT_CONFIG.runTimeoutMs;
   const python = createPythonStatus((handlers) => createRunner({ ...handlers, timeoutMs }));
+  // Level files are bundled; load them once at boot and share the promise.
+  // loadLevels never rejects: a broken level is reported in `errors` and skipped.
+  const levels = loadLevels().then((loaded) => {
+    if (loaded.errors.length) console.warn('Some levels could not be loaded', loaded.errors);
+    return loaded;
+  });
 
   const store = createStore();
   setLang(store.lastSummary()?.lang ?? config.defaultLang);
@@ -113,7 +122,11 @@ async function boot() {
     { path: '#/', screen: loginScreen },
     { path: '#/login', screen: loginScreen },
     { path: '#/map', screen: mapScreen, guard: needsStudent },
-    { path: '#/level/:id', redirect: '#/map' }, // built in M5
+    {
+      path: '#/level/:id',
+      screen: levelScreen,
+      guard: (c, params) => needsStudent(c) ?? (parseLevelId(params?.id) ? null : '#/map'),
+    },
     { path: '#/report', redirect: '#/map' }, // built in M8
   ];
   if (import.meta.env.DEV) {
@@ -124,6 +137,7 @@ async function boot() {
     store,
     python,
     config,
+    levels,
     i18n: { t, getLang, setLang, onLangChange },
     toast,
     banner,

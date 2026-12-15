@@ -87,7 +87,7 @@ Radii: 12 px buttons and inputs, 16 px cards, 20 px form card, 24 px dialog, 999
 - **Friendly error card** (Figma): confused-Robo icon, title "Robo got confused at line <n>", message from the error translator, link **Show Python's message** that expands the raw text. The editor highlights line n (turmeric 16% fill and a 3 px turmeric left edge) with a dotted marker.
 - **Not yet** (checks failed, no error): same card style but title "Not quite yet", message from the level's reason text, and the scenario label ("Test 2 · Unripe tree").
 - **Test chips:** one per scenario: "not run", "✓ passed", "✕ <label>". Shape and text, not colour alone.
-- **Hints panel:** opens under the story strip. Hint 1 always; hints 2 and 3 unlock after a failed run or 60 seconds. Render inline code and fenced code blocks from the hint text (a tiny Markdown subset: `` `code` `` and ```` ``` ```` blocks only).
+- **Hints panel:** opens under the story strip. Hint 1 always; hints 2 and 3 unlock one at a time: hint 2 after one failed run or 60 seconds on the level, hint 3 after two failed runs or 120 seconds. Render inline code and fenced code blocks from the hint text (a tiny Markdown subset: `` `code` `` and ```` ``` ```` blocks only).
 
 ### 4.4 Level passed (modal): Figma frame 4
 - Scrim; dialog 620 px: celebrating Robo, "Level <n> passed!", one-line summary, three stars, a row per star (Passed, Short code with the line target, Bonus with its task; dashed border while not earned), badge line, **Try the bonus** and **Next level**, "Progress saved on this PC".

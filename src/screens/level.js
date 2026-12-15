@@ -1,0 +1,608 @@
+// Level screen (route '#/level/:id'; UI.md §4.3, §4.4; Figma frames 3 and 4;
+// SRS FR-09 to FR-24). Story strip, hints panel, editor, temporary game view
+// (a text list of Robo's actions until M6), Output card and the Level passed
+// dialog. Student code runs only in the worker (ctx.python.runner); this
+// screen only shows the data that comes back.
+import '../styles/level.css';
+import { t, getLang, onLangChange, applyI18n } from '../i18n/i18n.js';
+import { createTopbar } from '../ui/topbar.js';
+import { createEditor } from '../editor/editor.js';
+import { renderInline, renderMini, escapeHtml } from '../ui/mini-markdown.js';
+import { getLevel } from '../levels/loader.js';
+import { starCount } from '../checker/checker.js';
+import { openDialog } from '../ui/dialog.js';
+import {
+  pakAbuAvatar, roboConfused, roboHappy, roboCelebrates, starBig, iconCheck, iconClock, iconChevronDown,
+} from '../ui/art.js';
+import {
+  pickText, scenarioChips, runOutcome, describeOutcome, applyRun, formatAction,
+} from './level-logic.js';
+import {
+  parseLevelId, levelContext, initialCode, chipText, hintPanelState, passRows, nextLevelHash,
+  createTimeTracker, worldKey,
+} from './level-view.js';
+
+/** How often time on the level is added to the store while the screen is open. */
+const TIME_SAVE_MS = 30_000;
+
+let current = null; // the live screen instance: { alive, cleanups }
+let speed = 1; // replay speed (1 or 2); kept across levels, used by the renderer in M6
+let storyCollapsed = false; // story strip folded to one line; kept across levels this session
+
+/** Set an element's i18n key (and params) and fill it now. */
+function setKey(el, key, params) {
+  el.setAttribute('data-i18n', key);
+  if (params) el.setAttribute('data-i18n-params', JSON.stringify(params));
+  else el.removeAttribute('data-i18n-params');
+  el.textContent = t(key, params);
+}
+
+/** Friendly screen when the level file could not be loaded. */
+function renderLoadFailed(root, ctx, inst) {
+  const screen = document.createElement('div');
+  screen.className = 'screen level level--failed';
+  const topbar = createTopbar(ctx, { showSwitch: false, showMap: true });
+  inst.cleanups.push(topbar.destroy);
+  const main = document.createElement('main');
+  main.className = 'level-failed';
+  main.innerHTML = `
+    <section class="card level-failed__card">
+      ${roboConfused(56)}
+      <h1 class="level-failed__text" data-i18n="level.loadFailed"></h1>
+      <a class="btn btn-primary" href="#/map" data-i18n="topbar.map"></a>
+    </section>`;
+  screen.append(topbar.el, main);
+  root.append(screen);
+  applyI18n(screen);
+  inst.cleanups.push(onLangChange(() => applyI18n(screen)));
+}
+
+/**
+ * @param {HTMLElement} root
+ * @param {object} ctx app context (store, python, levels, go)
+ * @param {{ id?: string }} params route params
+ */
+export async function render(root, ctx, params = {}) {
+  const inst = { alive: true, cleanups: [] };
+  current = inst;
+  const { store, python } = ctx;
+  const id = parseLevelId(params.id);
+  let loaded = null;
+  try {
+    loaded = await ctx.levels;
+  } catch (err) {
+    console.error('Levels failed to load', err);
+  }
+  if (!inst.alive) return;
+  const level = id ? getLevel(loaded, id) : undefined;
+  if (!level || !store.progress) {
+    renderLoadFailed(root, ctx, inst);
+    return;
+  }
+
+  const key = String(level.id);
+  const sid = store.progress.student.id;
+  const sameStudent = () => store.progress?.student?.id === sid;
+  /** The stored entry, read fresh each time (a run replaces the object). */
+  const entry = () => (sameStudent() ? store.progress.levels?.[key] ?? null : null);
+
+  // Create the entry on first open and note when it was first opened.
+  store.level(level.id);
+  if (!entry()?.firstOpenedAt) {
+    const nowIso = new Date().toISOString();
+    store.update((p) => {
+      if (p.levels[key]) p.levels[key].firstOpenedAt = nowIso;
+    });
+  }
+
+  // State for this visit.
+  const clock = createTimeTracker();
+  let failedRuns = 0;
+  let running = false;
+  let last = null; // { outcome, code, newly } of the last run, or { internal: true }
+  let rawOpen = false;
+  let passDialog = null; // { handle, fill }
+
+  const screen = document.createElement('div');
+  screen.className = 'screen level';
+  screen.dataset.world = level.world;
+
+  const topbar = createTopbar(ctx, { context: () => levelContext(level, t), showSwitch: false, showMap: true });
+  inst.cleanups.push(topbar.destroy);
+
+  const api = Array.isArray(level.api) ? level.api : [];
+  const body = document.createElement('div');
+  body.className = 'level__body';
+  body.innerHTML = `
+    <section class="story" data-collapsed="${storyCollapsed}">
+      <span class="story__avatar">${pakAbuAvatar(56)}</span>
+      <div class="story__text">
+        <div class="story__head">
+          <h1 class="story__title"></h1>
+          <span class="concept-chip story__concept" data-i18n="concept.${escapeHtml(level.concept)}"></span>
+        </div>
+        <div class="story__more" id="story-more">
+          <p class="story__story"></p>
+          <p class="story__task"></p>
+        </div>
+      </div>
+      <button type="button" class="btn btn-secondary story__hint" aria-expanded="false" aria-controls="hints-panel"></button>
+      <button type="button" class="icon-btn story__fold" aria-controls="story-more">${iconChevronDown()}</button>
+    </section>
+    <section class="hints" id="hints-panel" aria-labelledby="hints-title" hidden>
+      <div class="hints__head">
+        <h2 class="hints__title" id="hints-title" data-i18n="hints.title"></h2>
+        <button type="button" class="link-button hints__close" data-i18n="hints.close"></button>
+      </div>
+      <ol class="hints__list"></ol>
+      <div class="hints__foot">
+        <button type="button" class="btn btn-secondary hints__next" data-i18n="hints.next"></button>
+        <p class="hints__note"></p>
+      </div>
+    </section>
+    <main class="workspace">
+      <section class="editor-panel">
+        <div class="editor-panel__bar">
+          <span class="editor-panel__file code">main.py</span>
+          <span class="editor-panel__spacer"></span>
+          <button type="button" class="btn btn-code editor-panel__reset" data-i18n="level.reset"></button>
+          <button type="button" class="btn btn-accent editor-panel__run"></button>
+        </div>
+        <div class="editor-panel__code"></div>
+        <p class="editor-panel__foot">
+          <span class="editor-panel__knows" data-i18n="level.robotKnows"></span>
+          ${api.map((name) => `<code class="editor-panel__fn">${escapeHtml(name)}()</code>`).join(' ')}
+        </p>
+      </section>
+      <div class="side">
+        <section class="card game-card" aria-labelledby="game-title">
+          <div class="game-card__head">
+            <h2 class="game-card__title" id="game-title"></h2>
+            <span class="game-card__spacer"></span>
+            <span class="game-card__readout"></span>
+            <div class="speed" role="group" data-i18n-aria="game.speed">
+              <button type="button" class="speed__btn" data-speed="1" data-i18n="game.speed1"></button>
+              <button type="button" class="speed__btn" data-speed="2" data-i18n="game.speed2"></button>
+            </div>
+          </div>
+          <div class="game-card__body">
+            <ol class="action-list code" data-i18n-aria="game.listLabel"></ol>
+            <p class="game-card__empty"></p>
+          </div>
+        </section>
+        <section class="card output-card" aria-labelledby="output-title" aria-live="polite">
+          <h2 class="output-card__label" id="output-title" data-i18n="level.output"></h2>
+          <div class="output-card__scroll">
+            <p class="output-card__empty"></p>
+            <div class="stdout" hidden>
+              <span class="stdout__label" data-i18n="level.printed"></span>
+              <pre class="stdout__text"></pre>
+            </div>
+            <div class="message" hidden>
+              <span class="message__icon"></span>
+              <div class="message__body">
+                <p class="message__title"></p>
+                <p class="message__text"></p>
+                <p class="message__scenario"></p>
+                <button type="button" class="message__toggle" aria-expanded="false" aria-controls="python-raw"></button>
+                <pre class="message__raw" id="python-raw" hidden></pre>
+              </div>
+            </div>
+            <ul class="chips" data-i18n-aria="level.tests"></ul>
+          </div>
+        </section>
+      </div>
+    </main>`;
+  screen.append(topbar.el, body);
+  root.append(screen);
+
+  const $ = (sel) => body.querySelector(sel);
+  const strip = $('.story');
+  const hintBtn = $('.story__hint');
+  const foldBtn = $('.story__fold');
+  const hintsPanel = $('.hints');
+  const hintsList = $('.hints__list');
+  const hintsNext = $('.hints__next');
+  const hintsNote = $('.hints__note');
+  const runBtn = $('.editor-panel__run');
+  const resetBtn = $('.editor-panel__reset');
+  const codeHost = $('.editor-panel__code');
+  const gameTitle = $('.game-card__title');
+  const readout = $('.game-card__readout');
+  const actionList = $('.action-list');
+  const gameEmpty = $('.game-card__empty');
+  const outScroll = $('.output-card__scroll');
+  const outEmpty = $('.output-card__empty');
+  const stdoutBox = $('.stdout');
+  const stdoutText = $('.stdout__text');
+  const msg = $('.message');
+  const msgIcon = $('.message__icon');
+  const msgTitle = $('.message__title');
+  const msgText = $('.message__text');
+  const msgScenario = $('.message__scenario');
+  const msgToggle = $('.message__toggle');
+  const msgRaw = $('.message__raw');
+  const chipsEl = $('.chips');
+  const speedBtns = [...body.querySelectorAll('.speed__btn')];
+
+  // ---------- Editor ----------
+  function saveCode(code) {
+    if (!sameStudent()) return;
+    store.update((p) => {
+      if (p.levels[key]) p.levels[key].code = code;
+    });
+  }
+  const editor = createEditor(codeHost, {
+    doc: initialCode(entry(), level),
+    onChange: saveCode,
+    label: t('level.editorLabel'),
+  });
+  inst.cleanups.push(() => editor.destroy());
+  // Ctrl+Enter runs (captured before CodeMirror's own Mod-Enter).
+  codeHost.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      e.preventDefault();
+      e.stopPropagation();
+      run();
+    }
+  }, true);
+
+  resetBtn.addEventListener('click', () => {
+    if (!window.confirm(t('level.resetConfirm'))) return;
+    editor.setCode(level.starterCode);
+    saveCode(level.starterCode);
+    editor.focus();
+  });
+
+  // ---------- Story strip ----------
+  function renderStory() {
+    const lang = getLang();
+    $('.story__title').textContent = pickText(level.title, lang);
+    $('.story__story').textContent = pickText(level.story, lang);
+    $('.story__task').innerHTML = renderInline(pickText(level.task, lang));
+    strip.dataset.collapsed = String(storyCollapsed);
+    foldBtn.setAttribute('aria-expanded', String(!storyCollapsed));
+    foldBtn.setAttribute('aria-label', t(storyCollapsed ? 'level.storyShow' : 'level.storyHide'));
+    foldBtn.title = foldBtn.getAttribute('aria-label');
+    editor.view.contentDOM.setAttribute('aria-label', t('level.editorLabel'));
+  }
+  foldBtn.addEventListener('click', () => {
+    storyCollapsed = !storyCollapsed;
+    renderStory();
+  });
+
+  // ---------- Hints (FR-22) ----------
+  const hintState = () => hintPanelState({ hintsUsed: entry()?.hintsUsed ?? 0, failedRuns, secondsOpen: clock.elapsed() });
+
+  function renderHintFoot() {
+    const s = hintState();
+    hintBtn.textContent = t('level.hint', { n: s.left });
+    hintsNext.hidden = !s.canOpenNext;
+    if (s.allOpen) hintsNote.textContent = t('hints.allOpen');
+    else if (s.lockedSeconds != null) hintsNote.textContent = t('hints.locked', { s: s.lockedSeconds });
+    else hintsNote.textContent = '';
+    hintsNote.hidden = hintsNote.textContent === '';
+  }
+
+  function renderHints() {
+    const lang = getLang();
+    const { opened } = hintState();
+    const scroll = hintsList.scrollTop;
+    hintsList.innerHTML = (level.hints ?? []).slice(0, opened).map((h, i) => `
+      <li class="hint" tabindex="-1">
+        <span class="hint__n">${escapeHtml(t('hints.n', { n: i + 1 }))}</span>
+        <div class="hint__text">${renderMini(pickText(h, lang))}</div>
+      </li>`).join('');
+    hintsList.scrollTop = scroll;
+    hintBtn.setAttribute('aria-expanded', String(!hintsPanel.hidden));
+    renderHintFoot();
+  }
+
+  function openNextHint() {
+    const s = hintState();
+    if (!s.canOpenNext || !sameStudent()) return;
+    store.update((p) => {
+      const e = p.levels[key];
+      if (e) e.hintsUsed = Math.min(3, (e.hintsUsed ?? 0) + 1);
+    });
+    renderHints();
+    const items = hintsList.querySelectorAll('.hint');
+    const newest = items[items.length - 1];
+    newest?.scrollIntoView({ block: 'nearest' });
+    newest?.focus({ preventScroll: true });
+  }
+
+  function setHintsOpen(open) {
+    hintsPanel.hidden = !open;
+    if (open && hintState().opened === 0) openNextHint();
+    else renderHints();
+  }
+  hintBtn.addEventListener('click', () => setHintsOpen(hintsPanel.hidden));
+  $('.hints__close').addEventListener('click', () => {
+    setHintsOpen(false);
+    hintBtn.focus();
+  });
+  hintsNext.addEventListener('click', openNextHint);
+
+  // ---------- Game view (temporary text list until M6) ----------
+  function syncSpeed() {
+    for (const b of speedBtns) b.setAttribute('aria-pressed', String(Number(b.dataset.speed) === speed));
+  }
+  for (const b of speedBtns) {
+    b.addEventListener('click', () => {
+      speed = Number(b.dataset.speed);
+      syncSpeed();
+    });
+  }
+
+  function renderGame() {
+    const lang = getLang();
+    const scenarios = level.scenarios ?? [];
+    const shownId = last?.outcome?.shownScenarioId ?? scenarios[0]?.id;
+    const shown = scenarios.find((s) => s.id === shownId) ?? scenarios[0];
+    gameTitle.textContent = t('game.title', { world: t(worldKey(level.world)), scenario: pickText(shown?.label, lang) });
+    const actions = last?.outcome?.actions ?? [];
+    readout.textContent = t('game.actions', { n: actions.length });
+    actionList.innerHTML = actions.map((a) => `<li>${escapeHtml(formatAction(a))}</li>`).join('');
+    actionList.hidden = actions.length === 0;
+    gameEmpty.hidden = actions.length > 0;
+    gameEmpty.textContent = last?.outcome ? t('level.noActions') : t('game.notRun');
+    syncSpeed();
+  }
+
+  // ---------- Output card ----------
+  function showMessage(kind, { title, html = '', scenario = '', raw = '' }) {
+    msg.hidden = false;
+    msg.className = `message message--${kind}`;
+    msgIcon.innerHTML = kind === 'ok' ? roboHappy(40) : roboConfused(40);
+    msgTitle.textContent = title;
+    msgText.innerHTML = html;
+    msgText.hidden = html === '';
+    msgScenario.textContent = scenario;
+    msgScenario.hidden = scenario === '';
+    msgToggle.hidden = raw === '';
+    msgToggle.setAttribute('aria-expanded', String(rawOpen && raw !== ''));
+    msgToggle.textContent = t(rawOpen ? 'level.hidePython' : 'level.showPython');
+    msgRaw.textContent = raw;
+    msgRaw.hidden = !(rawOpen && raw !== '');
+  }
+
+  function renderOutput() {
+    const lang = getLang();
+    const scroll = outScroll.scrollTop;
+    const outcome = last?.outcome ?? null;
+
+    // Only blank lines (e.g. print("")) count as nothing printed.
+    const stdout = outcome?.stdout ?? '';
+    stdoutBox.hidden = stdout.trim() === '';
+    stdoutText.textContent = stdout.replace(/\n$/, '');
+
+    msg.hidden = true;
+    if (last?.internal) {
+      showMessage('alert', { title: t('level.confusedNoLine'), html: escapeHtml(t('level.runFailed')) });
+    } else if (outcome) {
+      const d = describeOutcome(outcome, level, { lang, code: last.code, t });
+      if (outcome.kind === 'error') {
+        showMessage('alert', { title: d.title, html: renderInline(d.message), raw: d.raw ?? '' });
+      } else if (outcome.kind === 'notyet') {
+        showMessage('alert', { title: d.title, html: renderInline(d.message), scenario: d.scenarioLabel });
+      } else {
+        showMessage('ok', { title: d.title, html: escapeHtml(t('pass.summary')) });
+      }
+    }
+
+    const pyFailed = python.state.phase === 'failed';
+    outEmpty.hidden = !(pyFailed || (!outcome && !last?.internal));
+    outEmpty.textContent = pyFailed ? t('loading.failed') : t('level.outputEmpty');
+    outEmpty.classList.toggle('output-card__empty--alert', pyFailed);
+
+    const chips = outcome?.chips ?? scenarioChips(level, '', null);
+    chipsEl.innerHTML = chips.map((c) => `<li class="chip" data-state="${c.state}">${escapeHtml(chipText(c, lang, t))}</li>`).join('');
+    outScroll.scrollTop = scroll;
+  }
+
+  msgToggle.addEventListener('click', () => {
+    rawOpen = !rawOpen;
+    msgToggle.setAttribute('aria-expanded', String(rawOpen));
+    msgToggle.textContent = t(rawOpen ? 'level.hidePython' : 'level.showPython');
+    msgRaw.hidden = !rawOpen;
+  });
+
+  // ---------- Run (FR-11, FR-12, FR-18 to FR-20) ----------
+  function syncRun() {
+    const phase = python.state.phase;
+    let k = 'level.run';
+    if (running) k = 'level.running';
+    else if (phase === 'loading') k = 'loading.python';
+    else if (phase === 'failed') k = 'loading.retry';
+    setKey(runBtn, k);
+    // While running, aria-disabled (not disabled) so keyboard focus stays on the button.
+    runBtn.disabled = !running && phase === 'loading';
+    runBtn.setAttribute('aria-disabled', String(running));
+    runBtn.classList.toggle('is-running', running);
+  }
+
+  /** Save the run in the store (if the same student is still logged in). */
+  function record(outcome, code) {
+    let newly = { passed: false, short: false, bonus: false };
+    if (!sameStudent()) return newly;
+    store.level(level.id);
+    const nowIso = new Date().toISOString();
+    store.update((p) => {
+      const res = applyRun(p.levels[key], outcome, { code, nowIso });
+      p.levels[key] = res.entry;
+      newly = res.newlyEarned;
+    });
+    store.flush();
+    return newly;
+  }
+
+  async function run() {
+    if (running || passDialog) return;
+    if (python.state.phase === 'failed') {
+      python.retry();
+      return;
+    }
+    if (python.state.phase !== 'ready') return;
+    running = true;
+    syncRun();
+    const code = editor.getCode();
+    saveCode(code);
+    editor.setErrorLine(null);
+
+    let results = null;
+    try {
+      results = await python.runner.run(code, level);
+    } catch (err) {
+      console.error('Run failed', err);
+    }
+    running = false;
+
+    let outcome = null;
+    let newly = null;
+    if (Array.isArray(results)) {
+      outcome = runOutcome(level, code, results);
+      newly = record(outcome, code);
+    }
+    if (!inst.alive) return;
+
+    rawOpen = false;
+    if (!outcome) {
+      last = { internal: true };
+    } else {
+      last = { outcome, code, newly };
+      if (outcome.kind !== 'passed') failedRuns += 1;
+    }
+    syncRun();
+    renderOutput();
+    renderGame();
+    renderHintFoot();
+
+    if (outcome?.kind === 'error') {
+      const d = describeOutcome(outcome, level, { lang: getLang(), code, t });
+      if (d.line != null && editor.getCode() === code) editor.setErrorLine(d.line);
+    } else if (outcome?.kind === 'passed') {
+      openPassDialog();
+    }
+  }
+  runBtn.addEventListener('click', run);
+
+  // ---------- Level passed dialog (UI.md §4.4) ----------
+  function openPassDialog() {
+    const dialog = document.createElement('div');
+    dialog.className = 'pass-modal';
+    dialog.innerHTML = `
+      <div class="pass-modal__art">${roboCelebrates()}</div>
+      <h2 class="pass-modal__title" id="pass-title"></h2>
+      <p class="pass-modal__summary"></p>
+      <div class="pass-modal__stars" role="img"></div>
+      <ul class="pass-rows"></ul>
+      <div class="pass-modal__actions">
+        <button type="button" class="btn btn-secondary pass-modal__bonus"></button>
+        <button type="button" class="btn btn-primary pass-modal__next"><span class="pass-modal__next-text"></span><span aria-hidden="true">→</span></button>
+      </div>
+      <p class="pass-modal__saved">${iconCheck(14)}<span></span></p>`;
+    const bonusBtn = dialog.querySelector('.pass-modal__bonus');
+    const nextBtn = dialog.querySelector('.pass-modal__next');
+
+    function fill() {
+      const lang = getLang();
+      const e = entry() ?? { stars: last.outcome.stars };
+      const stars = e.stars ?? {};
+      const n = starCount(stars);
+      dialog.querySelector('.pass-modal__title').textContent = t('pass.title', { n: level.id });
+      dialog.querySelector('.pass-modal__summary').textContent = t('pass.summary');
+      const starsEl = dialog.querySelector('.pass-modal__stars');
+      starsEl.innerHTML = ['passed', 'short', 'bonus'].map((k) => starBig(Boolean(stars[k]))).join('');
+      starsEl.setAttribute('aria-label', t('pass.starsOf', { n, total: 3 }));
+      const rows = passRows(level, e, last.outcome, last.newly, lang, t);
+      dialog.querySelector('.pass-rows').innerHTML = rows.map((r) => `
+        <li class="pass-row" data-earned="${r.earned}">
+          <span class="pass-row__icon">${r.earned ? iconCheck(22) : iconClock(22)}</span>
+          <span class="pass-row__text"><strong>${escapeHtml(r.name)}</strong>${r.detail ? ` · ${r.detailIsMarkdown ? renderInline(r.detail) : escapeHtml(r.detail)}` : ''}<span class="sr-only"> (${escapeHtml(t(r.earned ? 'pass.earned' : 'pass.notEarned'))})</span></span>
+          ${r.isNew ? `<span class="pass-row__new">${escapeHtml(t('pass.new'))}</span>` : ''}
+          <span class="pass-row__star" aria-hidden="true">${r.earned ? '★' : '☆'}</span>
+        </li>`).join('');
+      bonusBtn.textContent = t('pass.tryBonus');
+      bonusBtn.hidden = Boolean(stars.bonus);
+      dialog.querySelector('.pass-modal__next-text').textContent = t(level.id >= 16 ? 'pass.toMap' : 'pass.next');
+      dialog.querySelector('.pass-modal__saved span').textContent = t('pass.saved');
+    }
+    fill();
+
+    const handle = openDialog(screen, {
+      dialog,
+      labelledBy: 'pass-title',
+      initialFocus: nextBtn,
+      returnFocus: () => runBtn,
+      onClose: () => {
+        passDialog = null;
+      },
+    });
+    passDialog = { handle, fill };
+
+    bonusBtn.addEventListener('click', () => {
+      handle.close('action', null);
+      editor.focus();
+    });
+    nextBtn.addEventListener('click', () => {
+      handle.close('action', null);
+      ctx.go(nextLevelHash(level.id));
+    });
+  }
+  inst.cleanups.push(() => passDialog?.handle.close('action', null));
+
+  // ---------- Time on the level ----------
+  function addTime() {
+    const secs = clock.take();
+    if (secs <= 0 || !sameStudent()) return;
+    store.update((p) => {
+      const e = p.levels[key];
+      if (e) e.timeSpentSec = (Number(e.timeSpentSec) || 0) + secs;
+    });
+  }
+  const saveTimer = setInterval(addTime, TIME_SAVE_MS);
+  const tick = setInterval(() => {
+    if (!hintsPanel.hidden) renderHintFoot();
+  }, 1000);
+  inst.cleanups.push(() => {
+    clearInterval(saveTimer);
+    clearInterval(tick);
+    addTime();
+    store.flush();
+  });
+
+  // ---------- First paint and language switch ----------
+  function renderAll() {
+    applyI18n(screen);
+    renderStory();
+    renderHints();
+    renderGame();
+    renderOutput();
+    syncRun();
+    passDialog?.fill();
+  }
+  renderAll();
+  inst.cleanups.push(python.subscribe(() => {
+    syncRun();
+    renderOutput();
+  }));
+  // Code, focus and scroll positions stay; only text changes.
+  inst.cleanups.push(onLangChange(renderAll));
+}
+
+/** Save time spent, close the dialog, remove listeners and the editor. */
+export function destroy() {
+  const inst = current;
+  current = null;
+  if (!inst) return;
+  inst.alive = false;
+  for (const fn of inst.cleanups.reverse()) {
+    try {
+      fn();
+    } catch {
+      // keep cleaning up
+    }
+  }
+  inst.cleanups = [];
+}

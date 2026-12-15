@@ -21,8 +21,8 @@
   flex-direction: column;
   gap: var(--space-2);
   width: 100%;
-  max-width: 720px;
-  margin-top: 48px;
+  max-width: 1160px;
+  margin-top: var(--space-1);
   padding: 28px;
 }
 
@@ -40,4 +40,65 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1) var(--space-2);
+}
+
+/* Level list: a compact 4 x 4 grid until the real map (M7). */
+.map-levels__title {
+  font: var(--type-heading-22);
+  color: var(--color-ink);
+}
+
+.map-levels {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.map-level {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--touch);
+  padding: 8px 12px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-button);
+  background: var(--color-ground);
+  color: var(--color-ink);
+  text-decoration: none;
+}
+
+.map-level:hover {
+  border-color: var(--color-pandan);
+  background: var(--color-mint);
+}
+
+.map-level__n {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-pill);
+  background: var(--color-pandan);
+  color: var(--color-surface);
+  font: var(--type-label-13);
+}
+
+.map-level__title {
+  flex: 1;
+  min-width: 0;
+  font: var(--type-label-15);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.map-level__stars {
+  flex: none;
+  color: var(--color-star);
+  font: var(--type-label-15);
+  letter-spacing: 1px;
 }

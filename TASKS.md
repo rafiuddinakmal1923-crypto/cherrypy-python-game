@@ -56,11 +56,11 @@ After freeze: rehearsal on a Windows PC with a standard account (8 Jan), real la
 **Accept:** log in, reload, see "Continue as"; export a backup, clear site data, import it and get the same progress; EN/BM switch changes every string on the screen.
 
 ## M5 · Level screen playable (UI.md §4.3, §4.4; FR-09–13, FR-18–24)
-- [ ] CodeMirror 6 editor: Python mode, line numbers, auto-indent, Tab = 4 spaces, bracket closing, no ligatures, error-line highlight.
-- [ ] Story strip, task, hints panel with the unlock rules and the small Markdown subset.
-- [ ] Run → runner → translator or checker → Output card (friendly error, "Not quite yet" with scenario label, test chips) → Level passed modal with three star rows → autosave.
-- [ ] Reset with confirmation; code kept per level, including unfinished attempts.
-- [ ] Temporary game view: a text list of actions until M6.
+- [x] CodeMirror 6 editor: Python mode, line numbers, auto-indent, Tab = 4 spaces, bracket closing, no ligatures, error-line highlight.
+- [x] Story strip, task, hints panel with the unlock rules and the small Markdown subset.
+- [x] Run → runner → translator or checker → Output card (friendly error, "Not quite yet" with scenario label, test chips) → Level passed modal with three star rows → autosave.
+- [x] Reset with confirmation; code kept per level, including unfinished attempts.
+- [x] Temporary game view: a text list of actions until M6.
 
 **Accept:** level 1 can be played from login to "Level 1 passed!" with 2 stars, and the bonus run adds the third; a missing colon on level 8 shows the friendly message on the right line; reload keeps the code.
 
