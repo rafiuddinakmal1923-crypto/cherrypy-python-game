@@ -65,9 +65,9 @@ After freeze: rehearsal on a Windows PC with a standard account (8 Jan), real la
 **Accept:** level 1 can be played from login to "Level 1 passed!" with 2 stars, and the bonus run adds the third; a missing colon on level 8 shows the friendly message on the right line; reload keeps the code.
 
 ## M6 · Game renderer (UI.md §5; FR-14)
-- [ ] `src/game/renderer.js` with `dusun.js` and `gerai.js`: draw the initial world from the scenario setup and replay the action log at 1× / 2× (auto 4× for long runs), shake on bad actions, reduced-motion support.
-- [ ] Placeholder sprites behind one function per sprite (or files in `public/assets/art/`), so DB-01 to DB-04 art can be dropped in later.
-- [ ] Show scenario 1 after a pass, and the failing scenario after a "not yet".
+- [x] `src/game/renderer.js` with `dusun.js` and `gerai.js`: draw the initial world from the scenario setup and replay the action log at 1× / 2× (auto 4× for long runs), shake on bad actions, reduced-motion support.
+- [x] Placeholder sprites behind one function per sprite (or files in `public/assets/art/`), so DB-01 to DB-04 art can be dropped in later.
+- [x] Show scenario 1 after a pass, and the failing scenario after a "not yet".
 
 **Accept:** levels 8, 12, 14, 16 replay correctly in both scenarios; the Gerai levels show the sign, menu board values, customers and change.
 

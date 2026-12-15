@@ -1,6 +1,6 @@
 /* Level screen (UI.md §4.3, Figma frame 3) and Level passed dialog (§4.4,
-   frame 4). Tokens only. The screen never scrolls: the editor, the game list
-   and the Output card scroll inside. */
+   frame 4). Tokens only. The screen never scrolls: the editor and the Output
+   card scroll inside; the game canvas shrinks on short screens. */
 
 .level {
   display: flex;
@@ -335,15 +335,21 @@
   font-variant-ligatures: none;
 }
 
-/* Right column */
+/* Right column: the game card takes what the canvas needs, Output the rest. */
 .side {
   min-height: 0;
   display: grid;
-  grid-template-rows: minmax(0, 1fr) minmax(0, 1.25fr);
+  grid-template-rows: auto minmax(0, 1fr);
   gap: 14px;
+  /* Size container, so the canvas can follow the column's height (cqh). */
+  container-type: size;
 }
 
-/* Game view (text list of actions until M6) */
+/* Game view (UI.md §5): 660 x 203 canvas scaled to the card width. When the
+   column is short (small screen, hints open) the canvas height is capped so
+   the Output card keeps about 130 px: column height - 14 gap - 64 card head
+   and padding - 130; the width follows, so the aspect is kept. */
+
 .game-card {
   min-height: 0;
   display: flex;
@@ -408,31 +414,20 @@
   outline-offset: -2px;
 }
 
-.game-card__body {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 8px 12px;
+.game-card__stage {
+  flex: none;
+  align-self: center;
+  width: min(100%, calc(clamp(90px, 100cqh - 210px, 230px) * 660 / 203));
+  aspect-ratio: 660 / 203;
   border-radius: var(--radius-button);
+  overflow: hidden;
   background: var(--color-ground);
 }
 
-.action-list {
-  margin: 0;
-  padding-left: 3em;
-  color: var(--color-ink);
-  font: var(--type-code-14);
-  font-variant-ligatures: none;
-  white-space: pre;
-}
-
-.action-list li::marker {
-  color: var(--color-muted);
-}
-
-.game-card__empty {
-  font: var(--type-body-14);
-  color: var(--color-muted);
+.game-card__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 /* Output card */
@@ -603,12 +598,25 @@
   list-style: none;
 }
 
+/* A chip is a button: it shows that test in the game view. */
 .chip {
+  min-height: 30px;
   padding: 4px 12px;
+  border: 2px solid transparent;
   border-radius: var(--radius-pill);
   background: var(--color-ground);
   color: var(--color-muted);
   font: var(--type-body-14);
+  text-align: left;
+  cursor: pointer;
+}
+
+.chip:hover {
+  border-color: var(--color-field-line);
+}
+
+.chip[aria-pressed='true'] {
+  border-color: currentColor;
 }
 
 .chip[data-state='passed'] {

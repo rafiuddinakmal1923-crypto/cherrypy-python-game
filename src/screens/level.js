@@ -1,8 +1,8 @@
 // Level screen (route '#/level/:id'; UI.md §4.3, §4.4; Figma frames 3 and 4;
-// SRS FR-09 to FR-24). Story strip, hints panel, editor, temporary game view
-// (a text list of Robo's actions until M6), Output card and the Level passed
-// dialog. Student code runs only in the worker (ctx.python.runner); this
-// screen only shows the data that comes back.
+// SRS FR-09 to FR-24). Story strip, hints panel, editor, game view (canvas,
+// src/game/renderer.js), Output card and the Level passed dialog. Student code
+// runs only in the worker (ctx.python.runner); this screen only shows the data
+// that comes back.
 import '../styles/level.css';
 import { t, getLang, onLangChange, applyI18n } from '../i18n/i18n.js';
 import { createTopbar } from '../ui/topbar.js';
@@ -15,8 +15,9 @@ import {
   pakAbuAvatar, roboConfused, roboHappy, roboCelebrates, starBig, iconCheck, iconClock, iconChevronDown,
 } from '../ui/art.js';
 import {
-  pickText, scenarioChips, runOutcome, describeOutcome, applyRun, formatAction,
+  pickText, scenarioChips, runOutcome, describeOutcome, applyRun,
 } from './level-logic.js';
+import { createGameView } from '../game/renderer.js';
 import {
   parseLevelId, levelContext, initialCode, chipText, hintPanelState, passRows, nextLevelHash,
   createTimeTracker, worldKey,
@@ -24,9 +25,11 @@ import {
 
 /** How often time on the level is added to the store while the screen is open. */
 const TIME_SAVE_MS = 30_000;
+/** Longest wait for the replay before the Level passed dialog opens anyway. */
+const PASS_WAIT_MS = 6_000;
 
 let current = null; // the live screen instance: { alive, cleanups }
-let speed = 1; // replay speed (1 or 2); kept across levels, used by the renderer in M6
+let speed = 1; // replay speed (1 or 2); kept across levels
 let storyCollapsed = false; // story strip folded to one line; kept across levels this session
 
 /** Set an element's i18n key (and params) and fill it now. */
@@ -99,9 +102,11 @@ export async function render(root, ctx, params = {}) {
   const clock = createTimeTracker();
   let failedRuns = 0;
   let running = false;
-  let last = null; // { outcome, code, newly } of the last run, or { internal: true }
+  let last = null; // { outcome, code, newly, results } of the last run, or { internal: true }
   let rawOpen = false;
   let passDialog = null; // { handle, fill }
+  let pendingPass = null; // { timer, off } while the passed dialog waits for the replay
+  let shownId = level.scenarios?.[0]?.id ?? null; // scenario in the game view
 
   const screen = document.createElement('div');
   screen.className = 'screen level';
@@ -165,9 +170,8 @@ export async function render(root, ctx, params = {}) {
               <button type="button" class="speed__btn" data-speed="2" data-i18n="game.speed2"></button>
             </div>
           </div>
-          <div class="game-card__body">
-            <ol class="action-list code" data-i18n-aria="game.listLabel"></ol>
-            <p class="game-card__empty"></p>
+          <div class="game-card__stage">
+            <canvas class="game-card__canvas" width="660" height="203"></canvas>
           </div>
         </section>
         <section class="card output-card" aria-labelledby="output-title" aria-live="polite">
@@ -209,8 +213,7 @@ export async function render(root, ctx, params = {}) {
   const codeHost = $('.editor-panel__code');
   const gameTitle = $('.game-card__title');
   const readout = $('.game-card__readout');
-  const actionList = $('.action-list');
-  const gameEmpty = $('.game-card__empty');
+  const canvas = $('.game-card__canvas');
   const outScroll = $('.output-card__scroll');
   const outEmpty = $('.output-card__empty');
   const stdoutBox = $('.stdout');
@@ -324,31 +327,60 @@ export async function render(root, ctx, params = {}) {
   });
   hintsNext.addEventListener('click', openNextHint);
 
-  // ---------- Game view (temporary text list until M6) ----------
+  // ---------- Game view (UI.md §5) ----------
+  const game = createGameView(canvas, {
+    getText: t,
+    onUpdate: ({ readout: text }) => {
+      readout.textContent = text;
+      readout.hidden = text === '';
+    },
+  });
+  inst.cleanups.push(() => game.destroy());
+  game.setSpeed(speed);
+
   function syncSpeed() {
     for (const b of speedBtns) b.setAttribute('aria-pressed', String(Number(b.dataset.speed) === speed));
   }
   for (const b of speedBtns) {
     b.addEventListener('click', () => {
       speed = Number(b.dataset.speed);
+      game.setSpeed(speed);
       syncSpeed();
     });
   }
 
-  function renderGame() {
-    const lang = getLang();
+  /** The scenario shown in the game view (falls back to scenario 1). */
+  function shownScenario() {
     const scenarios = level.scenarios ?? [];
-    const shownId = last?.outcome?.shownScenarioId ?? scenarios[0]?.id;
-    const shown = scenarios.find((s) => s.id === shownId) ?? scenarios[0];
-    gameTitle.textContent = t('game.title', { world: t(worldKey(level.world)), scenario: pickText(shown?.label, lang) });
-    const actions = last?.outcome?.actions ?? [];
-    readout.textContent = t('game.actions', { n: actions.length });
-    actionList.innerHTML = actions.map((a) => `<li>${escapeHtml(formatAction(a))}</li>`).join('');
-    actionList.hidden = actions.length === 0;
-    gameEmpty.hidden = actions.length > 0;
-    gameEmpty.textContent = last?.outcome ? t('level.noActions') : t('game.notRun');
+    return scenarios.find((s) => s.id === shownId) ?? scenarios[0];
+  }
+
+  /** Card title and speed buttons. */
+  function renderGameHead() {
+    const shown = shownScenario();
+    gameTitle.textContent = t('game.title', { world: t(worldKey(level.world)), scenario: pickText(shown?.label, getLang()) });
     syncSpeed();
   }
+
+  /** Show a scenario: its replay after a run, else its starting world. */
+  function showScenario(id) {
+    shownId = id;
+    const s = shownScenario();
+    const result = last?.results?.find((r) => r?.scenario === s?.id) ?? null;
+    const chip = last?.outcome?.chips?.find((c) => c.id === s?.id);
+    game.show(level, s, result, chip ? { passed: chip.state === 'passed' } : {});
+    renderGameHead();
+    syncChips();
+  }
+
+  function syncChips() {
+    for (const b of chipsEl.querySelectorAll('.chip')) b.setAttribute('aria-pressed', String(b.dataset.id === shownScenario()?.id));
+  }
+  chipsEl.addEventListener('click', (e) => {
+    const b = e.target.closest('.chip');
+    if (!b || !chipsEl.contains(b)) return;
+    showScenario(b.dataset.id);
+  });
 
   // ---------- Output card ----------
   function showMessage(kind, { title, html = '', scenario = '', raw = '' }) {
@@ -397,7 +429,11 @@ export async function render(root, ctx, params = {}) {
     outEmpty.classList.toggle('output-card__empty--alert', pyFailed);
 
     const chips = outcome?.chips ?? scenarioChips(level, '', null);
-    chipsEl.innerHTML = chips.map((c) => `<li class="chip" data-state="${c.state}">${escapeHtml(chipText(c, lang, t))}</li>`).join('');
+    const focusedId = document.activeElement?.closest?.('.chip')?.dataset.id;
+    chipsEl.innerHTML = chips.map((c) => `
+      <li class="chips__item"><button type="button" class="chip" data-id="${escapeHtml(c.id)}" data-state="${c.state}" aria-pressed="false" title="${escapeHtml(t('game.showTest'))}">${escapeHtml(chipText(c, lang, t))}</button></li>`).join('');
+    syncChips();
+    if (focusedId) [...chipsEl.querySelectorAll('.chip')].find((b) => b.dataset.id === focusedId)?.focus({ preventScroll: true });
     outScroll.scrollTop = scroll;
   }
 
@@ -437,8 +473,27 @@ export async function render(root, ctx, params = {}) {
     return newly;
   }
 
+  function cancelPendingPass() {
+    if (!pendingPass) return;
+    clearTimeout(pendingPass.timer);
+    pendingPass.off();
+    pendingPass = null;
+  }
+  inst.cleanups.push(cancelPendingPass);
+
+  /** Open the Level passed dialog when the replay ends (at most PASS_WAIT_MS later). */
+  function openPassAfterReplay() {
+    cancelPendingPass();
+    const openNow = () => {
+      cancelPendingPass();
+      if (inst.alive && !passDialog && last?.outcome?.kind === 'passed') openPassDialog();
+    };
+    pendingPass = { timer: setTimeout(openNow, PASS_WAIT_MS), off: game.onDone(openNow) };
+  }
+
   async function run() {
     if (running || passDialog) return;
+    cancelPendingPass();
     if (python.state.phase === 'failed') {
       python.retry();
       return;
@@ -470,19 +525,19 @@ export async function render(root, ctx, params = {}) {
     if (!outcome) {
       last = { internal: true };
     } else {
-      last = { outcome, code, newly };
+      last = { outcome, code, newly, results };
       if (outcome.kind !== 'passed') failedRuns += 1;
     }
     syncRun();
     renderOutput();
-    renderGame();
+    showScenario(outcome?.shownScenarioId ?? shownId);
     renderHintFoot();
 
     if (outcome?.kind === 'error') {
       const d = describeOutcome(outcome, level, { lang: getLang(), code, t });
       if (d.line != null && editor.getCode() === code) editor.setErrorLine(d.line);
     } else if (outcome?.kind === 'passed') {
-      openPassDialog();
+      openPassAfterReplay();
     }
   }
   runBtn.addEventListener('click', run);
@@ -577,12 +632,15 @@ export async function render(root, ctx, params = {}) {
     applyI18n(screen);
     renderStory();
     renderHints();
-    renderGame();
+    renderGameHead();
     renderOutput();
     syncRun();
+    game.redraw();
     passDialog?.fill();
   }
   renderAll();
+  game.resize();
+  showScenario(shownId);
   inst.cleanups.push(python.subscribe(() => {
     syncRun();
     renderOutput();
