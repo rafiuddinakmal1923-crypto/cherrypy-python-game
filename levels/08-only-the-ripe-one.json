@@ -1,0 +1,41 @@
+{
+  "id": 8,
+  "world": "dusun",
+  "concept": "if",
+  "title": { "en": "Only the ripe one", "ms": "Yang masak sahaja" },
+  "story": {
+    "en": "Pak Abu says: \"Only pick a durian when it is ripe. Unripe durian is no good!\"",
+    "ms": "Pak Abu berkata: \"Petik durian bila dah masak sahaja. Durian mentah tak sedap!\""
+  },
+  "task": {
+    "en": "Use `if is_ripe():` so Robo only calls `pick()` when the fruit is ripe.",
+    "ms": "Guna `if is_ripe():` supaya Robo hanya panggil `pick()` bila buah masak."
+  },
+  "starterCode": "# Pick the durian only if it is ripe\n",
+  "lineTarget": 2,
+  "api": ["is_ripe", "pick", "print"],
+  "scenarios": [
+    { "id": "ripe", "label": { "en": "Ripe tree", "ms": "Pokok masak" }, "setup": { "trees": ["ripe"] } },
+    { "id": "unripe", "label": { "en": "Unripe tree", "ms": "Pokok mentah" }, "setup": { "trees": ["raw"] } }
+  ],
+  "checks": [
+    { "rule": "picked_count", "equals": 1, "scenario": "ripe", "reason": "ripe_not_picked" },
+    { "rule": "picked_count", "equals": 0, "scenario": "unripe", "reason": "unripe_picked" },
+    { "rule": "code_contains", "pattern": "\\bif\\b", "reason": "use_if" }
+  ],
+  "bonus": {
+    "task": { "en": "Also print \"Not yet!\" when it isn't ripe.", "ms": "Cetak juga \"Belum lagi!\" bila belum masak." },
+    "checks": [{ "rule": "stdout_contains", "text": "Not yet!", "scenario": "unripe", "reason": "bonus_print" }]
+  },
+  "hints": [
+    { "en": "An if line ends with a colon `:`.", "ms": "Baris if berakhir dengan titik bertindih `:`." },
+    { "en": "The line under the if must start with 4 spaces.", "ms": "Baris di bawah if mesti mula dengan 4 ruang." },
+    { "en": "Try:\n```\nif is_ripe():\n    pick()\n```", "ms": "Cuba:\n```\nif is_ripe():\n    pick()\n```" }
+  ],
+  "solution": "if is_ripe():\n    pick()\n",
+  "wrongSamples": [
+    { "code": "pick()\n", "expectFail": "unripe_picked" },
+    { "code": "if is_ripe()\n    pick()\n", "expectFail": "SyntaxError" }
+  ],
+  "estMinutes": 8
+}

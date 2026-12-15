@@ -1,0 +1,7 @@
+{
+  "worlds": [
+    { "id": "gerai", "levels": [] },
+    { "id": "dusun", "levels": ["08-only-the-ripe-one.json"] },
+    { "id": "pasar", "levels": [] }
+  ]
+}
