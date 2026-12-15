@@ -1,0 +1,171 @@
+{
+  "id": 14,
+  "world": "dusun",
+  "concept": "while",
+  "estMinutes": 10,
+  "lineTarget": 6,
+  "title": {
+    "en": "Water until empty",
+    "ms": "Siram sampai habis"
+  },
+  "story": {
+    "en": "Robo's water tank holds a few litres and each tree needs 2 litres. Robo should keep watering until the tank is empty.",
+    "ms": "Tangki air Robo ada beberapa liter dan setiap pokok perlukan 2 liter. Robo patut terus siram sampai tangki kosong."
+  },
+  "task": {
+    "en": "Use `while tank > 0:`. Each time round: `move()`, `water()`, and take 2 litres away from `tank`.",
+    "ms": "Guna `while tank > 0:`. Setiap pusingan: `move()`, `water()`, dan tolak 2 liter daripada `tank`."
+  },
+  "api": [
+    "print",
+    "move",
+    "water",
+    "tank_level"
+  ],
+  "starterCode": "tank = tank_level()\nwhile tank > 0:\n    move()\n    water()\n    # use 2 litres here\n\nprint(\"Tank empty!\")\n",
+  "scenarios": [
+    {
+      "id": "tank10",
+      "label": {
+        "en": "Full tank (10 litres)",
+        "ms": "Tangki penuh (10 liter)"
+      },
+      "setup": {
+        "trees": [
+          "raw",
+          "raw",
+          "raw",
+          "raw",
+          "raw",
+          "raw",
+          "raw",
+          "raw",
+          "raw",
+          "raw"
+        ],
+        "start": -1,
+        "tank": 10
+      }
+    },
+    {
+      "id": "tank6",
+      "label": {
+        "en": "Small tank (6 litres)",
+        "ms": "Tangki kecil (6 liter)"
+      },
+      "setup": {
+        "trees": [
+          "raw",
+          "raw",
+          "raw",
+          "raw",
+          "raw",
+          "raw",
+          "raw",
+          "raw",
+          "raw",
+          "raw"
+        ],
+        "start": -1,
+        "tank": 6
+      }
+    }
+  ],
+  "checks": [
+    {
+      "rule": "action_count",
+      "action": "water",
+      "equals": 5,
+      "scenario": "tank10",
+      "reason": "water_count"
+    },
+    {
+      "rule": "action_count",
+      "action": "water",
+      "equals": 3,
+      "scenario": "tank6",
+      "reason": "water_count"
+    },
+    {
+      "rule": "var_equals",
+      "name": "tank",
+      "value": 0,
+      "reason": "tank_not_empty"
+    },
+    {
+      "rule": "code_contains",
+      "pattern": "\\bwhile\\b",
+      "reason": "use_while"
+    }
+  ],
+  "bonus": {
+    "task": {
+      "en": "Count the trees watered in `watered`.",
+      "ms": "Kira pokok yang disiram dalam `watered`."
+    },
+    "checks": [
+      {
+        "rule": "var_equals",
+        "name": "watered",
+        "value": 5,
+        "scenario": "tank10",
+        "reason": "bonus_watered"
+      },
+      {
+        "rule": "var_equals",
+        "name": "watered",
+        "value": 3,
+        "scenario": "tank6",
+        "reason": "bonus_watered"
+      }
+    ]
+  },
+  "hints": [
+    {
+      "en": "`while` keeps repeating as long as its condition is True.",
+      "ms": "`while` terus ulang selagi syaratnya True."
+    },
+    {
+      "en": "If `tank` never gets smaller, the loop never stops. Inside the loop: `tank = tank - 2`.",
+      "ms": "Kalau `tank` tak pernah berkurang, gelung tak akan berhenti. Dalam gelung: `tank = tank - 2`."
+    },
+    {
+      "en": "Try:\n```\ntank = tank_level()\nwhile tank > 0:\n    move()\n    water()\n    tank = tank - 2\nprint(\"Tank empty!\")\n```",
+      "ms": "Cuba:\n```\ntank = tank_level()\nwhile tank > 0:\n    move()\n    water()\n    tank = tank - 2\nprint(\"Tank empty!\")\n```"
+    }
+  ],
+  "solution": "tank = tank_level()\nwhile tank > 0:\n    move()\n    water()\n    tank = tank - 2\nprint(\"Tank empty!\")\n",
+  "bonusSolution": "tank = tank_level()\nwatered = 0\nwhile tank > 0:\n    move()\n    water()\n    tank = tank - 2\n    watered = watered + 1\nprint(watered)\n",
+  "wrongSamples": [
+    {
+      "code": "tank = tank_level()\nwhile tank > 0:\n    move()\n    water()\n",
+      "expectFail": "RowEnd"
+    },
+    {
+      "code": "tank = tank_level()\nwhile tank >= 0:\n    move()\n    water()\n    tank = tank - 2\n",
+      "expectFail": "water_count"
+    },
+    {
+      "code": "tank = 10\nfor i in range(5):\n    move()\n    water()\n    tank = tank - 2\n",
+      "expectFail": "water_count"
+    }
+  ],
+  "reasons": {
+    "water_count": {
+      "en": "Robo watered the wrong number of trees. Each tree uses 2 litres, and Robo stops when the tank is empty.",
+      "ms": "Robo siram bilangan pokok yang salah. Setiap pokok guna 2 liter, dan Robo berhenti bila tangki kosong."
+    },
+    "tank_not_empty": {
+      "en": "`tank` should end at 0. Take away 2 each time round: `tank = tank - 2`.",
+      "ms": "`tank` patut berakhir 0. Tolak 2 setiap pusingan: `tank = tank - 2`."
+    },
+    "use_while": {
+      "en": "Use a `while` loop, because the number of trees depends on the tank.",
+      "ms": "Guna gelung `while`, kerana bilangan pokok bergantung pada tangki."
+    },
+    "bonus_watered": {
+      "en": "Start `watered = 0` and add 1 each time round.",
+      "ms": "Mula `watered = 0` dan tambah 1 setiap pusingan."
+    }
+  }
+}

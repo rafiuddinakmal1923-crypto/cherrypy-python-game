@@ -1,0 +1,180 @@
+{
+  "id": 10,
+  "world": "dusun",
+  "concept": "if",
+  "estMinutes": 8,
+  "lineTarget": 7,
+  "title": {
+    "en": "Ripe, raw or rotten",
+    "ms": "Masak, mentah atau busuk"
+  },
+  "story": {
+    "en": "Some durian have gone rotten. Pak Abu wants those thrown into the compost, not left on the tree.",
+    "ms": "Ada durian yang dah busuk. Pak Abu nak yang busuk dibuang ke kompos, bukan dibiar di pokok."
+  },
+  "task": {
+    "en": "Use `check()`. Ripe: `pick()`. Raw: `wait()`. Rotten: `throw()`. You'll need `elif`.",
+    "ms": "Guna `check()`. Masak: `pick()`. Mentah: `wait()`. Busuk: `throw()`. Anda perlukan `elif`."
+  },
+  "api": [
+    "print",
+    "check",
+    "pick",
+    "wait",
+    "throw"
+  ],
+  "starterCode": "state = check()\nif state == \"ripe\":\n    pick()\n",
+  "scenarios": [
+    {
+      "id": "ripe",
+      "label": {
+        "en": "Ripe tree",
+        "ms": "Pokok masak"
+      },
+      "setup": {
+        "trees": [
+          "ripe"
+        ],
+        "start": 0
+      }
+    },
+    {
+      "id": "raw",
+      "label": {
+        "en": "Raw tree",
+        "ms": "Pokok mentah"
+      },
+      "setup": {
+        "trees": [
+          "raw"
+        ],
+        "start": 0
+      }
+    },
+    {
+      "id": "rotten",
+      "label": {
+        "en": "Rotten tree",
+        "ms": "Pokok busuk"
+      },
+      "setup": {
+        "trees": [
+          "rotten"
+        ],
+        "start": 0
+      }
+    }
+  ],
+  "checks": [
+    {
+      "rule": "picked_count",
+      "equals": 1,
+      "scenario": "ripe",
+      "reason": "ripe_not_picked"
+    },
+    {
+      "rule": "no_bad_picks",
+      "reason": "bad_pick"
+    },
+    {
+      "rule": "action_count",
+      "action": "wait",
+      "equals": 1,
+      "scenario": "raw",
+      "reason": "raw_not_waited"
+    },
+    {
+      "rule": "action_count",
+      "action": "throw",
+      "equals": 1,
+      "scenario": "rotten",
+      "reason": "rotten_not_thrown"
+    },
+    {
+      "rule": "action_count",
+      "action": "throw",
+      "equals": 0,
+      "scenario": "raw",
+      "reason": "bad_throw"
+    },
+    {
+      "rule": "code_contains",
+      "pattern": "\\belif\\b",
+      "reason": "use_elif"
+    }
+  ],
+  "bonus": {
+    "task": {
+      "en": "Print the state of the fruit before deciding.",
+      "ms": "Print keadaan buah sebelum buat keputusan."
+    },
+    "checks": [
+      {
+        "rule": "stdout_contains",
+        "text": "rotten",
+        "scenario": "rotten",
+        "reason": "bonus_print"
+      }
+    ]
+  },
+  "hints": [
+    {
+      "en": "`elif` means \"else, if\": it checks a second condition.",
+      "ms": "`elif` bermaksud \"jika tidak, jika\": ia semak syarat kedua."
+    },
+    {
+      "en": "Compare with two equals signs and quotes: `state == \"raw\"`.",
+      "ms": "Banding dengan dua sama dengan dan tanda petik: `state == \"raw\"`."
+    },
+    {
+      "en": "Try:\n```\nstate = check()\nif state == \"ripe\":\n    pick()\nelif state == \"raw\":\n    wait()\nelse:\n    throw()\n```",
+      "ms": "Cuba:\n```\nstate = check()\nif state == \"ripe\":\n    pick()\nelif state == \"raw\":\n    wait()\nelse:\n    throw()\n```"
+    }
+  ],
+  "solution": "state = check()\nif state == \"ripe\":\n    pick()\nelif state == \"raw\":\n    wait()\nelse:\n    throw()\n",
+  "bonusSolution": "state = check()\nprint(state)\nif state == \"ripe\":\n    pick()\nelif state == \"raw\":\n    wait()\nelse:\n    throw()\n",
+  "wrongSamples": [
+    {
+      "code": "state = check()\nif state = \"ripe\":\n    pick()\n",
+      "expectFail": "SyntaxError"
+    },
+    {
+      "code": "state = check()\nif state == \"ripe\":\n    pick()\nelif state == \"raw\":\n    wait()\n",
+      "expectFail": "rotten_not_thrown"
+    },
+    {
+      "code": "state = check()\nif state == \"ripe\":\n    pick()\nelse:\n    throw()\n",
+      "expectFail": "raw_not_waited"
+    }
+  ],
+  "reasons": {
+    "ripe_not_picked": {
+      "en": "This durian is ripe, but Robo didn't pick it.",
+      "ms": "Durian ini masak, tapi Robo tak petik."
+    },
+    "bad_pick": {
+      "en": "Robo tried to pick a durian that isn't ripe.",
+      "ms": "Robo cuba petik durian yang belum masak."
+    },
+    "raw_not_waited": {
+      "en": "For a raw durian, Robo should `wait()`.",
+      "ms": "Untuk durian mentah, Robo patut `wait()`."
+    },
+    "rotten_not_thrown": {
+      "en": "A rotten durian is still on the tree. Robo should `throw()` it.",
+      "ms": "Durian busuk masih di pokok. Robo patut `throw()`."
+    },
+    "bad_throw": {
+      "en": "Robo threw away a raw durian! Only throw rotten ones.",
+      "ms": "Robo buang durian mentah! Buang yang busuk sahaja."
+    },
+    "use_elif": {
+      "en": "Use `elif` to check the second state.",
+      "ms": "Guna `elif` untuk semak keadaan kedua."
+    },
+    "bonus_print": {
+      "en": "Add `print(state)` after `check()`.",
+      "ms": "Tambah `print(state)` selepas `check()`."
+    }
+  }
+}

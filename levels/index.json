@@ -1,7 +1,35 @@
 {
   "worlds": [
-    { "id": "gerai", "levels": [] },
-    { "id": "dusun", "levels": ["08-only-the-ripe-one.json"] },
-    { "id": "pasar", "levels": [] }
+    {
+      "id": "gerai",
+      "levels": [
+        "01-signboard.json",
+        "02-price-and-stock.json",
+        "03-menu-card.json",
+        "04-the-bill.json",
+        "05-boxes-and-change.json",
+        "06-enough-money.json",
+        "07-lunch-rush.json"
+      ]
+    },
+    {
+      "id": "dusun",
+      "levels": [
+        "08-only-the-ripe-one.json",
+        "09-pick-or-wait.json",
+        "10-ripe-raw-rotten.json",
+        "11-walk-the-row.json",
+        "12-only-the-ripe-ones.json",
+        "13-count-the-harvest.json"
+      ]
+    },
+    {
+      "id": "pasar",
+      "levels": [
+        "14-water-until-empty.json",
+        "15-fill-the-basket.json",
+        "16-hari-pasar.json"
+      ]
+    }
   ]
 }

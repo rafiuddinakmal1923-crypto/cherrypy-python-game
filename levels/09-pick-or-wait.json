@@ -1,0 +1,156 @@
+{
+  "id": 9,
+  "world": "dusun",
+  "concept": "if",
+  "estMinutes": 6,
+  "lineTarget": 4,
+  "title": {
+    "en": "Pick or wait",
+    "ms": "Petik atau tunggu"
+  },
+  "story": {
+    "en": "Now Pak Abu wants Robo to wait politely when a durian isn't ready, instead of doing nothing.",
+    "ms": "Sekarang Pak Abu nak Robo tunggu dengan sopan bila durian belum sedia, bukan diam sahaja."
+  },
+  "task": {
+    "en": "Add `else:` so Robo calls `wait()` when the fruit isn't ripe.",
+    "ms": "Tambah `else:` supaya Robo panggil `wait()` bila buah belum masak."
+  },
+  "api": [
+    "print",
+    "is_ripe",
+    "pick",
+    "wait"
+  ],
+  "starterCode": "if is_ripe():\n    pick()\n",
+  "scenarios": [
+    {
+      "id": "ripe",
+      "label": {
+        "en": "Ripe tree",
+        "ms": "Pokok masak"
+      },
+      "setup": {
+        "trees": [
+          "ripe"
+        ],
+        "start": 0
+      }
+    },
+    {
+      "id": "unripe",
+      "label": {
+        "en": "Unripe tree",
+        "ms": "Pokok mentah"
+      },
+      "setup": {
+        "trees": [
+          "raw"
+        ],
+        "start": 0
+      }
+    }
+  ],
+  "checks": [
+    {
+      "rule": "picked_count",
+      "equals": 1,
+      "scenario": "ripe",
+      "reason": "ripe_not_picked"
+    },
+    {
+      "rule": "no_bad_picks",
+      "reason": "unripe_picked"
+    },
+    {
+      "rule": "action_count",
+      "action": "wait",
+      "equals": 1,
+      "scenario": "unripe",
+      "reason": "wait_missing"
+    },
+    {
+      "rule": "action_count",
+      "action": "wait",
+      "equals": 0,
+      "scenario": "ripe",
+      "reason": "wait_when_ripe"
+    },
+    {
+      "rule": "code_contains",
+      "pattern": "\\belse\\b",
+      "reason": "use_else"
+    }
+  ],
+  "bonus": {
+    "task": {
+      "en": "Also print \"Wait for it!\" when Robo waits.",
+      "ms": "Print juga \"Wait for it!\" bila Robo tunggu."
+    },
+    "checks": [
+      {
+        "rule": "stdout_contains",
+        "text": "Wait for it",
+        "ignoreCase": true,
+        "scenario": "unripe",
+        "reason": "bonus_print"
+      }
+    ]
+  },
+  "hints": [
+    {
+      "en": "`else:` runs when the `if` is not True.",
+      "ms": "`else:` berjalan bila `if` tidak True."
+    },
+    {
+      "en": "`else:` lines up with `if` (no spaces before it) and ends with a colon.",
+      "ms": "`else:` sebaris dengan `if` (tiada ruang di depan) dan berakhir dengan titik bertindih."
+    },
+    {
+      "en": "Try:\n```\nif is_ripe():\n    pick()\nelse:\n    wait()\n```",
+      "ms": "Cuba:\n```\nif is_ripe():\n    pick()\nelse:\n    wait()\n```"
+    }
+  ],
+  "solution": "if is_ripe():\n    pick()\nelse:\n    wait()\n",
+  "bonusSolution": "if is_ripe():\n    pick()\nelse:\n    wait()\n    print(\"Wait for it!\")\n",
+  "wrongSamples": [
+    {
+      "code": "if is_ripe():\n    pick()\n",
+      "expectFail": "wait_missing"
+    },
+    {
+      "code": "if is_ripe():\n    pick()\n    else:\n    wait()\n",
+      "expectFail": "SyntaxError"
+    },
+    {
+      "code": "if is_ripe():\n    pick()\nwait()\n",
+      "expectFail": "wait_when_ripe"
+    }
+  ],
+  "reasons": {
+    "ripe_not_picked": {
+      "en": "This durian is ripe, but Robo didn't pick it.",
+      "ms": "Durian ini masak, tapi Robo tak petik."
+    },
+    "unripe_picked": {
+      "en": "Robo picked an unripe durian!",
+      "ms": "Robo petik durian mentah!"
+    },
+    "wait_missing": {
+      "en": "When the durian isn't ripe, Robo should call `wait()`.",
+      "ms": "Bila durian belum masak, Robo patut panggil `wait()`."
+    },
+    "wait_when_ripe": {
+      "en": "Robo waited at a ripe tree. Put `wait()` under `else:` with 4 spaces.",
+      "ms": "Robo tunggu di pokok yang masak. Letak `wait()` di bawah `else:` dengan 4 ruang."
+    },
+    "use_else": {
+      "en": "Use `else:` for the \"not ripe\" case.",
+      "ms": "Guna `else:` untuk kes \"belum masak\"."
+    },
+    "bonus_print": {
+      "en": "Print \"Wait for it!\" inside the `else`.",
+      "ms": "Print \"Wait for it!\" dalam `else`."
+    }
+  }
+}

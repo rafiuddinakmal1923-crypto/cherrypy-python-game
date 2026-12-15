@@ -1,0 +1,158 @@
+{
+  "id": 12,
+  "world": "dusun",
+  "concept": "for",
+  "estMinutes": 9,
+  "lineTarget": 4,
+  "title": {
+    "en": "Only the ripe ones",
+    "ms": "Yang masak sahaja (sebaris)"
+  },
+  "story": {
+    "en": "Pak Abu: \"Walk along the whole row and pick only the ripe durian. Leave the others on the tree!\"",
+    "ms": "Pak Abu: \"Jalan sepanjang barisan dan petik durian yang masak sahaja. Biar yang lain di pokok!\""
+  },
+  "task": {
+    "en": "Use a `for` loop with an `if` inside it. There are 6 trees.",
+    "ms": "Guna gelung `for` dengan `if` di dalamnya. Ada 6 pokok."
+  },
+  "api": [
+    "print",
+    "move",
+    "is_ripe",
+    "check",
+    "pick",
+    "throw"
+  ],
+  "starterCode": "for i in range(6):\n    move()\n    # pick only if ripe\n",
+  "scenarios": [
+    {
+      "id": "mixed",
+      "label": {
+        "en": "Mixed row",
+        "ms": "Barisan bercampur"
+      },
+      "setup": {
+        "trees": [
+          "ripe",
+          "raw",
+          "ripe",
+          "rotten",
+          "raw",
+          "ripe"
+        ],
+        "start": -1
+      }
+    },
+    {
+      "id": "allripe",
+      "label": {
+        "en": "All ripe",
+        "ms": "Semua masak"
+      },
+      "setup": {
+        "trees": [
+          "ripe",
+          "ripe",
+          "ripe",
+          "ripe",
+          "ripe",
+          "ripe"
+        ],
+        "start": -1
+      }
+    }
+  ],
+  "checks": [
+    {
+      "rule": "all_ripe_picked",
+      "reason": "missed_ripe"
+    },
+    {
+      "rule": "no_bad_picks",
+      "reason": "bad_pick"
+    },
+    {
+      "rule": "robot_at",
+      "x": 5,
+      "reason": "not_at_end"
+    },
+    {
+      "rule": "code_contains",
+      "pattern": "\\bfor\\b",
+      "reason": "use_for"
+    },
+    {
+      "rule": "code_contains",
+      "pattern": "\\bif\\b",
+      "reason": "use_if"
+    }
+  ],
+  "bonus": {
+    "task": {
+      "en": "Also throw away the rotten durian. Use `check()` and `elif`.",
+      "ms": "Buang juga durian busuk. Guna `check()` dan `elif`."
+    },
+    "checks": [
+      {
+        "rule": "action_count",
+        "action": "throw",
+        "equals": 1,
+        "scenario": "mixed",
+        "reason": "bonus_throw"
+      }
+    ]
+  },
+  "hints": [
+    {
+      "en": "The `if` goes inside the loop, so it runs at every tree.",
+      "ms": "`if` diletak dalam gelung, supaya ia berjalan di setiap pokok."
+    },
+    {
+      "en": "`pick()` needs 8 spaces: 4 for the loop and 4 for the `if`.",
+      "ms": "`pick()` perlukan 8 ruang: 4 untuk gelung dan 4 untuk `if`."
+    },
+    {
+      "en": "Try:\n```\nfor i in range(6):\n    move()\n    if is_ripe():\n        pick()\n```",
+      "ms": "Cuba:\n```\nfor i in range(6):\n    move()\n    if is_ripe():\n        pick()\n```"
+    }
+  ],
+  "solution": "for i in range(6):\n    move()\n    if is_ripe():\n        pick()\n",
+  "bonusSolution": "for i in range(6):\n    move()\n    state = check()\n    if state == \"ripe\":\n        pick()\n    elif state == \"rotten\":\n        throw()\n",
+  "wrongSamples": [
+    {
+      "code": "for i in range(6):\n    move()\nif is_ripe():\n    pick()\n",
+      "expectFail": "missed_ripe"
+    },
+    {
+      "code": "for i in range(6):\n    move()\n    pick()\n",
+      "expectFail": "bad_pick"
+    }
+  ],
+  "reasons": {
+    "missed_ripe": {
+      "en": "Some ripe durian are still on the trees. Is your `if` inside the loop?",
+      "ms": "Masih ada durian masak di pokok. Adakah `if` anda dalam gelung?"
+    },
+    "bad_pick": {
+      "en": "Robo tried to pick a durian that isn't ripe.",
+      "ms": "Robo cuba petik durian yang belum masak."
+    },
+    "not_at_end": {
+      "en": "Robo should walk all 6 trees: use `range(6)`.",
+      "ms": "Robo patut jalan ke semua 6 pokok: guna `range(6)`."
+    },
+    "use_for": {
+      "en": "Use a `for` loop to walk the row.",
+      "ms": "Guna gelung `for` untuk jalan sepanjang barisan."
+    },
+    "use_if": {
+      "en": "Use an `if` to decide at each tree.",
+      "ms": "Guna `if` untuk buat keputusan di setiap pokok."
+    },
+    "bonus_throw": {
+      "en": "Use `check()`: if it's \"rotten\", call `throw()`.",
+      "ms": "Guna `check()`: kalau \"rotten\", panggil `throw()`."
+    }
+  }
+}

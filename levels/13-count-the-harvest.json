@@ -1,0 +1,171 @@
+{
+  "id": 13,
+  "world": "dusun",
+  "concept": "checkpoint",
+  "checkpoint": true,
+  "estMinutes": 9,
+  "lineTarget": 8,
+  "title": {
+    "en": "Count the harvest",
+    "ms": "Kira hasil tuaian"
+  },
+  "story": {
+    "en": "Pak Abu sells each durian for RM15. He wants to know how many Robo picked and how much they're worth.",
+    "ms": "Pak Abu jual sebiji durian RM15. Dia nak tahu berapa biji Robo petik dan berapa nilainya."
+  },
+  "task": {
+    "en": "Walk 8 trees, pick the ripe ones, add 1 to `count` for each, then work out `earnings = count * 15` and print both.",
+    "ms": "Jalan 8 pokok, petik yang masak, tambah 1 kepada `count` setiap kali, kemudian kira `earnings = count * 15` dan print kedua-duanya."
+  },
+  "api": [
+    "print",
+    "move",
+    "is_ripe",
+    "check",
+    "pick",
+    "throw"
+  ],
+  "starterCode": "count = 0\nfor i in range(8):\n    move()\n    # pick if ripe, and add 1 to count\n\nprint(count)\n",
+  "scenarios": [
+    {
+      "id": "rowA",
+      "label": {
+        "en": "Row A",
+        "ms": "Barisan A"
+      },
+      "setup": {
+        "trees": [
+          "ripe",
+          "raw",
+          "ripe",
+          "ripe",
+          "rotten",
+          "raw",
+          "ripe",
+          "raw"
+        ],
+        "start": -1
+      }
+    },
+    {
+      "id": "rowB",
+      "label": {
+        "en": "Row B",
+        "ms": "Barisan B"
+      },
+      "setup": {
+        "trees": [
+          "raw",
+          "ripe",
+          "ripe",
+          "ripe",
+          "ripe",
+          "ripe",
+          "rotten",
+          "ripe"
+        ],
+        "start": -1
+      }
+    }
+  ],
+  "checks": [
+    {
+      "rule": "all_ripe_picked",
+      "reason": "missed_ripe"
+    },
+    {
+      "rule": "no_bad_picks",
+      "reason": "bad_pick"
+    },
+    {
+      "rule": "var_equals",
+      "name": "count",
+      "value": 4,
+      "scenario": "rowA",
+      "reason": "count_wrong"
+    },
+    {
+      "rule": "var_equals",
+      "name": "count",
+      "value": 6,
+      "scenario": "rowB",
+      "reason": "count_wrong"
+    },
+    {
+      "rule": "var_equals",
+      "name": "earnings",
+      "value": 60,
+      "scenario": "rowA",
+      "reason": "earnings_wrong"
+    },
+    {
+      "rule": "var_equals",
+      "name": "earnings",
+      "value": 90,
+      "scenario": "rowB",
+      "reason": "earnings_wrong"
+    }
+  ],
+  "bonus": {
+    "task": {
+      "en": "Also count rotten durian in `rotten` (and throw them away).",
+      "ms": "Kira juga durian busuk dalam `rotten` (dan buang)."
+    },
+    "checks": [
+      {
+        "rule": "var_equals",
+        "name": "rotten",
+        "value": 1,
+        "reason": "bonus_rotten"
+      }
+    ]
+  },
+  "hints": [
+    {
+      "en": "`count = count + 1` adds one to the count.",
+      "ms": "`count = count + 1` tambah satu kepada kiraan."
+    },
+    {
+      "en": "Put `count = count + 1` inside the `if`, right under `pick()`. Work out `earnings` after the loop.",
+      "ms": "Letak `count = count + 1` dalam `if`, betul-betul di bawah `pick()`. Kira `earnings` selepas gelung."
+    },
+    {
+      "en": "Try:\n```\ncount = 0\nfor i in range(8):\n    move()\n    if is_ripe():\n        pick()\n        count = count + 1\nearnings = count * 15\nprint(count, earnings)\n```",
+      "ms": "Cuba:\n```\ncount = 0\nfor i in range(8):\n    move()\n    if is_ripe():\n        pick()\n        count = count + 1\nearnings = count * 15\nprint(count, earnings)\n```"
+    }
+  ],
+  "solution": "count = 0\nfor i in range(8):\n    move()\n    if is_ripe():\n        pick()\n        count = count + 1\nearnings = count * 15\nprint(count, earnings)\n",
+  "bonusSolution": "count = 0\nrotten = 0\nfor i in range(8):\n    move()\n    state = check()\n    if state == \"ripe\":\n        pick()\n        count = count + 1\n    elif state == \"rotten\":\n        throw()\n        rotten = rotten + 1\nearnings = count * 15\nprint(count, earnings, rotten)\n",
+  "wrongSamples": [
+    {
+      "code": "for i in range(8):\n    count = 0\n    move()\n    if is_ripe():\n        pick()\n        count = count + 1\nearnings = count * 15\n",
+      "expectFail": "count_wrong"
+    },
+    {
+      "code": "count = 0\nfor i in range(8):\n    move()\n    if is_ripe():\n        pick()\n        count = count + 1\nearnings = 4 * 15\n",
+      "expectFail": "earnings_wrong"
+    }
+  ],
+  "reasons": {
+    "missed_ripe": {
+      "en": "Some ripe durian are still on the trees.",
+      "ms": "Masih ada durian masak di pokok."
+    },
+    "bad_pick": {
+      "en": "Robo tried to pick a durian that isn't ripe.",
+      "ms": "Robo cuba petik durian yang belum masak."
+    },
+    "count_wrong": {
+      "en": "`count` doesn't match the durian picked. Start `count = 0` before the loop, and add 1 inside the `if`.",
+      "ms": "`count` tak sama dengan durian dipetik. Mula `count = 0` sebelum gelung, dan tambah 1 dalam `if`."
+    },
+    "earnings_wrong": {
+      "en": "`earnings` should be `count * 15`, worked out from `count`.",
+      "ms": "`earnings` sepatutnya `count * 15`, dikira daripada `count`."
+    },
+    "bonus_rotten": {
+      "en": "Start `rotten = 0`, and add 1 when `check()` says \"rotten\".",
+      "ms": "Mula `rotten = 0`, dan tambah 1 bila `check()` kata \"rotten\"."
+    }
+  }
+}

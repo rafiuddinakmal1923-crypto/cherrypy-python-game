@@ -1,0 +1,182 @@
+{
+  "id": 15,
+  "world": "dusun",
+  "concept": "while",
+  "estMinutes": 10,
+  "lineTarget": 6,
+  "title": {
+    "en": "Fill the basket",
+    "ms": "Penuhkan bakul"
+  },
+  "story": {
+    "en": "Robo's basket holds exactly 8 durian. Pak Abu wants Robo to stop as soon as it is full.",
+    "ms": "Bakul Robo muat tepat 8 biji durian. Pak Abu nak Robo berhenti sebaik sahaja bakul penuh."
+  },
+  "task": {
+    "en": "Use `while basket < 8:`. Walk, pick ripe durian, and add 1 to `basket` each time you pick.",
+    "ms": "Guna `while basket < 8:`. Jalan, petik durian masak, dan tambah 1 kepada `basket` setiap kali petik."
+  },
+  "api": [
+    "print",
+    "move",
+    "is_ripe",
+    "check",
+    "pick"
+  ],
+  "starterCode": "basket = 0\nwhile basket < 8:\n    move()\n    # pick if ripe and add 1 to basket\n",
+  "scenarios": [
+    {
+      "id": "rowA",
+      "label": {
+        "en": "Long row with 9 ripe",
+        "ms": "Barisan panjang, 9 masak"
+      },
+      "setup": {
+        "trees": [
+          "ripe",
+          "ripe",
+          "raw",
+          "ripe",
+          "ripe",
+          "rotten",
+          "ripe",
+          "ripe",
+          "raw",
+          "ripe",
+          "ripe",
+          "ripe"
+        ],
+        "start": -1
+      }
+    },
+    {
+      "id": "rowB",
+      "label": {
+        "en": "Row with exactly 8 ripe",
+        "ms": "Barisan dengan tepat 8 masak"
+      },
+      "setup": {
+        "trees": [
+          "raw",
+          "ripe",
+          "ripe",
+          "raw",
+          "ripe",
+          "rotten",
+          "ripe",
+          "raw",
+          "ripe",
+          "ripe",
+          "raw",
+          "raw",
+          "ripe",
+          "rotten",
+          "ripe"
+        ],
+        "start": -1
+      }
+    }
+  ],
+  "checks": [
+    {
+      "rule": "picked_count",
+      "equals": 8,
+      "reason": "basket_count"
+    },
+    {
+      "rule": "no_bad_picks",
+      "reason": "bad_pick"
+    },
+    {
+      "rule": "var_equals",
+      "name": "basket",
+      "value": 8,
+      "reason": "basket_var"
+    },
+    {
+      "rule": "robot_at",
+      "x": 10,
+      "scenario": "rowA",
+      "reason": "walked_too_far"
+    },
+    {
+      "rule": "code_contains",
+      "pattern": "\\bwhile\\b",
+      "reason": "use_while"
+    }
+  ],
+  "bonus": {
+    "task": {
+      "en": "Count how many trees Robo walked past in `steps`.",
+      "ms": "Kira berapa pokok Robo lalu dalam `steps`."
+    },
+    "checks": [
+      {
+        "rule": "var_equals",
+        "name": "steps",
+        "value": 11,
+        "scenario": "rowA",
+        "reason": "bonus_steps"
+      },
+      {
+        "rule": "var_equals",
+        "name": "steps",
+        "value": 15,
+        "scenario": "rowB",
+        "reason": "bonus_steps"
+      }
+    ]
+  },
+  "hints": [
+    {
+      "en": "The loop stops by itself when `basket < 8` becomes False.",
+      "ms": "Gelung berhenti sendiri bila `basket < 8` jadi False."
+    },
+    {
+      "en": "Add 1 to `basket` only when Robo picks, so put it inside the `if`.",
+      "ms": "Tambah 1 kepada `basket` hanya bila Robo petik, jadi letak dalam `if`."
+    },
+    {
+      "en": "Try:\n```\nbasket = 0\nwhile basket < 8:\n    move()\n    if is_ripe():\n        pick()\n        basket = basket + 1\n```",
+      "ms": "Cuba:\n```\nbasket = 0\nwhile basket < 8:\n    move()\n    if is_ripe():\n        pick()\n        basket = basket + 1\n```"
+    }
+  ],
+  "solution": "basket = 0\nwhile basket < 8:\n    move()\n    if is_ripe():\n        pick()\n        basket = basket + 1\n",
+  "bonusSolution": "basket = 0\nsteps = 0\nwhile basket < 8:\n    move()\n    steps = steps + 1\n    if is_ripe():\n        pick()\n        basket = basket + 1\n",
+  "wrongSamples": [
+    {
+      "code": "basket = 0\nwhile basket <= 8:\n    move()\n    if is_ripe():\n        pick()\n        basket = basket + 1\n",
+      "expectFail": "RowEnd"
+    },
+    {
+      "code": "basket = 0\nwhile basket < 8:\n    move()\n    if is_ripe():\n        pick()\n    basket = basket + 1\n",
+      "expectFail": "basket_count"
+    }
+  ],
+  "reasons": {
+    "basket_count": {
+      "en": "The basket should have exactly 8 durian. Add 1 to `basket` only when you pick.",
+      "ms": "Bakul patut ada tepat 8 biji. Tambah 1 kepada `basket` hanya bila petik."
+    },
+    "bad_pick": {
+      "en": "Robo tried to pick a durian that isn't ripe.",
+      "ms": "Robo cuba petik durian yang belum masak."
+    },
+    "basket_var": {
+      "en": "`basket` should end at 8.",
+      "ms": "`basket` patut berakhir 8."
+    },
+    "walked_too_far": {
+      "en": "Robo kept walking after the basket was full. Use `while basket < 8:`.",
+      "ms": "Robo terus berjalan selepas bakul penuh. Guna `while basket < 8:`."
+    },
+    "use_while": {
+      "en": "Use a `while` loop, because you don't know how many trees you'll need.",
+      "ms": "Guna gelung `while`, kerana anda tak tahu berapa pokok diperlukan."
+    },
+    "bonus_steps": {
+      "en": "Start `steps = 0` and add 1 after every `move()`.",
+      "ms": "Mula `steps = 0` dan tambah 1 selepas setiap `move()`."
+    }
+  }
+}

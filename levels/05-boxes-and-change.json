@@ -1,0 +1,129 @@
+{
+  "id": 5,
+  "world": "gerai",
+  "concept": "arithmetic",
+  "estMinutes": 8,
+  "lineTarget": 8,
+  "title": {
+    "en": "Boxes and change",
+    "ms": "Kotak dan baki"
+  },
+  "story": {
+    "en": "Pak Abu packs 23 kuih into boxes of 6. Then a customer pays RM10 for a RM7.50 bill.",
+    "ms": "Pak Abu bungkus 23 kuih dalam kotak berisi 6. Lepas itu pelanggan bayar RM10 untuk bil RM7.50."
+  },
+  "task": {
+    "en": "Use `//` for full `boxes`, `%` for kuih `left`, and `-` for the `change`.",
+    "ms": "Guna `//` untuk `boxes` penuh, `%` untuk kuih `left`, dan `-` untuk `change`."
+  },
+  "api": [
+    "print"
+  ],
+  "starterCode": "kuih = 23\nper_box = 6\nboxes = 0\nleft = 0\npaid = 10\nbill = 7.50\nchange = 0\nprint(boxes, left, change)\n",
+  "scenarios": [
+    {
+      "id": "default",
+      "label": {
+        "en": "The stall",
+        "ms": "Gerai"
+      },
+      "setup": {}
+    }
+  ],
+  "checks": [
+    {
+      "rule": "var_equals",
+      "name": "boxes",
+      "value": 3,
+      "reason": "boxes_wrong"
+    },
+    {
+      "rule": "var_equals",
+      "name": "left",
+      "value": 5,
+      "reason": "left_wrong"
+    },
+    {
+      "rule": "var_equals",
+      "name": "change",
+      "value": 2.5,
+      "reason": "change_wrong"
+    },
+    {
+      "rule": "code_contains",
+      "pattern": "//",
+      "reason": "use_floor_div"
+    },
+    {
+      "rule": "code_contains",
+      "pattern": "%",
+      "reason": "use_mod"
+    }
+  ],
+  "bonus": {
+    "task": {
+      "en": "How many more kuih would fill one more box? Store it in `need`.",
+      "ms": "Berapa kuih lagi untuk penuhkan satu kotak lagi? Simpan dalam `need`."
+    },
+    "checks": [
+      {
+        "rule": "var_equals",
+        "name": "need",
+        "value": 1,
+        "reason": "bonus_need"
+      }
+    ]
+  },
+  "hints": [
+    {
+      "en": "`//` divides and keeps only the whole number: `23 // 6` is 3.",
+      "ms": "`//` bahagi dan simpan nombor bulat sahaja: `23 // 6` ialah 3."
+    },
+    {
+      "en": "`%` gives what is left over: `23 % 6` is 5. Change is what was paid minus the bill.",
+      "ms": "`%` beri bakinya: `23 % 6` ialah 5. Baki duit ialah bayaran tolak bil."
+    },
+    {
+      "en": "Try:\n```\nboxes = kuih // per_box\nleft = kuih % per_box\nchange = paid - bill\n```",
+      "ms": "Cuba:\n```\nboxes = kuih // per_box\nleft = kuih % per_box\nchange = paid - bill\n```"
+    }
+  ],
+  "solution": "kuih = 23\nper_box = 6\nboxes = kuih // per_box\nleft = kuih % per_box\npaid = 10\nbill = 7.50\nchange = paid - bill\nprint(boxes, left, change)\n",
+  "bonusSolution": "kuih = 23\nper_box = 6\nboxes = kuih // per_box\nleft = kuih % per_box\nneed = per_box - left\npaid = 10\nbill = 7.50\nchange = paid - bill\nprint(boxes, left, change, need)\n",
+  "wrongSamples": [
+    {
+      "code": "kuih = 23\nper_box = 6\nboxes = kuih / per_box\nleft = kuih % per_box\nchange = 10 - 7.50\n",
+      "expectFail": "boxes_wrong"
+    },
+    {
+      "code": "kuih = 23\nper_box = 6\nboxes = kuih // per_box\nleft = kuih % per_box\npaid = 10\nbill = 7.50\nchange = bill - paid\n",
+      "expectFail": "change_wrong"
+    }
+  ],
+  "reasons": {
+    "boxes_wrong": {
+      "en": "`boxes` should be 3 full boxes. `/` gives 3.83, so use `//`.",
+      "ms": "`boxes` sepatutnya 3 kotak penuh. `/` beri 3.83, jadi guna `//`."
+    },
+    "left_wrong": {
+      "en": "5 kuih should be left over. Use `%`.",
+      "ms": "5 kuih sepatutnya berbaki. Guna `%`."
+    },
+    "change_wrong": {
+      "en": "The change should be RM2.50: what was paid minus the bill.",
+      "ms": "Baki sepatutnya RM2.50: bayaran tolak bil."
+    },
+    "use_floor_div": {
+      "en": "Work out `boxes` with `//`.",
+      "ms": "Kira `boxes` dengan `//`."
+    },
+    "use_mod": {
+      "en": "Work out `left` with `%`.",
+      "ms": "Kira `left` dengan `%`."
+    },
+    "bonus_need": {
+      "en": "One more box needs `per_box - left` kuih.",
+      "ms": "Satu kotak lagi perlukan `per_box - left` kuih."
+    }
+  }
+}

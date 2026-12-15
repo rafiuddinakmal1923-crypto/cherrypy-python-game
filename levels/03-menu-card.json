@@ -1,0 +1,142 @@
+{
+  "id": 3,
+  "world": "gerai",
+  "concept": "datatypes",
+  "estMinutes": 6,
+  "lineTarget": 4,
+  "title": {
+    "en": "The menu card",
+    "ms": "Kad menu"
+  },
+  "story": {
+    "en": "The menu card needs three kinds of values: a name, a price with cents, and whether it is available today.",
+    "ms": "Kad menu perlukan tiga jenis nilai: nama, harga dengan sen, dan sama ada ada hari ini."
+  },
+  "task": {
+    "en": "Fill the card for teh tarik: `dish` is the text \"Teh Tarik\", `price` is the decimal 1.50, `available` is `True`.",
+    "ms": "Isi kad untuk teh tarik: `dish` ialah teks \"Teh Tarik\", `price` ialah perpuluhan 1.50, `available` ialah `True`."
+  },
+  "api": [
+    "print",
+    "type"
+  ],
+  "starterCode": "dish = \"?\"\nprice = 0\navailable = False\nprint(dish, price, available)\n",
+  "scenarios": [
+    {
+      "id": "default",
+      "label": {
+        "en": "The stall",
+        "ms": "Gerai"
+      },
+      "setup": {}
+    }
+  ],
+  "checks": [
+    {
+      "rule": "var_type",
+      "name": "dish",
+      "type": "str",
+      "reason": "dish_not_text"
+    },
+    {
+      "rule": "var_equals",
+      "name": "dish",
+      "value": "Teh Tarik",
+      "ignoreCase": true,
+      "reason": "dish_wrong"
+    },
+    {
+      "rule": "var_type",
+      "name": "price",
+      "type": "float",
+      "reason": "price_not_decimal"
+    },
+    {
+      "rule": "var_equals",
+      "name": "price",
+      "value": 1.5,
+      "reason": "price_wrong"
+    },
+    {
+      "rule": "var_type",
+      "name": "available",
+      "type": "bool",
+      "reason": "available_not_bool"
+    },
+    {
+      "rule": "var_equals",
+      "name": "available",
+      "value": true,
+      "reason": "available_wrong"
+    }
+  ],
+  "bonus": {
+    "task": {
+      "en": "Also print `type(price)` to see what kind of value it is.",
+      "ms": "Print juga `type(price)` untuk lihat jenis nilainya."
+    },
+    "checks": [
+      {
+        "rule": "stdout_contains",
+        "text": "<class 'float'>",
+        "reason": "bonus_type"
+      }
+    ]
+  },
+  "hints": [
+    {
+      "en": "Text needs quotes. A number with a dot, like 1.50, is a decimal (float).",
+      "ms": "Teks perlu tanda petik. Nombor bertitik seperti 1.50 ialah perpuluhan (float)."
+    },
+    {
+      "en": "`True` and `False` start with a capital letter and have no quotes.",
+      "ms": "`True` dan `False` bermula dengan huruf besar dan tiada tanda petik."
+    },
+    {
+      "en": "Try:\n```\ndish = \"Teh Tarik\"\nprice = 1.50\navailable = True\nprint(dish, price, available)\n```",
+      "ms": "Cuba:\n```\ndish = \"Teh Tarik\"\nprice = 1.50\navailable = True\nprint(dish, price, available)\n```"
+    }
+  ],
+  "solution": "dish = \"Teh Tarik\"\nprice = 1.50\navailable = True\nprint(dish, price, available)\n",
+  "bonusSolution": "dish = \"Teh Tarik\"\nprice = 1.50\navailable = True\nprint(dish, price, available)\nprint(type(price))\n",
+  "wrongSamples": [
+    {
+      "code": "dish = \"Teh Tarik\"\nprice = \"1.50\"\navailable = True\n",
+      "expectFail": "price_not_decimal"
+    },
+    {
+      "code": "dish = \"Teh Tarik\"\nprice = 1.50\navailable = true\n",
+      "expectFail": "NameError"
+    }
+  ],
+  "reasons": {
+    "dish_not_text": {
+      "en": "`dish` should be text, so put it in quotes.",
+      "ms": "`dish` sepatutnya teks, jadi letak dalam tanda petik."
+    },
+    "dish_wrong": {
+      "en": "`dish` should be \"Teh Tarik\".",
+      "ms": "`dish` sepatutnya \"Teh Tarik\"."
+    },
+    "price_not_decimal": {
+      "en": "`price` should be a number with a dot, like 1.50, with no quotes.",
+      "ms": "`price` sepatutnya nombor bertitik seperti 1.50, tanpa tanda petik."
+    },
+    "price_wrong": {
+      "en": "`price` should be 1.50.",
+      "ms": "`price` sepatutnya 1.50."
+    },
+    "available_not_bool": {
+      "en": "`available` should be `True` or `False`, with no quotes.",
+      "ms": "`available` sepatutnya `True` atau `False`, tanpa tanda petik."
+    },
+    "available_wrong": {
+      "en": "Teh tarik is available today, so `available` should be `True`.",
+      "ms": "Teh tarik ada hari ini, jadi `available` sepatutnya `True`."
+    },
+    "bonus_type": {
+      "en": "Add `print(type(price))`.",
+      "ms": "Tambah `print(type(price))`."
+    }
+  }
+}

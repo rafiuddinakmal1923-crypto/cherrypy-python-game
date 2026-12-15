@@ -1,0 +1,110 @@
+{
+  "id": 2,
+  "world": "gerai",
+  "concept": "variables",
+  "estMinutes": 6,
+  "lineTarget": 4,
+  "title": {
+    "en": "Price and stock",
+    "ms": "Harga dan stok"
+  },
+  "story": {
+    "en": "Pak Abu wants Robo to remember two numbers: a plate costs RM3 and there are 20 plates today.",
+    "ms": "Pak Abu nak Robo ingat dua nombor: sepinggan RM3 dan ada 20 pinggan hari ini."
+  },
+  "task": {
+    "en": "Store 3 in the variable `price` and 20 in the variable `stock`. Then print both.",
+    "ms": "Simpan 3 dalam pemboleh ubah `price` dan 20 dalam `stock`. Kemudian print kedua-duanya."
+  },
+  "api": [
+    "print"
+  ],
+  "starterCode": "# Store the price and the stock\nprice = 0\nstock = 0\nprint(price)\nprint(stock)\n",
+  "scenarios": [
+    {
+      "id": "default",
+      "label": {
+        "en": "The stall",
+        "ms": "Gerai"
+      },
+      "setup": {}
+    }
+  ],
+  "checks": [
+    {
+      "rule": "var_equals",
+      "name": "price",
+      "value": 3,
+      "reason": "price_wrong"
+    },
+    {
+      "rule": "var_equals",
+      "name": "stock",
+      "value": 20,
+      "reason": "stock_wrong"
+    },
+    {
+      "rule": "stdout_contains",
+      "text": "20",
+      "reason": "print_both"
+    }
+  ],
+  "bonus": {
+    "task": {
+      "en": "Add a variable `owner` that holds the text \"Pak Abu\" and print it.",
+      "ms": "Tambah pemboleh ubah `owner` yang simpan teks \"Pak Abu\" dan print."
+    },
+    "checks": [
+      {
+        "rule": "var_equals",
+        "name": "owner",
+        "value": "Pak Abu",
+        "reason": "bonus_owner"
+      }
+    ]
+  },
+  "hints": [
+    {
+      "en": "A variable is a labelled box: `name = value`.",
+      "ms": "Pemboleh ubah ialah kotak berlabel: `nama = nilai`."
+    },
+    {
+      "en": "Change the 0 after `price =` to 3, and the 0 after `stock =` to 20.",
+      "ms": "Tukar 0 selepas `price =` kepada 3, dan 0 selepas `stock =` kepada 20."
+    },
+    {
+      "en": "Try:\n```\nprice = 3\nstock = 20\nprint(price)\nprint(stock)\n```",
+      "ms": "Cuba:\n```\nprice = 3\nstock = 20\nprint(price)\nprint(stock)\n```"
+    }
+  ],
+  "solution": "price = 3\nstock = 20\nprint(price)\nprint(stock)\n",
+  "bonusSolution": "price = 3\nstock = 20\nowner = \"Pak Abu\"\nprint(price)\nprint(stock)\nprint(owner)\n",
+  "wrongSamples": [
+    {
+      "code": "3 = price\nstock = 20\n",
+      "expectFail": "SyntaxError"
+    },
+    {
+      "code": "price = 3\nstock = 2\nprint(price)\nprint(stock)\n",
+      "expectFail": "stock_wrong"
+    }
+  ],
+  "reasons": {
+    "price_wrong": {
+      "en": "`price` should be 3.",
+      "ms": "`price` sepatutnya 3."
+    },
+    "stock_wrong": {
+      "en": "`stock` should be 20.",
+      "ms": "`stock` sepatutnya 20."
+    },
+    "print_both": {
+      "en": "Print `stock` too, so Pak Abu can see it.",
+      "ms": "Print `stock` juga supaya Pak Abu boleh nampak."
+    },
+    "bonus_owner": {
+      "en": "Make `owner = \"Pak Abu\"` (text needs quotes).",
+      "ms": "Buat `owner = \"Pak Abu\"` (teks perlu tanda petik)."
+    }
+  }
+}

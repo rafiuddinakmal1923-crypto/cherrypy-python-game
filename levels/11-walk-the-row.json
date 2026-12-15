@@ -1,0 +1,123 @@
+{
+  "id": 11,
+  "world": "dusun",
+  "concept": "for",
+  "estMinutes": 7,
+  "lineTarget": 3,
+  "title": {
+    "en": "Water the row",
+    "ms": "Siram sebaris"
+  },
+  "story": {
+    "en": "There are 5 trees in a row and they are thirsty. Writing `move()` and `water()` 5 times is boring. Let a loop do it!",
+    "ms": "Ada 5 pokok sebaris dan semuanya dahaga. Tulis `move()` dan `water()` 5 kali memang bosan. Biar gelung buat!"
+  },
+  "task": {
+    "en": "Use `for i in range(5):` so Robo moves to each tree and waters it.",
+    "ms": "Guna `for i in range(5):` supaya Robo bergerak ke setiap pokok dan siram."
+  },
+  "api": [
+    "print",
+    "move",
+    "water"
+  ],
+  "starterCode": "# Robo starts at the gate, before tree 1\nmove()\nwater()\n",
+  "scenarios": [
+    {
+      "id": "row5",
+      "label": {
+        "en": "Row of 5 trees",
+        "ms": "Sebaris 5 pokok"
+      },
+      "setup": {
+        "trees": [
+          "raw",
+          "raw",
+          "raw",
+          "raw",
+          "raw"
+        ],
+        "start": -1
+      }
+    }
+  ],
+  "checks": [
+    {
+      "rule": "action_count",
+      "action": "water",
+      "equals": 5,
+      "reason": "water_all"
+    },
+    {
+      "rule": "robot_at",
+      "x": 4,
+      "reason": "not_at_end"
+    },
+    {
+      "rule": "code_contains",
+      "pattern": "\\bfor\\b",
+      "reason": "use_for"
+    }
+  ],
+  "bonus": {
+    "task": {
+      "en": "Print the tree number (1 to 5) each time Robo waters.",
+      "ms": "Print nombor pokok (1 hingga 5) setiap kali Robo siram."
+    },
+    "checks": [
+      {
+        "rule": "stdout_contains",
+        "text": "5",
+        "reason": "bonus_print"
+      }
+    ]
+  },
+  "hints": [
+    {
+      "en": "`for i in range(5):` repeats the indented lines 5 times.",
+      "ms": "`for i in range(5):` ulang baris yang diinden 5 kali."
+    },
+    {
+      "en": "Put `move()` and `water()` under the `for` line, each with 4 spaces.",
+      "ms": "Letak `move()` dan `water()` di bawah baris `for`, setiap satu dengan 4 ruang."
+    },
+    {
+      "en": "Try:\n```\nfor i in range(5):\n    move()\n    water()\n```",
+      "ms": "Cuba:\n```\nfor i in range(5):\n    move()\n    water()\n```"
+    }
+  ],
+  "solution": "for i in range(5):\n    move()\n    water()\n",
+  "bonusSolution": "for i in range(5):\n    move()\n    water()\n    print(i + 1)\n",
+  "wrongSamples": [
+    {
+      "code": "for i in range(4):\n    move()\n    water()\n",
+      "expectFail": "water_all"
+    },
+    {
+      "code": "for i in range(5):\nmove()\nwater()\n",
+      "expectFail": "IndentationError"
+    },
+    {
+      "code": "for i in range(6):\n    move()\n    water()\n",
+      "expectFail": "RowEnd"
+    }
+  ],
+  "reasons": {
+    "water_all": {
+      "en": "Not every tree got water. There are 5 trees: use `range(5)`.",
+      "ms": "Bukan semua pokok disiram. Ada 5 pokok: guna `range(5)`."
+    },
+    "not_at_end": {
+      "en": "Robo should finish at the last tree.",
+      "ms": "Robo patut berhenti di pokok terakhir."
+    },
+    "use_for": {
+      "en": "Use a `for` loop instead of writing the lines 5 times.",
+      "ms": "Guna gelung `for` dan bukan tulis baris 5 kali."
+    },
+    "bonus_print": {
+      "en": "Inside the loop, `print(i + 1)` shows 1 to 5.",
+      "ms": "Dalam gelung, `print(i + 1)` papar 1 hingga 5."
+    }
+  }
+}

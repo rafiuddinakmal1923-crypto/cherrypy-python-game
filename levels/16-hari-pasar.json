@@ -1,0 +1,222 @@
+{
+  "id": 16,
+  "world": "pasar",
+  "concept": "capstone",
+  "checkpoint": true,
+  "estMinutes": 25,
+  "lineTarget": 14,
+  "title": {
+    "en": "Hari Pasar",
+    "ms": "Hari Pasar"
+  },
+  "story": {
+    "en": "It's market day! First Robo harvests the dusun. Then he sells the durian at the gerai for RM15 each, but only to customers who have enough money.",
+    "ms": "Hari pasar! Mula-mula Robo tuai hasil dusun. Kemudian dia jual durian di gerai RM15 sebiji, tapi hanya kepada pelanggan yang cukup duit."
+  },
+  "task": {
+    "en": "Part 1: walk 10 trees and count the ripe durian you pick in `durian`. Part 2: while you still have durian, serve each customer who can pay, and add RM15 to `takings`.",
+    "ms": "Bahagian 1: jalan 10 pokok dan kira durian masak yang dipetik dalam `durian`. Bahagian 2: selagi masih ada durian, layan pelanggan yang mampu bayar, dan tambah RM15 kepada `takings`."
+  },
+  "api": [
+    "print",
+    "move",
+    "is_ripe",
+    "check",
+    "pick",
+    "throw",
+    "next_customer",
+    "serve"
+  ],
+  "starterCode": "# Part 1: harvest the dusun\ndurian = 0\nfor i in range(10):\n    move()\n    # pick ripe durian and count them\n\n# Part 2: sell at the gerai (RM15 each)\ntakings = 0\nwhile durian > 0:\n    money = next_customer()\n    # sell 1 durian only if the customer has enough money\n\nprint(\"Takings: RM\", takings)\n",
+  "scenarios": [
+    {
+      "id": "dayA",
+      "label": {
+        "en": "Market day A",
+        "ms": "Hari pasar A"
+      },
+      "setup": {
+        "trees": [
+          "ripe",
+          "raw",
+          "ripe",
+          "ripe",
+          "rotten",
+          "ripe",
+          "raw",
+          "ripe",
+          "ripe",
+          "raw"
+        ],
+        "start": -1,
+        "customers": [
+          20,
+          10,
+          15,
+          50,
+          5,
+          16,
+          30,
+          15,
+          12,
+          18,
+          40,
+          25
+        ]
+      }
+    },
+    {
+      "id": "dayB",
+      "label": {
+        "en": "Market day B",
+        "ms": "Hari pasar B"
+      },
+      "setup": {
+        "trees": [
+          "raw",
+          "ripe",
+          "rotten",
+          "ripe",
+          "raw",
+          "raw",
+          "ripe",
+          "ripe",
+          "raw",
+          "rotten"
+        ],
+        "start": -1,
+        "customers": [
+          8,
+          15,
+          40,
+          14,
+          25,
+          30,
+          9,
+          20,
+          15,
+          60
+        ]
+      }
+    }
+  ],
+  "checks": [
+    {
+      "rule": "all_ripe_picked",
+      "reason": "missed_ripe"
+    },
+    {
+      "rule": "no_bad_picks",
+      "reason": "bad_pick"
+    },
+    {
+      "rule": "no_bad_sales",
+      "reason": "bad_sale"
+    },
+    {
+      "rule": "action_count",
+      "action": "serve",
+      "equals": 6,
+      "scenario": "dayA",
+      "reason": "sales_count"
+    },
+    {
+      "rule": "action_count",
+      "action": "serve",
+      "equals": 4,
+      "scenario": "dayB",
+      "reason": "sales_count"
+    },
+    {
+      "rule": "var_equals",
+      "name": "durian",
+      "value": 0,
+      "reason": "durian_left"
+    },
+    {
+      "rule": "var_equals",
+      "name": "takings",
+      "value": 90,
+      "scenario": "dayA",
+      "reason": "takings_wrong"
+    },
+    {
+      "rule": "var_equals",
+      "name": "takings",
+      "value": 60,
+      "scenario": "dayB",
+      "reason": "takings_wrong"
+    }
+  ],
+  "bonus": {
+    "task": {
+      "en": "Print \"Sorry, not enough money\" to customers who can't pay.",
+      "ms": "Print \"Sorry, not enough money\" kepada pelanggan yang tak mampu bayar."
+    },
+    "checks": [
+      {
+        "rule": "stdout_contains",
+        "text": "Sorry",
+        "ignoreCase": true,
+        "scenario": "dayA",
+        "reason": "bonus_sorry"
+      }
+    ]
+  },
+  "hints": [
+    {
+      "en": "Part 1 is like level 13. Part 2 is like levels 6 and 14 together.",
+      "ms": "Bahagian 1 macam level 13. Bahagian 2 gabungan level 6 dan 14."
+    },
+    {
+      "en": "In Part 2: `if money >= 15:` then `serve(\"durian\", 1)`, take 1 from `durian`, and add 15 to `takings`.",
+      "ms": "Dalam Bahagian 2: `if money >= 15:` kemudian `serve(\"durian\", 1)`, tolak 1 daripada `durian`, dan tambah 15 kepada `takings`."
+    },
+    {
+      "en": "Part 2:\n```\nwhile durian > 0:\n    money = next_customer()\n    if money >= 15:\n        serve(\"durian\", 1)\n        durian = durian - 1\n        takings = takings + 15\n```",
+      "ms": "Bahagian 2:\n```\nwhile durian > 0:\n    money = next_customer()\n    if money >= 15:\n        serve(\"durian\", 1)\n        durian = durian - 1\n        takings = takings + 15\n```"
+    }
+  ],
+  "solution": "# Part 1: harvest the dusun\ndurian = 0\nfor i in range(10):\n    move()\n    if is_ripe():\n        pick()\n        durian = durian + 1\n\n# Part 2: sell at the gerai (RM15 each)\ntakings = 0\nwhile durian > 0:\n    money = next_customer()\n    if money >= 15:\n        serve(\"durian\", 1)\n        durian = durian - 1\n        takings = takings + 15\n\nprint(\"Takings: RM\", takings)\n",
+  "bonusSolution": "durian = 0\nfor i in range(10):\n    move()\n    if is_ripe():\n        pick()\n        durian = durian + 1\ntakings = 0\nwhile durian > 0:\n    money = next_customer()\n    if money >= 15:\n        serve(\"durian\", 1)\n        durian = durian - 1\n        takings = takings + 15\n    else:\n        print(\"Sorry, not enough money\")\nprint(\"Takings: RM\", takings)\n",
+  "wrongSamples": [
+    {
+      "code": "durian = 0\nfor i in range(10):\n    move()\n    if is_ripe():\n        pick()\n        durian = durian + 1\ntakings = 0\nwhile durian > 0:\n    money = next_customer()\n    serve(\"durian\", 1)\n    durian = durian - 1\n    takings = takings + 15\n",
+      "expectFail": "bad_sale"
+    },
+    {
+      "code": "durian = 0\nfor i in range(10):\n    move()\n    if is_ripe():\n        pick()\n        durian = durian + 1\ntakings = 0\nwhile durian > 0:\n    money = next_customer()\n    if money >= 15:\n        serve(\"durian\", 1)\n        takings = takings + 15\n",
+      "expectFail": "ActionLimit"
+    }
+  ],
+  "reasons": {
+    "missed_ripe": {
+      "en": "Some ripe durian are still on the trees.",
+      "ms": "Masih ada durian masak di pokok."
+    },
+    "bad_pick": {
+      "en": "Robo tried to pick a durian that isn't ripe.",
+      "ms": "Robo cuba petik durian yang belum masak."
+    },
+    "bad_sale": {
+      "en": "Robo sold a durian to someone who didn't have RM15. Check `money >= 15` first.",
+      "ms": "Robo jual durian kepada orang yang tiada RM15. Semak `money >= 15` dulu."
+    },
+    "sales_count": {
+      "en": "Robo should sell every durian he picked: one per paying customer.",
+      "ms": "Robo patut jual semua durian yang dipetik: satu untuk setiap pelanggan yang bayar."
+    },
+    "durian_left": {
+      "en": "There is durian left over. Take 1 away from `durian` after each sale.",
+      "ms": "Masih ada durian berbaki. Tolak 1 daripada `durian` selepas setiap jualan."
+    },
+    "takings_wrong": {
+      "en": "`takings` should go up by 15 for each durian sold.",
+      "ms": "`takings` patut naik 15 untuk setiap durian dijual."
+    },
+    "bonus_sorry": {
+      "en": "Add an `else:` that prints \"Sorry, not enough money\".",
+      "ms": "Tambah `else:` yang print \"Sorry, not enough money\"."
+    }
+  }
+}

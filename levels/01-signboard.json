@@ -1,0 +1,95 @@
+{
+  "id": 1,
+  "world": "gerai",
+  "concept": "print",
+  "estMinutes": 4,
+  "lineTarget": 1,
+  "title": {
+    "en": "The signboard",
+    "ms": "Papan tanda"
+  },
+  "story": {
+    "en": "Pak Abu is opening his nasi lemak stall this morning, but the signboard is blank!",
+    "ms": "Pak Abu nak buka gerai nasi lemak pagi ini, tapi papan tandanya masih kosong!"
+  },
+  "task": {
+    "en": "Use `print()` to show the sign: Nasi Lemak RM3",
+    "ms": "Guna `print()` untuk paparkan papan tanda: Nasi Lemak RM3"
+  },
+  "api": [
+    "print"
+  ],
+  "starterCode": "# Make Robo show the sign\nprint(\"\")\n",
+  "scenarios": [
+    {
+      "id": "default",
+      "label": {
+        "en": "The stall",
+        "ms": "Gerai"
+      },
+      "setup": {}
+    }
+  ],
+  "checks": [
+    {
+      "rule": "stdout_contains",
+      "text": "Nasi Lemak RM3",
+      "ignoreCase": true,
+      "reason": "sign_missing"
+    }
+  ],
+  "bonus": {
+    "task": {
+      "en": "Add a second line that says: Open now!",
+      "ms": "Tambah baris kedua: Open now!"
+    },
+    "checks": [
+      {
+        "rule": "stdout_contains",
+        "text": "Open now",
+        "ignoreCase": true,
+        "reason": "bonus_open"
+      }
+    ]
+  },
+  "hints": [
+    {
+      "en": "Text goes inside quotes, \"like this\".",
+      "ms": "Teks diletak dalam tanda petik, \"macam ini\"."
+    },
+    {
+      "en": "Type the sign between the two quotes inside `print( )`.",
+      "ms": "Taip papan tanda di antara dua tanda petik dalam `print( )`."
+    },
+    {
+      "en": "Try: `print(\"Nasi Lemak RM3\")`",
+      "ms": "Cuba: `print(\"Nasi Lemak RM3\")`"
+    }
+  ],
+  "solution": "print(\"Nasi Lemak RM3\")\n",
+  "bonusSolution": "print(\"Nasi Lemak RM3\")\nprint(\"Open now!\")\n",
+  "wrongSamples": [
+    {
+      "code": "print(Nasi Lemak RM3)\n",
+      "expectFail": "SyntaxError"
+    },
+    {
+      "code": "Print(\"Nasi Lemak RM3\")\n",
+      "expectFail": "NameError"
+    },
+    {
+      "code": "print(\"\")\n",
+      "expectFail": "sign_missing"
+    }
+  ],
+  "reasons": {
+    "sign_missing": {
+      "en": "The sign doesn't say Nasi Lemak RM3 yet. Check the spelling inside the quotes.",
+      "ms": "Papan tanda belum tulis Nasi Lemak RM3. Semak ejaan dalam tanda petik."
+    },
+    "bonus_open": {
+      "en": "Add another print line for: Open now!",
+      "ms": "Tambah satu lagi baris print untuk: Open now!"
+    }
+  }
+}

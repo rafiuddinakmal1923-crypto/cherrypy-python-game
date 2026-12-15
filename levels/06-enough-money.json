@@ -1,0 +1,160 @@
+{
+  "id": 6,
+  "world": "gerai",
+  "concept": "comparison",
+  "estMinutes": 6,
+  "lineTarget": 4,
+  "title": {
+    "en": "Enough money?",
+    "ms": "Cukup duit?"
+  },
+  "story": {
+    "en": "Before Robo serves, he must check: does the customer have enough money for the RM7.50 bill?",
+    "ms": "Sebelum hidang, Robo kena semak: cukupkah duit pelanggan untuk bil RM7.50?"
+  },
+  "task": {
+    "en": "Make `enough` True when `money` is at least `bill`, using a comparison.",
+    "ms": "Buat `enough` jadi True bila `money` sekurang-kurangnya `bill`, guna perbandingan."
+  },
+  "api": [
+    "print",
+    "next_customer"
+  ],
+  "starterCode": "money = next_customer()\nbill = 7.50\nenough = False\nprint(enough)\n",
+  "scenarios": [
+    {
+      "id": "rich",
+      "label": {
+        "en": "Customer with RM10",
+        "ms": "Pelanggan ada RM10"
+      },
+      "setup": {
+        "customers": [
+          10
+        ]
+      }
+    },
+    {
+      "id": "short",
+      "label": {
+        "en": "Customer with RM5",
+        "ms": "Pelanggan ada RM5"
+      },
+      "setup": {
+        "customers": [
+          5
+        ]
+      }
+    },
+    {
+      "id": "exact",
+      "label": {
+        "en": "Customer with exactly RM7.50",
+        "ms": "Pelanggan ada tepat RM7.50"
+      },
+      "setup": {
+        "customers": [
+          7.5
+        ]
+      }
+    }
+  ],
+  "checks": [
+    {
+      "rule": "var_equals",
+      "name": "enough",
+      "value": true,
+      "scenario": "rich",
+      "reason": "rich_false"
+    },
+    {
+      "rule": "var_equals",
+      "name": "enough",
+      "value": false,
+      "scenario": "short",
+      "reason": "short_true"
+    },
+    {
+      "rule": "var_equals",
+      "name": "enough",
+      "value": true,
+      "scenario": "exact",
+      "reason": "exact_false"
+    },
+    {
+      "rule": "code_contains",
+      "pattern": "[<>]=?|==",
+      "reason": "use_compare"
+    }
+  ],
+  "bonus": {
+    "task": {
+      "en": "Also make `same` True only when the money is exactly the bill.",
+      "ms": "Buat juga `same` jadi True hanya bila duit tepat sama dengan bil."
+    },
+    "checks": [
+      {
+        "rule": "var_equals",
+        "name": "same",
+        "value": true,
+        "scenario": "exact",
+        "reason": "bonus_same"
+      },
+      {
+        "rule": "var_equals",
+        "name": "same",
+        "value": false,
+        "scenario": "rich",
+        "reason": "bonus_same"
+      }
+    ]
+  },
+  "hints": [
+    {
+      "en": "A comparison gives `True` or `False`. `>=` means \"more than or equal to\".",
+      "ms": "Perbandingan beri `True` atau `False`. `>=` bermaksud \"lebih atau sama dengan\"."
+    },
+    {
+      "en": "A customer with exactly RM7.50 has enough too.",
+      "ms": "Pelanggan dengan tepat RM7.50 pun cukup."
+    },
+    {
+      "en": "Try: `enough = money >= bill`",
+      "ms": "Cuba: `enough = money >= bill`"
+    }
+  ],
+  "solution": "money = next_customer()\nbill = 7.50\nenough = money >= bill\nprint(enough)\n",
+  "bonusSolution": "money = next_customer()\nbill = 7.50\nenough = money >= bill\nsame = money == bill\nprint(enough, same)\n",
+  "wrongSamples": [
+    {
+      "code": "money = next_customer()\nbill = 7.50\nenough = money > bill\n",
+      "expectFail": "exact_false"
+    },
+    {
+      "code": "money = next_customer()\nbill = 7.50\nenough = money => bill\n",
+      "expectFail": "SyntaxError"
+    }
+  ],
+  "reasons": {
+    "rich_false": {
+      "en": "A customer with RM10 can pay. `enough` should be True.",
+      "ms": "Pelanggan ada RM10 boleh bayar. `enough` sepatutnya True."
+    },
+    "short_true": {
+      "en": "A customer with RM5 can't pay RM7.50. `enough` should be False.",
+      "ms": "Pelanggan ada RM5 tak cukup untuk RM7.50. `enough` sepatutnya False."
+    },
+    "exact_false": {
+      "en": "Exactly RM7.50 is enough. Try `>=` instead of `>`.",
+      "ms": "Tepat RM7.50 pun cukup. Cuba `>=` dan bukan `>`."
+    },
+    "use_compare": {
+      "en": "Use a comparison such as `>=` to work out `enough`.",
+      "ms": "Guna perbandingan seperti `>=` untuk kira `enough`."
+    },
+    "bonus_same": {
+      "en": "`same = money == bill` (two equals signs to compare).",
+      "ms": "`same = money == bill` (dua sama dengan untuk banding)."
+    }
+  }
+}

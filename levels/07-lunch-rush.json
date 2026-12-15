@@ -1,0 +1,138 @@
+{
+  "id": 7,
+  "world": "gerai",
+  "concept": "checkpoint",
+  "checkpoint": true,
+  "estMinutes": 9,
+  "lineTarget": 10,
+  "title": {
+    "en": "Lunch rush",
+    "ms": "Waktu puncak"
+  },
+  "story": {
+    "en": "It's lunchtime! Three customers each buy Set A for RM7.50. Robo must give each one the right change.",
+    "ms": "Waktu makan tengah hari! Tiga pelanggan beli Set A RM7.50 seorang. Robo kena beri baki yang betul."
+  },
+  "task": {
+    "en": "For each customer: get their money with `next_customer()`, work out `change`, then call `give_change(change)`.",
+    "ms": "Untuk setiap pelanggan: dapatkan duit dengan `next_customer()`, kira `change`, kemudian panggil `give_change(change)`."
+  },
+  "api": [
+    "print",
+    "next_customer",
+    "give_change"
+  ],
+  "starterCode": "bill = 7.50\n\n# Customer 1\nmoney = next_customer()\nchange = money - bill\ngive_change(change)\n\n# Customer 2\n\n# Customer 3\n",
+  "scenarios": [
+    {
+      "id": "rush",
+      "label": {
+        "en": "Lunch queue",
+        "ms": "Barisan makan tengah hari"
+      },
+      "setup": {
+        "customers": [
+          10,
+          20,
+          7.5
+        ]
+      }
+    },
+    {
+      "id": "rush2",
+      "label": {
+        "en": "Second queue",
+        "ms": "Barisan kedua"
+      },
+      "setup": {
+        "customers": [
+          50,
+          8,
+          10
+        ]
+      }
+    }
+  ],
+  "checks": [
+    {
+      "rule": "action_count",
+      "action": "customer",
+      "equals": 3,
+      "reason": "serve_all"
+    },
+    {
+      "rule": "changes_equal",
+      "values": [
+        2.5,
+        12.5,
+        0
+      ],
+      "scenario": "rush",
+      "reason": "change_wrong"
+    },
+    {
+      "rule": "changes_equal",
+      "values": [
+        42.5,
+        0.5,
+        2.5
+      ],
+      "scenario": "rush2",
+      "reason": "change_wrong"
+    }
+  ],
+  "bonus": {
+    "task": {
+      "en": "Keep a running total of the money taken in `takings` (it should be 3 × RM7.50).",
+      "ms": "Kira jumlah duit diterima dalam `takings` (sepatutnya 3 × RM7.50)."
+    },
+    "checks": [
+      {
+        "rule": "var_equals",
+        "name": "takings",
+        "value": 22.5,
+        "reason": "bonus_takings"
+      }
+    ]
+  },
+  "hints": [
+    {
+      "en": "Customers 2 and 3 need the same 3 lines as customer 1.",
+      "ms": "Pelanggan 2 dan 3 perlukan 3 baris yang sama seperti pelanggan 1."
+    },
+    {
+      "en": "Copy the three lines under `# Customer 1` and paste them under each comment.",
+      "ms": "Salin tiga baris di bawah `# Customer 1` dan tampal di bawah setiap komen."
+    },
+    {
+      "en": "Each customer:\n```\nmoney = next_customer()\nchange = money - bill\ngive_change(change)\n```",
+      "ms": "Setiap pelanggan:\n```\nmoney = next_customer()\nchange = money - bill\ngive_change(change)\n```"
+    }
+  ],
+  "solution": "bill = 7.50\n\n# Customer 1\nmoney = next_customer()\nchange = money - bill\ngive_change(change)\n\n# Customer 2\nmoney = next_customer()\nchange = money - bill\ngive_change(change)\n\n# Customer 3\nmoney = next_customer()\nchange = money - bill\ngive_change(change)\n",
+  "bonusSolution": "bill = 7.50\ntakings = 0\n\nmoney = next_customer()\ngive_change(money - bill)\ntakings = takings + bill\n\nmoney = next_customer()\ngive_change(money - bill)\ntakings = takings + bill\n\nmoney = next_customer()\ngive_change(money - bill)\ntakings = takings + bill\n",
+  "wrongSamples": [
+    {
+      "code": "bill = 7.50\nmoney = next_customer()\nchange = money - bill\ngive_change(change)\n",
+      "expectFail": "serve_all"
+    },
+    {
+      "code": "bill = 7.50\nmoney = next_customer()\ngive_change(bill - money)\nmoney = next_customer()\ngive_change(bill - money)\nmoney = next_customer()\ngive_change(bill - money)\n",
+      "expectFail": "change_wrong"
+    }
+  ],
+  "reasons": {
+    "serve_all": {
+      "en": "All 3 customers need to be served. Call `next_customer()` three times.",
+      "ms": "Ketiga-tiga pelanggan perlu dilayan. Panggil `next_customer()` tiga kali."
+    },
+    "change_wrong": {
+      "en": "Some change is wrong. Change is money minus bill: `money - bill`.",
+      "ms": "Ada baki yang salah. Baki ialah duit tolak bil: `money - bill`."
+    },
+    "bonus_takings": {
+      "en": "Start with `takings = 0` and add `bill` after each customer.",
+      "ms": "Mula dengan `takings = 0` dan tambah `bill` selepas setiap pelanggan."
+    }
+  }
+}
