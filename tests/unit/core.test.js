@@ -58,7 +58,7 @@ describe('core with a fake robo', () => {
     expect(rs.map((r) => r.scenario)).toEqual(['a', 'b']);
     for (const r of rs) {
       expect(Object.keys(r).sort()).toEqual(
-        ['actions', 'durationMs', 'error', 'finalState', 'ok', 'scenario', 'stdout', 'vars'],
+        ['actions', 'durationMs', 'error', 'finalState', 'ok', 'scenario', 'stdout', 'varTypes', 'vars'],
       );
       expect(r.ok).toBe(true);
       expect(r.error).toBeNull();
@@ -192,6 +192,9 @@ describe('core with a fake robo', () => {
     expect(r.vars).toEqual({ count: 3, price: 2.5, name: 'Pak Abu', ready: true, done: false, big: 1e30 });
     expect(typeof r.vars.ready).toBe('boolean');
     expect(Number.isInteger(r.vars.count)).toBe(true);
+    // JSON loses 3 vs 3.0, so the Python type travels separately (var_type rule).
+    expect(r.varTypes).toEqual({ count: 'int', price: 'float', name: 'str', ready: 'bool', done: 'bool', big: 'int' });
+    expect(run('whole = 3.0')[0].varTypes).toEqual({ whole: 'float' });
   });
 
   it('catches exit() instead of stopping Python', () => {
@@ -216,7 +219,7 @@ describe('core with a fake robo', () => {
     const rs = failedResults([{ id: 'a' }, { id: 'b' }], { type: 'InternalError', message: 'boom' });
     expect(rs).toHaveLength(2);
     expect(rs[1]).toEqual({
-      scenario: 'b', ok: false, stdout: '', actions: [], vars: {}, finalState: null,
+      scenario: 'b', ok: false, stdout: '', actions: [], vars: {}, varTypes: {}, finalState: null,
       error: { type: 'InternalError', message: 'boom' }, durationMs: 0,
     });
   });

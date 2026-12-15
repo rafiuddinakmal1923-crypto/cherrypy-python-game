@@ -1,7 +1,10 @@
-// Stage 3 dev shell: proves Python (Pyodide) loads from local files inside a
-// Web Worker and runs student-style code. The real screens replace this in Stage 4.
+// Dev shell: proves Python (Pyodide) loads from local files inside a Web Worker,
+// runs student-style code, and that every bundled level grades correctly.
+// The real screens replace this in M4/M5.
 import './styles/base.css';
 import { createRunner } from './runner/runner.js';
+import { loadLevels } from './levels/loader.js';
+import { evaluate, grade } from './checker/checker.js';
 
 const plainLevel = { id: 0, api: ['print'], scenarios: [{ id: 'default', setup: {} }] };
 const rowLevel = {
@@ -21,6 +24,7 @@ app.innerHTML = `
       <button id="btn-loop" disabled>Run infinite loop</button>
       <button id="btn-again" disabled>Run again</button>
       <button id="btn-move" disabled>Run while True: move()</button>
+      <button id="btn-levels" disabled>Check all levels</button>
     </div>
     <pre id="out" aria-live="polite"></pre>
   </main>`;
@@ -79,6 +83,45 @@ document.getElementById('btn-again').addEventListener('click', () =>
   runAndShow('Run again', SAMPLE, plainLevel));
 document.getElementById('btn-move').addEventListener('click', () =>
   runAndShow('while True: move()', 'while True:\n    move()', rowLevel));
+
+/** Runs every level's solution and wrong samples in the worker and grades them. */
+async function checkAllLevels() {
+  busy = true;
+  refreshButtons();
+  out.textContent = 'Checking levels…';
+  const t = performance.now();
+  const lines = [];
+  let failures = 0;
+  try {
+    const { levels, errors } = await loadLevels();
+    errors.forEach((e) => lines.push(`LOAD ERROR ${e}`));
+    failures += errors.length;
+    for (const level of levels) {
+      const sol = grade(level, level.solution, await runner.run(level.solution, level));
+      const bon = grade(level, level.bonusSolution, await runner.run(level.bonusSolution, level));
+      const wrong = [];
+      for (const w of level.wrongSamples) {
+        const f = evaluate(level, await runner.run(w.code, level), w.code, level.checks);
+        wrong.push(!f.passed && f.reason === w.expectFail);
+      }
+      const ok = sol.passed && sol.short && bon.bonus && wrong.every(Boolean);
+      if (!ok) failures += 1;
+      const stars = (g) => [g.passed, g.short, g.bonus].map((x) => (x ? '★' : '☆')).join('');
+      lines.push(`${ok ? 'ok  ' : 'FAIL'} L${level.id} ${level.title.en}: solution ${stars(sol)}, bonus ${stars(bon)}, wrong samples ${wrong.filter(Boolean).length}/${wrong.length}`);
+    }
+    const ms = Math.round(performance.now() - t);
+    out.textContent = [`${levels.length} levels checked in ${ms} ms, ${failures} problem(s)`, ...lines].join('\n');
+    document.body.dataset.levels = failures ? 'fail' : 'pass';
+  } catch (err) {
+    out.textContent = `Level check failed: ${err.message}`;
+    document.body.dataset.levels = 'fail';
+  } finally {
+    busy = false;
+    refreshButtons();
+  }
+}
+
+document.getElementById('btn-levels').addEventListener('click', checkAllLevels);
 
 runner.ready.then(async ({ version }) => {
   const secs = ((performance.now() - t0) / 1000).toFixed(1);

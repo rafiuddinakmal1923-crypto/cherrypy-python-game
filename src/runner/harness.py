@@ -104,14 +104,21 @@ def _as_float(n):
 
 
 def _snapshot(g, api):
-    """Top-level student variables, the same filter as tools/verify_levels.run()."""
+    """Top-level student variables, the same filter as tools/verify_levels.run().
+
+    Returns (values, types). JSON can't tell 3 from 3.0, so types keeps each
+    variable's Python type name (int, float, str, bool) for the var_type rule.
+    """
     out = {}
+    types = {}
     for k, v in list(g.items()):
         try:
             _snap_one(out, k, v, api)
+            if k in out:
+                types[k] = "bool" if isinstance(v, bool) else "int" if isinstance(v, int) else "float" if isinstance(v, float) else "str"
         except Exception:
-            pass   # an odd value (e.g. a str subclass that fails) is simply left out
-    return out
+            out.pop(k, None)   # an odd value (e.g. a str subclass that fails) is simply left out
+    return out, types
 
 
 def _snap_one(out, k, v, api):
@@ -182,6 +189,7 @@ def _run_one(code, api, scenario):
     out = _CappedWriter()
     g = {}
     error = None
+    vars_, var_types = {}, {}
     try:
         fns = robo.reset(scenario.get("setup") or {}, api)
         g = {"__name__": "__main__", "__builtins__": _student_builtins()}
@@ -199,7 +207,7 @@ def _run_one(code, api, scenario):
                     except BaseException as e:   # SystemExit from exit() too
                         error = _runtime_error(e)
                         e.__traceback__ = None
-        vars_ = _snapshot(g, api)
+        vars_, var_types = _snapshot(g, api)
         actions = _clean(robo.get_actions())
         final_state = _clean(robo.get_state())
     finally:
@@ -210,6 +218,7 @@ def _run_one(code, api, scenario):
         "stdout": out.getvalue(),
         "actions": actions,
         "vars": vars_,
+        "varTypes": var_types,
         "finalState": final_state,
         "error": error,
         "durationMs": round((time.perf_counter() - t0) * 1000),

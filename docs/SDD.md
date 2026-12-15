@@ -171,6 +171,8 @@ flowchart LR
 
 `vars` holds only top-level student variables of type `int`, `float`, `str` or `bool` (names not starting with `_`, game API names excluded).
 
+`varTypes` gives the Python type name of each of those variables (`{ "price": "float" }`), because JSON can't tell `3` from `3.0`. The `var_type` rule reads it.
+
 ### 5.3 Action types
 
 | World | `t` | Fields | Drawn as |
@@ -490,7 +492,8 @@ cherrypy-python-game/
 │   ├── i18n/  (i18n.js, en.json, ms.json)
 │   ├── screens/ (welcome, login, map, level, report).js
 │   ├── editor/editor.js
-│   ├── runner/ (runner.js, worker.js, robo.py)
+│   ├── levels/loader.js       # bundles levels/*.json with import.meta.glob
+│   ├── runner/ (runner.js, worker.js, core.js, robo.py, harness.py)
 │   ├── checker/ (checker.js, rules.js)
 │   ├── errors/ (translate.js, patterns.js)
 │   ├── game/ (renderer.js, gerai.js, dusun.js)

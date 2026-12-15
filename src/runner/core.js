@@ -75,6 +75,7 @@ export function failedResults(scenarios, error, durationMs = 0) {
     stdout: '',
     actions: [],
     vars: {},
+    varTypes: {},
     finalState: null,
     error: { ...error },
     durationMs,

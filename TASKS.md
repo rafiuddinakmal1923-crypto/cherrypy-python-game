@@ -33,10 +33,10 @@ After freeze: rehearsal on a Windows PC with a standard account (8 Jan), real la
 **Accept:** `npm test` passes; in the dev shell, `while True: pass` returns Timeout within ~5 s and the next run works immediately; `while True: move()` returns ActionLimit or RowEnd instantly.
 
 ## M2 · Checker and level tests (SDD §6; LEVELS.md; FR-18, FR-19, FR-24; NFR-20, NFR-21)
-- [ ] `src/levels/loader.js`: load `levels/index.json` and level files; validate required fields; a broken level reports an error without breaking others.
-- [ ] `src/checker/rules.js` and `checker.js`: every rule in SDD §6.3 plus `changes_equal`, `no_bad_sales`, `var_equals.ignoreCase`; feedback order as in LEVELS.md (errors first, then first failing check in order); three independent stars.
-- [ ] `tests/levels/levels.test.js`: for all 16 levels, using the real runner in Node: solution passes with ≥ 2 stars, bonus solution passes the bonus, each wrong sample fails with its `expectFail`, starter code does not pass.
-- [ ] Unit tests for each rule.
+- [x] `src/levels/loader.js`: load `levels/index.json` and level files; validate required fields; a broken level reports an error without breaking others.
+- [x] `src/checker/rules.js` and `checker.js`: every rule in SDD §6.3 plus `changes_equal`, `no_bad_sales`, `var_equals.ignoreCase`; feedback order as in LEVELS.md (errors first, then first failing check in order); three independent stars.
+- [x] `tests/levels/levels.test.js`: for all 16 levels, using the real runner in Node: solution passes with ≥ 2 stars, bonus solution passes the bonus, each wrong sample fails with its `expectFail`, starter code does not pass.
+- [x] Unit tests for each rule.
 
 **Accept:** `npm test` passes including all 16 level suites; results agree with `python tools/verify_levels.py`.
 

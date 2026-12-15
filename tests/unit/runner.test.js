@@ -168,7 +168,7 @@ describe('createRunner', () => {
     await vi.advanceTimersByTimeAsync(1);
     const results = await first;
     expect(results).toEqual(level.scenarios.map((s) => ({
-      scenario: s.id, ok: false, stdout: '', actions: [], vars: {}, finalState: null,
+      scenario: s.id, ok: false, stdout: '', actions: [], vars: {}, varTypes: {}, finalState: null,
       error: { type: 'Timeout' }, durationMs: 5000,
     })));
     expect(workers[0].terminated).toBe(true);
