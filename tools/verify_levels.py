@@ -9,6 +9,9 @@ docs/LEVELS.md; the JS checker and robo.py must agree with it.
 """
 import json, re, sys, os, io, contextlib
 
+# Windows consoles default to cp1252, which can't print the star column.
+sys.stdout.reconfigure(encoding="utf-8")
+
 PRICES = {"nasi lemak": 3.0, "teh tarik": 1.5, "durian": 15.0}
 MAX_ACTIONS = 500
 

@@ -1,0 +1,227 @@
+"""Run harness (SDD sections 5.2, 7.2 and 7.4).
+
+Loaded once per Pyodide instance as the module `_robo_harness` by core.js,
+after robo.py has been installed as `robo`. `run_all(payload_json)` runs the
+student's code once per scenario and returns a JSON string with one Run
+result per scenario. Everything the student's code does stays in here; the
+page only ever sees plain data.
+"""
+import builtins
+import contextlib
+import json
+import linecache
+import math
+import time
+import traceback
+import warnings
+
+import robo
+
+FILENAME = "main.py"
+STDOUT_CAP = 64 * 1024        # characters kept per scenario; the rest is dropped
+STR_VAR_CAP = 64 * 1024       # longest text variable sent back to the page
+SAFE_INT = 2 ** 53            # beyond this a JS number loses precision
+BLOCKED_MODULES = {"js", "pyodide", "pyodide_js", "_pyodide", "robo", "_robo_harness"}
+BLOCKED_MESSAGE = "That module isn't available in this game."
+
+
+class InputNotSupported(Exception):
+    """Raised by input(): the game supplies every value, nothing is typed."""
+
+
+def _no_input(*args, **kwargs):
+    raise InputNotSupported("This game gives you the values, so input() isn't needed here.")
+
+
+_real_import = builtins.__import__
+
+
+def _guarded_import(name, globals=None, locals=None, fromlist=(), level=0):
+    if level == 0 and name.partition(".")[0] in BLOCKED_MODULES:
+        raise ImportError(BLOCKED_MESSAGE, name=name)
+    return _real_import(name, globals, locals, fromlist, level)
+
+
+def _student_builtins():
+    """A per-run copy of the builtins. The real module is never changed."""
+    b = dict(builtins.__dict__)
+    b["input"] = _no_input
+    b["__import__"] = _guarded_import
+    return b
+
+
+class _CappedWriter:
+    """File-like stdout that keeps at most STDOUT_CAP characters."""
+
+    def __init__(self):
+        self.parts = []
+        self.size = 0
+
+    def write(self, s):
+        s = str(s)
+        room = STDOUT_CAP - self.size
+        if room > 0:
+            piece = s[:room]
+            self.parts.append(piece)
+            self.size += len(piece)
+        return len(s)
+
+    def flush(self):
+        pass
+
+    def isatty(self):
+        return False
+
+    def getvalue(self):
+        return "".join(self.parts)
+
+
+def _clean(value, depth=0):
+    """Turns any value into something json.dumps can carry to JavaScript."""
+    if value is None or isinstance(value, (bool, str)):
+        return value
+    if isinstance(value, int):
+        return int(value) if abs(value) <= SAFE_INT else _clean(_as_float(value))
+    if isinstance(value, float):
+        return value if math.isfinite(value) else None
+    if depth > 20:
+        return None
+    if isinstance(value, dict):
+        return {str(k): _clean(v, depth + 1) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_clean(v, depth + 1) for v in value]
+    try:
+        return str(value)
+    except Exception:
+        return None
+
+
+def _as_float(n):
+    try:
+        return float(n)
+    except OverflowError:
+        return None
+
+
+def _snapshot(g, api):
+    """Top-level student variables, the same filter as tools/verify_levels.run()."""
+    out = {}
+    for k, v in list(g.items()):
+        try:
+            _snap_one(out, k, v, api)
+        except Exception:
+            pass   # an odd value (e.g. a str subclass that fails) is simply left out
+    return out
+
+
+def _snap_one(out, k, v, api):
+    if not isinstance(k, str) or k.startswith("_") or k in api:
+        return
+    if isinstance(v, bool):
+        out[k] = bool(v)
+    elif isinstance(v, int):
+        if abs(v) <= SAFE_INT:
+            out[k] = int(v)
+        else:
+            f = _as_float(v)
+            if f is not None and math.isfinite(f):
+                out[k] = f
+    elif isinstance(v, float):
+        if math.isfinite(v):
+            out[k] = float(v)
+    elif isinstance(v, str):
+        out[k] = str.__str__(v)[:STR_VAR_CAP]
+
+
+def _syntax_error(e):
+    return {
+        "type": type(e).__name__,
+        "message": e.msg,
+        "line": e.lineno,
+        "col": e.offset,
+        "raw": "".join(traceback.format_exception_only(type(e), e)).rstrip("\n"),
+    }
+
+
+def _last_line(e):
+    """The final traceback line, without our module names (robo.RowEnd -> RowEnd)."""
+    if type(e).__module__ in ("robo", "_robo_harness"):
+        text = str(e)
+        return f"{type(e).__name__}: {text}" if text else type(e).__name__
+    return "".join(traceback.format_exception_only(type(e), e))
+
+
+def _runtime_error(e):
+    frames = [f for f in traceback.extract_tb(e.__traceback__) if f.filename == FILENAME]
+    last = frames[-1] if frames else None
+    col = getattr(last, "colno", None) if last else None
+    if isinstance(e, getattr(robo, "GameError", ())):
+        kind = getattr(e, "key", None) or type(e).__name__
+    else:
+        kind = type(e).__name__
+    if isinstance(e, SyntaxError):
+        message = e.msg   # e.g. a SyntaxError raised by eval() inside the student's code
+    else:
+        message = str(e)
+    raw = ""
+    if frames:
+        raw = "Traceback (most recent call last):\n"
+        raw += "".join(traceback.StackSummary.from_list(frames).format())
+    raw += _last_line(e)
+    return {
+        "type": kind,
+        "message": message,
+        "line": last.lineno if last else None,
+        "col": col + 1 if col is not None else None,   # 1-based, like SyntaxError.offset
+        "raw": raw.rstrip("\n"),
+    }
+
+
+def _run_one(code, api, scenario):
+    t0 = time.perf_counter()
+    out = _CappedWriter()
+    g = {}
+    error = None
+    try:
+        fns = robo.reset(scenario.get("setup") or {}, api)
+        g = {"__name__": "__main__", "__builtins__": _student_builtins()}
+        g.update(fns)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+                try:
+                    compiled = compile(code, FILENAME, "exec")
+                except SyntaxError as e:
+                    error = _syntax_error(e)
+                else:
+                    try:
+                        exec(compiled, g)
+                    except BaseException as e:   # SystemExit from exit() too
+                        error = _runtime_error(e)
+                        e.__traceback__ = None
+        vars_ = _snapshot(g, api)
+        actions = _clean(robo.get_actions())
+        final_state = _clean(robo.get_state())
+    finally:
+        g.clear()   # break cycles between student functions and their globals
+    return {
+        "scenario": scenario.get("id"),
+        "ok": error is None,
+        "stdout": out.getvalue(),
+        "actions": actions,
+        "vars": vars_,
+        "finalState": final_state,
+        "error": error,
+        "durationMs": round((time.perf_counter() - t0) * 1000),
+    }
+
+
+def run_all(payload_json):
+    """Runs {code, api, scenarios} and returns a JSON list of Run results."""
+    p = json.loads(payload_json)
+    code = p.get("code") or ""
+    api = list(p.get("api") or [])
+    # Lets tracebacks show the student's source lines.
+    linecache.cache[FILENAME] = (len(code), None, code.splitlines(True), FILENAME)
+    results = [_run_one(code, api, s) for s in p.get("scenarios") or []]
+    return json.dumps(results, allow_nan=False)

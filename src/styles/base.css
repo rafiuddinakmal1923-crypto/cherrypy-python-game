@@ -9,4 +9,8 @@ body { margin: 0; }
 .shell { max-width: 720px; margin: 48px auto; padding: 32px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
 .shell h1 { margin: 0; color: var(--pandan-dark); }
 .sub { margin: 4px 0 24px; color: var(--muted); }
-pre { background: #1B231E; color: #E6EDE8; padding: 16px; border-radius: 12px; min-height: 1.5em; font-size: 16px; }
+pre { background: #1B231E; color: #E6EDE8; padding: 16px; border-radius: 12px; min-height: 1.5em; font-size: 16px; white-space: pre-wrap; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+button { font: inherit; padding: 8px 14px; border: 1px solid var(--pandan); border-radius: 10px; background: var(--pandan); color: #FFFFFF; cursor: pointer; }
+button:hover:not(:disabled) { background: var(--pandan-dark); }
+button:disabled { opacity: 0.45; cursor: not-allowed; }

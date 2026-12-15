@@ -24,11 +24,11 @@ After freeze: rehearsal on a Windows PC with a standard account (8 Jan), real la
 ---
 
 ## M1 · Runner core (SDD §7, §5.2, §7.5; FR-11–17; NFR-04, NFR-07)
-- [ ] `src/runner/robo.py`: world model per SDD §7.5 and LEVELS.md "Extensions": `reset(setup, allowed_api)`, Dusun functions (`move`, `check`, `is_ripe`, `pick`, `wait`, `throw`, `water`, `tank_level`), Gerai functions (`next_customer`, `serve`, `give_change`), action log, 500-action limit (`ActionLimit`), `RowEnd`, `NotAtTree`. Behaviour must match `tools/verify_levels.py`.
-- [ ] Worker runs one request over all scenarios: fresh globals per scenario with only the level's `api` plus Python built-ins, captured stdout, `filename="main.py"`, simple-variable snapshot, error `{type, message, line, col, raw}`.
-- [ ] `input()` raises a friendly `InputNotSupported`; `import js` and `import pyodide` are blocked.
-- [ ] Runner client: run returns a Promise of per-scenario results; 5 s timeout → `worker.terminate()`, result `{type:"Timeout"}`, switch to a warm standby worker and start a new standby.
-- [ ] Unit tests (Pyodide in Node) for robo.py behaviour, the action limit, `RowEnd`, `input()` and the import block.
+- [x] `src/runner/robo.py`: world model per SDD §7.5 and LEVELS.md "Extensions": `reset(setup, allowed_api)`, Dusun functions (`move`, `check`, `is_ripe`, `pick`, `wait`, `throw`, `water`, `tank_level`), Gerai functions (`next_customer`, `serve`, `give_change`), action log, 500-action limit (`ActionLimit`), `RowEnd`, `NotAtTree`. Behaviour must match `tools/verify_levels.py`.
+- [x] Worker runs one request over all scenarios: fresh globals per scenario with only the level's `api` plus Python built-ins, captured stdout, `filename="main.py"`, simple-variable snapshot, error `{type, message, line, col, raw}`.
+- [x] `input()` raises a friendly `InputNotSupported`; `import js` and `import pyodide` are blocked.
+- [x] Runner client: run returns a Promise of per-scenario results; 5 s timeout → `worker.terminate()`, result `{type:"Timeout"}`, switch to a warm standby worker and start a new standby.
+- [x] Unit tests (Pyodide in Node) for robo.py behaviour, the action limit, `RowEnd`, `input()` and the import block.
 
 **Accept:** `npm test` passes; in the dev shell, `while True: pass` returns Timeout within ~5 s and the next run works immediately; `while True: move()` returns ActionLimit or RowEnd instantly.
 
