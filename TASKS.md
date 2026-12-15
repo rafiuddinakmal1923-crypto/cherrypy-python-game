@@ -48,10 +48,10 @@ After freeze: rehearsal on a Windows PC with a standard account (8 Jan), real la
 **Accept:** every row of SDD §8.2 has a passing test; `Print("x")` suggests `print`; unknown errors fall back to the generic message.
 
 ## M4 · App shell, i18n, store, login (SDD §4, §5.1, §9; FR-01–04, FR-26–28, FR-34–36)
-- [ ] Hash router and screen modules (`render`, `destroy`); `src/styles/tokens.css` from UI.md §2; base layout at 1366 × 768.
-- [ ] `src/i18n/i18n.js`: `t(key, params)`, EN default, BM toggle, fallback to EN, choice remembered; keys from UI.md §6.
-- [ ] `src/store/store.js`: profile + progress per SDD §5.1, autosave (debounced 500 ms, try/catch with the save-failed banner), backup export (`CherryPy_<Name>_<Class>.cherrypy.json`) and validated import, `migrate()`.
-- [ ] Welcome and login screen per UI.md §4.1 and Figma frame 1, including "Continue as", Load backup and the Python loading bar and failure state.
+- [x] Hash router and screen modules (`render`, `destroy`); `src/styles/tokens.css` from UI.md §2; base layout at 1366 × 768.
+- [x] `src/i18n/i18n.js`: `t(key, params)`, EN default, BM toggle, fallback to EN, choice remembered; keys from UI.md §6.
+- [x] `src/store/store.js`: profile + progress per SDD §5.1, autosave (debounced 500 ms, try/catch with the save-failed banner), backup export (`CherryPy_<Name>_<Class>.cherrypy.json`) and validated import, `migrate()`.
+- [x] Welcome and login screen per UI.md §4.1 and Figma frame 1, including "Continue as", Load backup and the Python loading bar and failure state.
 
 **Accept:** log in, reload, see "Continue as"; export a backup, clear site data, import it and get the same progress; EN/BM switch changes every string on the screen.
 

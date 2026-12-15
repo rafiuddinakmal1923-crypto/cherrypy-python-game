@@ -1,0 +1,75 @@
+/* Dev-only screen ('#/dev'); not in the production bundle. */
+
+.dev-shell {
+  overflow-y: auto;
+  padding: 48px var(--page-pad);
+}
+
+.dev-shell__card {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 32px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+}
+
+.dev-shell h1 {
+  color: var(--color-pandan-dark);
+  font: var(--type-heading-40);
+}
+
+.dev-shell__sub {
+  margin: 4px 0 24px;
+  color: var(--color-muted);
+}
+
+.dev-shell__sub a {
+  color: var(--color-pandan);
+}
+
+.dev-status {
+  margin-bottom: var(--space-2);
+}
+
+.dev-out {
+  background: var(--color-code-bg);
+  color: var(--color-code-text);
+  padding: var(--space-2);
+  border-radius: var(--radius-button);
+  min-height: 1.5em;
+  font-size: 16px;
+  white-space: pre-wrap;
+}
+
+.dev-shell textarea {
+  width: 100%;
+  margin-bottom: var(--space-1);
+  font-family: var(--font-code);
+  font-variant-ligatures: none;
+}
+
+.dev-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-2);
+}
+
+.dev-actions button {
+  padding: 8px 14px;
+  border: 1px solid var(--color-pandan);
+  border-radius: 10px;
+  background: var(--color-pandan);
+  color: var(--color-surface);
+  cursor: pointer;
+}
+
+.dev-actions button:hover:not(:disabled) {
+  background: var(--color-pandan-dark);
+}
+
+.dev-actions button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}

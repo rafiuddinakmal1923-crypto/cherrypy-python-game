@@ -1,16 +1,350 @@
-:root {
-  --pandan: #1F7A4D; --pandan-dark: #145A38; --turmeric: #F2B33D;
-  --ground: #F4F7F1; --surface: #FFFFFF; --ink: #1D2B22; --muted: #55645A; --line: #DCE5DD;
-  --alert-bg: #FFF3EA; --alert-ink: #9A3412;
-  font-family: Nunito, system-ui, "Segoe UI", sans-serif;
-  color: var(--ink); background: var(--ground);
+/* App base (UI.md §1-§3, §7). Tokens live in tokens.css; no raw colours here. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
-body { margin: 0; }
-.shell { max-width: 720px; margin: 48px auto; padding: 32px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
-.shell h1 { margin: 0; color: var(--pandan-dark); }
-.sub { margin: 4px 0 24px; color: var(--muted); }
-pre { background: #1B231E; color: #E6EDE8; padding: 16px; border-radius: 12px; min-height: 1.5em; font-size: 16px; white-space: pre-wrap; }
-.actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
-button { font: inherit; padding: 8px 14px; border: 1px solid var(--pandan); border-radius: 10px; background: var(--pandan); color: #FFFFFF; cursor: pointer; }
-button:hover:not(:disabled) { background: var(--pandan-dark); }
-button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font: var(--type-body-16);
+  color: var(--color-ink);
+  background: var(--color-ground);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* The app frame never scrolls: each screen fits; panels may scroll inside. */
+#app {
+  overflow: hidden;
+}
+
+.screen {
+  height: 100%;
+  min-height: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+/* Headings get focus after a route change (screen readers); they are not
+   controls, so they show no ring. */
+h1[tabindex='-1']:focus,
+h2[tabindex='-1']:focus,
+#app[tabindex='-1']:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-pandan);
+  outline-offset: 2px;
+}
+
+/* Code is shown exactly as typed: no ligatures for ==, >=, != (UI.md §2). */
+code,
+pre,
+kbd,
+samp,
+.code {
+  font-family: var(--font-code);
+  font-variant-ligatures: none;
+}
+
+/* ---------- Buttons (UI.md §3) ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: var(--touch);
+  padding: 13px 20px;
+  border: 2px solid transparent;
+  border-radius: var(--radius-button);
+  font: var(--type-button-16);
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.btn-primary {
+  background: var(--color-pandan);
+  color: var(--color-surface);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--color-pandan-dark);
+}
+
+.btn-secondary {
+  background: var(--color-surface);
+  color: var(--color-pandan-dark);
+  border-color: var(--color-pandan);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: var(--color-mint);
+}
+
+.btn-accent {
+  background: var(--color-turmeric);
+  color: var(--color-ink);
+}
+
+.btn-accent:hover:not(:disabled) {
+  background: var(--color-turmeric-soft);
+  border-color: var(--color-turmeric);
+}
+
+/* Outline button for use on the pandan top bar. */
+.btn-on-pandan {
+  min-height: 36px;
+  padding: 6px 14px;
+  background: transparent;
+  color: var(--color-surface);
+  border-color: var(--color-surface);
+  font: var(--type-label-15);
+}
+
+.btn-on-pandan:hover:not(:disabled) {
+  background: var(--color-pandan-dark);
+}
+
+.btn-on-pandan:focus-visible,
+.lang-toggle--pandan .lang-toggle__pill:focus-visible {
+  outline-color: var(--color-surface);
+}
+
+/* A real button that looks like a link. */
+.link-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--touch);
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--color-pandan);
+  font: var(--type-label-15);
+  cursor: pointer;
+}
+
+.link-button:hover {
+  text-decoration: underline;
+}
+
+.icon {
+  flex: none;
+  display: block;
+}
+
+/* ---------- Cards and fields ---------- */
+.card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field__label {
+  font: var(--type-label-15);
+  color: var(--color-ink);
+}
+
+.field__input {
+  width: 100%;
+  min-height: var(--touch);
+  padding: 12px 14px;
+  border: 2px solid var(--color-field-line);
+  border-radius: var(--radius-input);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: var(--type-body-16);
+}
+
+.field__input::placeholder {
+  color: var(--color-muted);
+  opacity: 1;
+}
+
+.field__input:hover {
+  border-color: var(--color-muted);
+}
+
+.field__input:focus-visible {
+  border-color: var(--color-pandan);
+}
+
+/* ---------- Language toggle (Figma: pill on a pandan-dark track) ---------- */
+.lang-toggle {
+  display: inline-flex;
+  gap: 0;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--color-pandan-dark);
+}
+
+.lang-toggle__pill {
+  min-width: 44px;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-surface);
+  font: var(--type-label-15);
+  cursor: pointer;
+}
+
+.lang-toggle__pill[aria-pressed='true'] {
+  background: var(--color-surface);
+  color: var(--color-pandan-dark);
+}
+
+.lang-toggle__pill[aria-pressed='false']:hover {
+  background: var(--color-pandan);
+}
+
+.lang-toggle--light {
+  background: var(--color-mint);
+}
+
+.lang-toggle--light .lang-toggle__pill {
+  color: var(--color-pandan-dark);
+}
+
+/* ---------- Top bar (UI.md §3) ---------- */
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--topbar-h);
+  padding: 0 var(--page-pad);
+  background: var(--color-pandan);
+  color: var(--color-surface);
+  flex: none;
+}
+
+.topbar__brand {
+  font: var(--type-label-15);
+  white-space: nowrap;
+}
+
+.topbar__context {
+  font: var(--type-body-16);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.topbar__spacer {
+  flex: 1;
+}
+
+.topbar__stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--color-pandan-dark);
+  font: var(--type-label-15);
+  white-space: nowrap;
+}
+
+.topbar__star {
+  color: var(--color-turmeric);
+}
+
+/* ---------- Banner and toast (UI.md §4.7) ---------- */
+.banner {
+  position: fixed;
+  top: var(--topbar-h);
+  left: 0;
+  right: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: 6px var(--page-pad);
+}
+
+.banner--alert {
+  background: var(--color-alert-bg);
+  color: var(--color-alert-text);
+  border-bottom: 2px solid var(--color-alert-ink);
+  font: var(--type-body-16-bold);
+}
+
+.banner__btn {
+  min-height: 36px;
+  padding: 6px 14px;
+  color: var(--color-alert-ink);
+  border-color: var(--color-alert-ink);
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: var(--page-pad);
+  z-index: 30;
+  max-width: min(560px, calc(100% - 2 * var(--page-pad)));
+  padding: 12px 20px;
+  border-radius: var(--radius-card);
+  background: var(--color-ink);
+  color: var(--color-surface);
+  font: var(--type-body-16-bold);
+  text-align: center;
+  transform: translate(-50%, 12px);
+  opacity: 0; /* not visibility: hidden, so screen readers still hear it */
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.toast--show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}

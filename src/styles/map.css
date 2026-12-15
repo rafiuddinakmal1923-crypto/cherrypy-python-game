@@ -1,0 +1,43 @@
+/* World map placeholder until M7 (UI.md §4.2). */
+
+.map {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.map__main {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: var(--page-pad);
+}
+
+.map-welcome {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 100%;
+  max-width: 720px;
+  margin-top: 48px;
+  padding: 28px;
+}
+
+.map-welcome__title {
+  font: var(--type-heading-40);
+  color: var(--color-pandan-dark);
+}
+
+.map-welcome__text {
+  font: var(--type-body-18);
+  color: var(--color-ink-soft);
+}
+
+.map-welcome__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+}

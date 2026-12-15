@@ -1,145 +1,137 @@
-// Dev shell: proves Python (Pyodide) loads from local files inside a Web Worker,
-// runs student-style code, and that every bundled level grades correctly.
-// The real screens replace this in M4/M5.
+// App shell (SDD §4): loads config, starts the Python preload at once,
+// creates the progress store, sets the language and starts the hash router.
+import './styles/tokens.css';
 import './styles/base.css';
+import { t, getLang, setLang, onLangChange } from './i18n/i18n.js';
+import { createStore } from './store/store.js';
+import { downloadText } from './store/download.js';
 import { createRunner } from './runner/runner.js';
-import { loadLevels } from './levels/loader.js';
-import { evaluate, grade } from './checker/checker.js';
-import { translate, namesFromCode } from './errors/translate.js';
+import { createPythonStatus } from './app/python-status.js';
+import { createRouter } from './router.js';
+import * as loginScreen from './screens/login.js';
+import * as mapScreen from './screens/map.js';
 
-const plainLevel = { id: 0, api: ['print'], scenarios: [{ id: 'default', setup: {} }] };
-const rowLevel = {
-  id: 0,
-  api: ['print', 'move', 'water'],
-  scenarios: [{ id: 'row5', setup: { trees: ['raw', 'raw', 'raw', 'raw', 'raw'], start: 0 } }],
-};
-const SAMPLE = 'price = 3.00\nqty = 2\nprint("Nasi lemak x", qty, "= RM", price * qty)';
+const DEFAULT_CONFIG = { defaultLang: 'en', runTimeoutMs: 5000 };
 
-const app = document.querySelector('#app');
-app.innerHTML = `
-  <main class="shell">
-    <h1>Robo Pak Abu</h1>
-    <p class="sub">Dev shell · environment check</p>
-    <p id="status">Starting…</p>
-    <div class="actions">
-      <button id="btn-loop" disabled>Run infinite loop</button>
-      <button id="btn-again" disabled>Run again</button>
-      <button id="btn-move" disabled>Run while True: move()</button>
-      <button id="btn-levels" disabled>Check all levels</button>
-    </div>
-    <textarea id="code" rows="5" cols="60" spellcheck="false" aria-label="Python code">Print("hi")</textarea>
-    <div class="actions"><button id="btn-try" disabled>Run this code</button></div>
-    <pre id="out" aria-live="polite"></pre>
-  </main>`;
-
-const status = document.getElementById('status');
-const out = document.getElementById('out');
-const buttons = [...document.querySelectorAll('.actions button')];
-const t0 = performance.now();
-let ready = false;
-let busy = false;
-
-const refreshButtons = () => buttons.forEach((b) => (b.disabled = !ready || busy));
-
-const runner = createRunner({
-  onStatus: (text) => (status.textContent = text),
-  onProgress: ({ pct }) => {
-    if (!ready) status.textContent = `Loading Python… ${pct}%`;
-  },
-});
-
-/** Turns one scenario result into readable lines for the dev shell. */
-function describe(r, code = '', api = []) {
-  if (r.error) {
-    if (r.error.type === 'Timeout') return `[${r.scenario}] Timeout after ${r.durationMs} ms`;
-    const where = r.error.line != null ? ` (line ${r.error.line})` : '';
-    const opts = { levelApi: api, studentNames: namesFromCode(code) };
-    const en = translate(r.error, { ...opts, lang: 'en' });
-    const ms = translate(r.error, { ...opts, lang: 'ms' });
-    return `[${r.scenario}] Error: ${r.error.type}${where}\n  ${r.error.message}\n  EN (${en.key}): ${en.message}\n  BM: ${ms.message}`;
-  }
-  const actions = r.actions ? r.actions.length : 0;
-  const stdout = r.stdout || '(no output)';
-  return `[${r.scenario}] ok, ${actions} actions\n  ${stdout.replace(/\n/g, '\n  ')}`;
-}
-
-/** Runs code on a level, shows timing and per-scenario results, returns the results. */
-async function runAndShow(label, code, level) {
-  busy = true;
-  refreshButtons();
-  out.textContent = `${label}: running…`;
-  const t = performance.now();
+/** Reads public/config.json (a local file next to index.html); defaults if it can't be read. */
+async function loadConfig() {
   try {
-    const results = await runner.run(code, level);
-    const ms = Math.round(performance.now() - t);
-    out.textContent = [`${label}: ${ms} ms`, ...results.map((r) => describe(r, code, level.api))].join('\n');
-    return results;
-  } catch (err) {
-    out.textContent = `${label}: failed: ${err.message}`;
-    return [];
-  } finally {
-    busy = false;
-    refreshButtons();
+    const res = await fetch('./config.json', { cache: 'no-store' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    return { ...DEFAULT_CONFIG, ...(data && typeof data === 'object' ? data : {}) };
+  } catch {
+    return { ...DEFAULT_CONFIG };
   }
 }
 
-document.getElementById('btn-loop').addEventListener('click', () =>
-  runAndShow('Infinite loop', 'while True:\n    pass', plainLevel));
-document.getElementById('btn-again').addEventListener('click', () =>
-  runAndShow('Run again', SAMPLE, plainLevel));
-document.getElementById('btn-move').addEventListener('click', () =>
-  runAndShow('while True: move()', 'while True:\n    move()', rowLevel));
-
-/** Runs every level's solution and wrong samples in the worker and grades them. */
-async function checkAllLevels() {
-  busy = true;
-  refreshButtons();
-  out.textContent = 'Checking levels…';
-  const t = performance.now();
-  const lines = [];
-  let failures = 0;
-  try {
-    const { levels, errors } = await loadLevels();
-    errors.forEach((e) => lines.push(`LOAD ERROR ${e}`));
-    failures += errors.length;
-    for (const level of levels) {
-      const sol = grade(level, level.solution, await runner.run(level.solution, level));
-      const bon = grade(level, level.bonusSolution, await runner.run(level.bonusSolution, level));
-      const wrong = [];
-      for (const w of level.wrongSamples) {
-        const f = evaluate(level, await runner.run(w.code, level), w.code, level.checks);
-        wrong.push(!f.passed && f.reason === w.expectFail);
-      }
-      const ok = sol.passed && sol.short && bon.bonus && wrong.every(Boolean);
-      if (!ok) failures += 1;
-      const stars = (g) => [g.passed, g.short, g.bonus].map((x) => (x ? '★' : '☆')).join('');
-      lines.push(`${ok ? 'ok  ' : 'FAIL'} L${level.id} ${level.title.en}: solution ${stars(sol)}, bonus ${stars(bon)}, wrong samples ${wrong.filter(Boolean).length}/${wrong.length}`);
-    }
-    const ms = Math.round(performance.now() - t);
-    out.textContent = [`${levels.length} levels checked in ${ms} ms, ${failures} problem(s)`, ...lines].join('\n');
-    document.body.dataset.levels = failures ? 'fail' : 'pass';
-  } catch (err) {
-    out.textContent = `Level check failed: ${err.message}`;
-    document.body.dataset.levels = 'fail';
-  } finally {
-    busy = false;
-    refreshButtons();
-  }
+/** Polite toast region (UI.md §4.7). Text follows the language while shown. */
+function createToast() {
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.setAttribute('role', 'status');
+  el.setAttribute('aria-live', 'polite');
+  document.body.append(el);
+  let timer = null;
+  let shown = null;
+  onLangChange(() => {
+    if (shown) el.textContent = t(shown.key, shown.params);
+  });
+  return function toast(key, params) {
+    shown = { key, params };
+    el.textContent = t(key, params);
+    el.classList.add('toast--show');
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      el.classList.remove('toast--show');
+      shown = null;
+    }, 4000);
+  };
 }
 
-document.getElementById('btn-levels').addEventListener('click', checkAllLevels);
-const tryLevel = { id: 0, api: ['print', 'move', 'pick', 'water'], scenarios: [{ id: 'row2', setup: { trees: ['ripe', 'raw'], start: 0 } }] };
-document.getElementById('btn-try').addEventListener('click', () =>
-  runAndShow('Your code', document.getElementById('code').value, tryLevel));
+/** Save-failed banner (UI.md §4.7) with a Save backup button. */
+function createBanner(store, toast) {
+  const el = document.createElement('div');
+  el.className = 'banner banner--alert';
+  el.setAttribute('role', 'alert');
+  el.hidden = true;
+  el.innerHTML = '<span class="banner__text"></span><button type="button" class="btn btn-secondary banner__btn"></button>';
+  document.body.append(el);
+  const text = el.querySelector('.banner__text');
+  const btn = el.querySelector('.banner__btn');
+  const refresh = () => {
+    text.textContent = t('banner.saveFailed');
+    btn.textContent = t('map.saveBackup');
+  };
+  refresh();
+  onLangChange(refresh);
+  btn.addEventListener('click', () => {
+    const backup = store.exportBackup();
+    if (!backup) return;
+    downloadText(backup.fileName, backup.text);
+    toast('backup.saved');
+  });
+  const banner = {
+    get visible() {
+      return !el.hidden;
+    },
+    show() {
+      el.hidden = false;
+    },
+    hide() {
+      el.hidden = true;
+    },
+  };
+  store.onSaveState(({ ok }) => (ok ? banner.hide() : banner.show()));
+  return banner;
+}
 
-runner.ready.then(async ({ version }) => {
-  const secs = ((performance.now() - t0) / 1000).toFixed(1);
-  status.textContent = `Python ${version} ready in ${secs} s`;
-  ready = true;
-  refreshButtons();
-  const results = await runAndShow('Sample program', SAMPLE, plainLevel);
-  document.body.dataset.check = results.length && results.every((r) => r.ok) ? 'pass' : 'fail';
-}).catch((err) => {
-  status.textContent = `Python failed to load: ${err.message}`;
-  document.body.dataset.check = 'fail';
-});
+async function boot() {
+  const config = await loadConfig();
+  const timeoutMs = Number(config.runTimeoutMs) > 0 ? Number(config.runTimeoutMs) : DEFAULT_CONFIG.runTimeoutMs;
+  const python = createPythonStatus((handlers) => createRunner({ ...handlers, timeoutMs }));
+
+  const store = createStore();
+  setLang(store.lastSummary()?.lang ?? config.defaultLang);
+
+  // Keep the student's remembered language in step with the toggle.
+  onLangChange((lang) => {
+    if (store.progress && store.progress.lang !== lang) store.setLang(lang);
+  });
+
+  // Save what's pending if the tab is closed or hidden (lab PCs log out).
+  window.addEventListener('pagehide', () => store.flush());
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') store.flush();
+  });
+
+  const toast = createToast();
+  const banner = createBanner(store, toast);
+
+  const needsStudent = (c) => (c.store.progress ? null : '#/login');
+  const routes = [
+    { path: '#/', screen: loginScreen },
+    { path: '#/login', screen: loginScreen },
+    { path: '#/map', screen: mapScreen, guard: needsStudent },
+    { path: '#/level/:id', redirect: '#/map' }, // built in M5
+    { path: '#/report', redirect: '#/map' }, // built in M8
+  ];
+  if (import.meta.env.DEV) {
+    routes.push({ path: '#/dev', load: () => import('./screens/dev.js') });
+  }
+
+  const ctx = {
+    store,
+    python,
+    config,
+    i18n: { t, getLang, setLang, onLangChange },
+    toast,
+    banner,
+    go: (hash) => router.go(hash),
+  };
+  const router = createRouter(document.querySelector('#app'), routes, ctx);
+  ctx.router = router;
+  await router.start();
+}
+
+boot();

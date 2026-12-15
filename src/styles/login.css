@@ -1,0 +1,289 @@
+/* Welcome and login (UI.md §4.1, Figma frame "1 · Welcome and login"). */
+
+.login {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  height: 100%;
+}
+
+/* ---------- Hero (left) ---------- */
+.login-hero {
+  background: var(--color-pandan);
+  color: var(--color-surface);
+  padding: 48px 56px;
+  min-height: 0;
+  display: flex;
+}
+
+.login-hero__inner {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: 600px;
+  max-height: 720px;
+  margin: auto;
+  height: 100%;
+  min-height: 0;
+}
+
+.login-hero__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.login-hero__brand {
+  font: var(--type-label-15);
+}
+
+.login-hero__titles {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.login-hero__title {
+  font: var(--type-display-64);
+}
+
+.login-hero__tagline {
+  font: var(--type-body-22);
+  max-width: 480px;
+}
+
+.login-hero__art {
+  min-height: 0;
+  display: flex;
+}
+
+.login-hero__art .art-hero {
+  display: block;
+  width: 100%;
+  max-width: 520px;
+  height: auto;
+  max-height: 220px;
+}
+
+/* Python loading bar */
+.py-status {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  width: 100%;
+  max-width: 460px;
+}
+
+.py-status__row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font: var(--type-label-15);
+}
+
+.py-status__track {
+  height: 10px;
+  border-radius: var(--radius-pill);
+  background: var(--color-pandan-dark);
+  overflow: hidden;
+}
+
+.py-status__fill {
+  width: 0;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--color-turmeric);
+  transition: width 0.3s ease;
+}
+
+.py-status__caption {
+  font: var(--type-body-14);
+}
+
+.py-status__failed {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px var(--space-2);
+}
+
+.py-status__failed-text {
+  font: var(--type-body-16-bold);
+  flex: 1 1 240px;
+}
+
+/* ---------- Login panel (right) ---------- */
+.login-panel {
+  background: var(--color-ground);
+  display: flex;
+  min-height: 0;
+  overflow-y: auto; /* safety net on very short windows; normally no scroll */
+  padding: var(--page-pad);
+}
+
+.login-panel__col {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 460px;
+  max-width: 100%;
+  margin: auto;
+}
+
+.continue-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 14px 18px;
+  border: 2px solid var(--color-turmeric);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.continue-card:hover {
+  background: var(--color-turmeric-soft);
+}
+
+.continue-card__avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--color-turmeric-soft);
+  color: var(--color-turmeric-ink);
+  font: var(--type-heading-22);
+}
+
+.continue-card:hover .continue-card__avatar {
+  background: var(--color-surface);
+}
+
+.continue-card__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.continue-card__name {
+  font: var(--type-body-16-bold);
+}
+
+.continue-card__meta {
+  font: var(--type-body-14);
+  color: var(--color-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.continue-card__chevron {
+  flex: none;
+  color: var(--color-ink);
+}
+
+.login-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font: var(--type-body-14);
+  color: var(--color-muted);
+}
+
+.login-divider::before,
+.login-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--color-line);
+}
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 28px;
+  border-radius: var(--radius-form);
+}
+
+.login-form__title {
+  font: var(--type-heading-28);
+  color: var(--color-ink);
+}
+
+.login-form__start {
+  width: 100%;
+}
+
+.login-backup {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.login-backup__btn {
+  margin-left: -4px;
+}
+
+.login-backup__error {
+  font: var(--type-body-14);
+  color: var(--color-alert-ink);
+}
+
+.login-backup__error:empty {
+  display: none;
+}
+
+/* ---------- Shorter windows (browser chrome on a 768 px screen, 1280 x 720) ---------- */
+@media (max-height: 740px) {
+  .login-hero {
+    padding: 32px 48px;
+  }
+
+  .login-hero__art .art-hero {
+    max-height: 170px;
+  }
+
+  .login-panel__col {
+    gap: 14px;
+  }
+
+  .login-form {
+    padding: 22px 28px;
+    gap: 12px;
+  }
+}
+
+@media (max-height: 640px) {
+  .login-hero__art {
+    display: none;
+  }
+
+  .login-hero__title {
+    font-size: 52px;
+  }
+
+  .login-form {
+    padding: 18px 24px;
+    gap: 10px;
+  }
+
+  .field__input {
+    padding-block: 9px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .py-status__fill {
+    transition: none;
+  }
+}

@@ -132,8 +132,7 @@ flowchart LR
       "status": "passed",
       "unlockedBy": "progress",
       "code": "if is_ripe():\n    pick()\n",
-      "stars": 2,
-      "bonusPassed": false,
+      "stars": { "passed": true, "short": true, "bonus": false },
       "runs": 4,
       "hintsUsed": 1,
       "firstOpenedAt": "2027-01-15T09:40:00+08:00",
@@ -147,6 +146,7 @@ flowchart LR
 
 - `status`: `locked` | `open` | `passed`
 - `unlockedBy`: `progress` | `facilitator`
+- `stars`: the three separate stars of docs/LEVELS.md (Passed, Short code, Bonus), each kept once earned. Older files with `stars: <number>` and `bonusPassed` are converted by `migrate()`.
 - `student.id` = lower-case, trimmed, spaces to hyphens, joined with `|`. Used as the localStorage key suffix: `cherrypy.v1.<id>`. The last active id is kept in `cherrypy.v1.last`.
 
 ### 5.2 Run result (worker to page)
@@ -392,9 +392,10 @@ Python 3.10+ (used by Pyodide) already gives precise messages such as `expected 
 
 - **Autosave:** the store writes the whole progress object to `localStorage["cherrypy.v1.<id>"]` after every run, level change, hint use and language change (debounced 500 ms). Writes are wrapped in try/catch; a failure shows a small banner "Saving to this PC failed: please save a backup file."
 - **Backup export:** `Save backup` serialises the progress object to `CherryPy_<Name>_<Class>.cherrypy.json` and downloads it (Blob + `<a download>`).
-- **Backup import:** file picker on the login screen; validates `schema`, required fields and types; on success replaces local progress for that student after a confirmation if local progress exists and is newer.
+- **Backup import:** file picker on the login screen; validates `schema`, required fields and types (and that `student.id` matches the name, school and class); on success replaces local progress for that student. It asks for confirmation only when this PC holds valid progress for the same student with a newer `updatedAt` than the backup.
 - **Checkpoint prompts:** after passing levels 7 and 13, a modal asks the student to save a backup now (FR-27).
-- **Schema version:** `cherrypy.progress.v1`; a `migrate()` function is in place for future versions.
+- **Schema version:** `cherrypy.progress.v1`; `migrate()` already converts the early level shape (`stars: <number>`, `bonusPassed`) to the three-star object and is the place for future versions.
+- **Language:** the chosen language is stored in the student's progress (`lang`), not in a key shared by everyone on the PC. Before login, the screen uses the last student's language, else `config.defaultLang`.
 
 ---
 

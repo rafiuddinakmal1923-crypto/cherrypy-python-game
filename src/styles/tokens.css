@@ -1,0 +1,69 @@
+/* Design tokens from docs/UI.md §2 (Figma collection "Robo Pak Abu").
+   Names follow the Figma variables: color/pandan -> --color-pandan. */
+:root {
+  --color-pandan: #1F7A4D;
+  --color-pandan-dark: #145A38;
+  --color-turmeric: #F2B33D;
+  --color-turmeric-soft: #FDF1D6;
+  --color-turmeric-ink: #7A5410;
+  --color-ground: #F4F7F1;
+  --color-surface: #FFFFFF;
+  --color-mint: #E7F1E9;
+  --color-line: #DCE5DD;
+  --color-field-line: #C9D6CC;
+  --color-ink: #1D2B22;
+  --color-ink-soft: #3A4A40;
+  --color-muted: #55645A;
+  --color-locked: #E4E9E5;
+  --color-locked-ink: #6A786F;
+  --color-code-bg: #1B231E;
+  --color-code-bar: #232D27;
+  --color-code-text: #E6EDE8;
+  --color-code-dim: #6F8076;
+  --color-code-keyword: #FFB86B;
+  --color-code-fn: #7FD1AE;
+  --color-code-num: #C3A6FF;
+  --color-alert-bg: #FFF3EA;
+  --color-alert-ink: #9A3412;
+  --color-alert-text: #3A2A20;
+  --color-robo: #2F6FB2;
+  --color-star: #B07A0C;
+  --color-scrim: #4E5C53;
+
+  /* Fonts: self-hosted .woff2 arrive in M11; system fallbacks until then. */
+  --font-display: "Baloo 2", "Segoe UI", system-ui, sans-serif;
+  --font-body: Nunito, "Segoe UI", system-ui, sans-serif;
+  --font-code: "JetBrains Mono", Consolas, "Courier New", monospace;
+
+  /* Type scale (UI.md §2): size / line height. */
+  --type-display-64: 800 64px/1 var(--font-display);
+  --type-heading-40: 800 40px/1.05 var(--font-display);
+  --type-heading-28: 800 28px/1.1 var(--font-display);
+  --type-heading-24: 700 24px/1.2 var(--font-display);
+  --type-heading-22: 700 22px/1.15 var(--font-display);
+  --type-body-22: 400 22px/1.4 var(--font-body);
+  --type-body-18: 400 18px/1.4 var(--font-body);
+  --type-body-16: 400 16px/1.4 var(--font-body);
+  --type-body-16-bold: 700 16px/1.4 var(--font-body);
+  --type-body-14: 400 14px/1.4 var(--font-body);
+  --type-label-15: 700 15px/1.3 var(--font-body);
+  --type-label-13: 800 13px/1.3 var(--font-body);
+  --type-button-16: 800 16px/1.2 var(--font-body);
+  --type-code-18: 400 18px/1.7 var(--font-code);
+  --type-code-14: 400 14px/1.4 var(--font-code);
+
+  /* Radii and spacing (UI.md §1, §2). */
+  --radius-button: 12px;
+  --radius-input: 12px;
+  --radius-card: 16px;
+  --radius-form: 20px;
+  --radius-dialog: 24px;
+  --radius-pill: 999px;
+  --space-1: 8px;
+  --space-2: 16px;
+  --space-3: 24px;
+  --page-pad: 24px;
+  --gap: 16px;
+  --touch: 44px;
+  --topbar-h: 56px;
+}
