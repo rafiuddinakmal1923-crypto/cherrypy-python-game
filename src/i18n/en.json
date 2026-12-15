@@ -1,1 +1,21 @@
-{ "app.title": "Robo Pak Abu", "status.loading": "Getting Python ready…" }
+{
+  "app.title": "Robo Pak Abu",
+  "status.loading": "Getting Python ready…",
+  "err.missing_colon": "Line {n}: this line needs a colon `:` at the end.",
+  "err.need_indent": "Line {n} should start with 4 spaces, because it belongs to the line above.",
+  "err.unexpected_indent": "Line {n} has extra spaces at the start. Remove them.",
+  "err.indent_mismatch": "Line {n}: the spaces at the start don't line up with the lines above. Use 4 spaces for each step in.",
+  "err.unclosed_bracket": "A bracket opened on line {n} is never closed. Add the matching `{close}`.",
+  "err.unclosed_quote": "The text on line {n} is missing its closing quote `\"`.",
+  "err.assign_in_condition": "Line {n}: to compare, use `==` (two equals signs). One `=` stores a value.",
+  "err.name_typo": "Robo doesn't know `{name}`. Did you mean `{suggest}`?",
+  "err.name_undefined": "`{name}` is used on line {n} before it has a value. Create it first, e.g. `{name} = 0`.",
+  "err.text_plus_number": "Line {n} mixes text and a number. Use a comma in print: `print(\"Total:\", total)`.",
+  "err.zero_division": "Line {n} divides by zero, which isn't possible.",
+  "err.timeout": "Your loop never ends! Check that something changes each time round, e.g. `tank = tank - 2`.",
+  "err.input_not_supported": "This game gives you the values, so `input()` isn't needed here.",
+  "err.row_end": "Robo can't walk past the last tree. If you're using a loop, check that it stops.",
+  "err.not_at_tree": "Robo is at the gate. Use `move()` to walk to a tree first.",
+  "err.generic": "Robo got confused at line {n}. Check spelling, brackets and spaces.",
+  "err.generic_noline": "Robo got confused. Check spelling, brackets and spaces."
+}

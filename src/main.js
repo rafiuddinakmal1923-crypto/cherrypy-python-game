@@ -5,6 +5,7 @@ import './styles/base.css';
 import { createRunner } from './runner/runner.js';
 import { loadLevels } from './levels/loader.js';
 import { evaluate, grade } from './checker/checker.js';
+import { translate, namesFromCode } from './errors/translate.js';
 
 const plainLevel = { id: 0, api: ['print'], scenarios: [{ id: 'default', setup: {} }] };
 const rowLevel = {
@@ -26,6 +27,8 @@ app.innerHTML = `
       <button id="btn-move" disabled>Run while True: move()</button>
       <button id="btn-levels" disabled>Check all levels</button>
     </div>
+    <textarea id="code" rows="5" cols="60" spellcheck="false" aria-label="Python code">Print("hi")</textarea>
+    <div class="actions"><button id="btn-try" disabled>Run this code</button></div>
     <pre id="out" aria-live="polite"></pre>
   </main>`;
 
@@ -46,11 +49,14 @@ const runner = createRunner({
 });
 
 /** Turns one scenario result into readable lines for the dev shell. */
-function describe(r) {
+function describe(r, code = '', api = []) {
   if (r.error) {
     if (r.error.type === 'Timeout') return `[${r.scenario}] Timeout after ${r.durationMs} ms`;
     const where = r.error.line != null ? ` (line ${r.error.line})` : '';
-    return `[${r.scenario}] Error: ${r.error.type}${where}\n  ${r.error.message}`;
+    const opts = { levelApi: api, studentNames: namesFromCode(code) };
+    const en = translate(r.error, { ...opts, lang: 'en' });
+    const ms = translate(r.error, { ...opts, lang: 'ms' });
+    return `[${r.scenario}] Error: ${r.error.type}${where}\n  ${r.error.message}\n  EN (${en.key}): ${en.message}\n  BM: ${ms.message}`;
   }
   const actions = r.actions ? r.actions.length : 0;
   const stdout = r.stdout || '(no output)';
@@ -66,7 +72,7 @@ async function runAndShow(label, code, level) {
   try {
     const results = await runner.run(code, level);
     const ms = Math.round(performance.now() - t);
-    out.textContent = [`${label}: ${ms} ms`, ...results.map(describe)].join('\n');
+    out.textContent = [`${label}: ${ms} ms`, ...results.map((r) => describe(r, code, level.api))].join('\n');
     return results;
   } catch (err) {
     out.textContent = `${label}: failed: ${err.message}`;
@@ -122,6 +128,9 @@ async function checkAllLevels() {
 }
 
 document.getElementById('btn-levels').addEventListener('click', checkAllLevels);
+const tryLevel = { id: 0, api: ['print', 'move', 'pick', 'water'], scenarios: [{ id: 'row2', setup: { trees: ['ripe', 'raw'], start: 0 } }] };
+document.getElementById('btn-try').addEventListener('click', () =>
+  runAndShow('Your code', document.getElementById('code').value, tryLevel));
 
 runner.ready.then(async ({ version }) => {
   const secs = ((performance.now() - t0) / 1000).toFixed(1);

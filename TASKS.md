@@ -41,9 +41,9 @@ After freeze: rehearsal on a Windows PC with a standard account (8 Jan), real la
 **Accept:** `npm test` passes including all 16 level suites; results agree with `python tools/verify_levels.py`.
 
 ## M3 · Error translator (SDD §8; FR-20, FR-21; AC-02)
-- [ ] `src/errors/patterns.js` and `translate.js`: the 13 patterns in SDD §8.2 plus `RowEnd`, `NotAtTree`, `ActionLimit` (LEVELS.md); "did you mean" with Levenshtein ≤ 2 over level API, built-ins and the student's own names, including case slips.
-- [ ] Messages in EN and BM through i18n keys `err.*`.
-- [ ] Unit tests: each pattern from real Pyodide error text, in both languages.
+- [x] `src/errors/patterns.js` and `translate.js`: the 13 patterns in SDD §8.2 plus `RowEnd`, `NotAtTree`, `ActionLimit` (LEVELS.md); "did you mean" with Levenshtein ≤ 2 over level API, built-ins and the student's own names, including case slips.
+- [x] Messages in EN and BM through i18n keys `err.*`.
+- [x] Unit tests: each pattern from real Pyodide error text, in both languages.
 
 **Accept:** every row of SDD §8.2 has a passing test; `Print("x")` suggests `print`; unknown errors fall back to the generic message.
 

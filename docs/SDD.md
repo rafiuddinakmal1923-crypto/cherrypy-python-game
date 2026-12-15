@@ -367,7 +367,8 @@ Python 3.10+ (used by Pyodide) already gives precise messages such as `expected 
 | `missing_colon` | SyntaxError `expected ':'` | Line {n}: this line needs a colon `:` at the end. | Baris {n}: baris ini perlukan titik bertindih `:` di hujung. |
 | `need_indent` | IndentationError `expected an indented block` | Line {n} should start with 4 spaces, because it belongs to the line above. | Baris {n} perlu mula dengan 4 ruang kerana ia milik baris di atas. |
 | `unexpected_indent` | IndentationError `unexpected indent` | Line {n} has extra spaces at the start. Remove them. | Baris {n} ada ruang lebih di depan. Buang ruang itu. |
-| `unclosed_bracket` | SyntaxError `was never closed` | A bracket opened on line {n} is never closed. Add the matching `)`. | Kurungan yang dibuka di baris {n} tidak ditutup. Tambah `)`. |
+| `indent_mismatch` | IndentationError `unindent does not match`, TabError | Line {n}: the spaces at the start don't line up with the lines above. Use 4 spaces for each step in. | Baris {n}: ruang di depan tidak sejajar dengan baris di atas. Guna 4 ruang bagi setiap langkah ke dalam. |
+| `unclosed_bracket` | SyntaxError `was never closed` | A bracket opened on line {n} is never closed. Add the matching `{close}`. | Kurungan yang dibuka di baris {n} tidak ditutup. Tambah `{close}`. |
 | `unclosed_quote` | SyntaxError `unterminated string literal` | The text on line {n} is missing its closing quote `"`. | Teks di baris {n} tiada tanda petik penutup `"`. |
 | `assign_in_condition` | SyntaxError `invalid syntax. Maybe you meant '=='` | Line {n}: to compare, use `==` (two equals signs). One `=` stores a value. | Baris {n}: untuk banding, guna `==` (dua sama dengan). Satu `=` untuk simpan nilai. |
 | `name_typo` | NameError `name 'X' is not defined` + a close match | Robo doesn't know `{name}`. Did you mean `{suggest}`? | Robo tak kenal `{name}`. Maksud anda `{suggest}`? |
@@ -376,9 +377,14 @@ Python 3.10+ (used by Pyodide) already gives precise messages such as `expected 
 | `zero_division` | ZeroDivisionError | Line {n} divides by zero, which isn't possible. | Baris {n} bahagi dengan sifar, tidak boleh. |
 | `timeout` | Timeout / ActionLimit | Your loop never ends! Check that something changes each time round, e.g. `tank = tank - 2`. | Gelung anda tak berhenti! Pastikan ada yang berubah setiap pusingan, contoh `tank = tank - 2`. |
 | `input_not_supported` | InputNotSupported | This game gives you the values, so `input()` isn't needed here. | Permainan ini beri nilai, jadi `input()` tidak diperlukan. |
+| `row_end` | RowEnd (LEVELS.md) | Robo can't walk past the last tree. If you're using a loop, check that it stops. | Robo tak boleh berjalan melepasi pokok terakhir. Jika anda guna gelung, pastikan ia berhenti. |
+| `not_at_tree` | NotAtTree (LEVELS.md) | Robo is at the gate. Use `move()` to walk to a tree first. | Robo berada di pintu pagar. Guna `move()` untuk berjalan ke pokok dulu. |
 | `generic` | anything else | Robo got confused at line {n}. Check spelling, brackets and spaces. | Robo keliru di baris {n}. Semak ejaan, kurungan dan ruang. |
+| `generic_noline` | anything else, no line number | Robo got confused. Check spelling, brackets and spaces. | Robo keliru. Semak ejaan, kurungan dan ruang. |
 
-"Did you mean" uses a Levenshtein distance ≤ 2 against the level's API names, Python built-ins and the student's own variable names, and also catches case slips (`Print` → `print`, `True`/`true`).
+"Did you mean" uses a Levenshtein distance ≤ 2 against the level's API names, Python built-ins and the student's own variable names, and also catches case slips (`Print` → `print`, `True`/`true`). Names of 2–3 letters only get a suggestion at distance 1, and one-letter names only a case slip, so `i` never becomes `in`. Student names come first, then the level API, then built-ins; the first closest match wins.
+
+`{close}` is the bracket that matches the one Python reports (`)`, `]` or `}`). The BM text for `indent_mismatch`, `row_end`, `not_at_tree` and `generic_noline` still needs the native-speaker read (M11).
 
 ---
 

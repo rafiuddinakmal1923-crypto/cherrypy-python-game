@@ -1,1 +1,21 @@
-{ "app.title": "Robo Pak Abu", "status.loading": "Python sedang disediakan…" }
+{
+  "app.title": "Robo Pak Abu",
+  "status.loading": "Python sedang disediakan…",
+  "err.missing_colon": "Baris {n}: baris ini perlukan titik bertindih `:` di hujung.",
+  "err.need_indent": "Baris {n} perlu mula dengan 4 ruang kerana ia milik baris di atas.",
+  "err.unexpected_indent": "Baris {n} ada ruang lebih di depan. Buang ruang itu.",
+  "err.indent_mismatch": "Baris {n}: ruang di depan tidak sejajar dengan baris di atas. Guna 4 ruang bagi setiap langkah ke dalam.",
+  "err.unclosed_bracket": "Kurungan yang dibuka di baris {n} tidak ditutup. Tambah `{close}`.",
+  "err.unclosed_quote": "Teks di baris {n} tiada tanda petik penutup `\"`.",
+  "err.assign_in_condition": "Baris {n}: untuk banding, guna `==` (dua sama dengan). Satu `=` untuk simpan nilai.",
+  "err.name_typo": "Robo tak kenal `{name}`. Maksud anda `{suggest}`?",
+  "err.name_undefined": "`{name}` digunakan di baris {n} sebelum ada nilai. Cipta dulu, contoh `{name} = 0`.",
+  "err.text_plus_number": "Baris {n} campur teks dan nombor. Guna koma dalam print: `print(\"Jumlah:\", total)`.",
+  "err.zero_division": "Baris {n} bahagi dengan sifar, tidak boleh.",
+  "err.timeout": "Gelung anda tak berhenti! Pastikan ada yang berubah setiap pusingan, contoh `tank = tank - 2`.",
+  "err.input_not_supported": "Permainan ini beri nilai, jadi `input()` tidak diperlukan.",
+  "err.row_end": "Robo tak boleh berjalan melepasi pokok terakhir. Jika anda guna gelung, pastikan ia berhenti.",
+  "err.not_at_tree": "Robo berada di pintu pagar. Guna `move()` untuk berjalan ke pokok dulu.",
+  "err.generic": "Robo keliru di baris {n}. Semak ejaan, kurungan dan ruang.",
+  "err.generic_noline": "Robo keliru. Semak ejaan, kurungan dan ruang."
+}
