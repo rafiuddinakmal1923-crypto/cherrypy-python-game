@@ -81,8 +81,8 @@ After freeze: rehearsal on a Windows PC with a standard account (8 Jan), real la
 **Accept:** a fresh student sees only level 1 open; passing level 7 prompts a backup; PIN `2027` on level 14's padlock unlocks every level up to 14, and those levels show "unlocked by facilitator" on the report card.
 
 ## M8 · Report card and code export (SDD §10; FR-29–33; AC-06, AC-07)
-- [ ] Report screen per Figma frame 5; self-contained HTML download with inline CSS; print stylesheet (A4, 15 mm margins, page break before the code appendix).
-- [ ] `.py` export with stub game functions so it runs in standard Python 3; file names sanitised.
+- [x] Report screen per Figma frame 5; self-contained HTML download with inline CSS; print stylesheet (A4, 15 mm margins, page break before the code appendix).
+- [x] `.py` export with stub game functions so it runs in standard Python 3; file names sanitised.
 
 **Accept:** downloaded HTML opens offline on another PC and prints to a readable PDF; `python CherryPy_<name>.py` runs without errors.
 

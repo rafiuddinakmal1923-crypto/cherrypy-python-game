@@ -140,7 +140,12 @@ async function boot() {
         return null;
       },
     },
-    { path: '#/report', redirect: '#/map' }, // built in M8
+    {
+      path: '#/report',
+      // Its own chunk too (report builder, robo.py text for the .py export).
+      load: () => import('./screens/report.js'),
+      guard: needsStudent,
+    },
   ];
   if (import.meta.env.DEV) {
     routes.push({ path: '#/dev', load: () => import('./screens/dev.js') });

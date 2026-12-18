@@ -409,21 +409,12 @@ Python 3.10+ (used by Pyodide) already gives precise messages such as `expected 
 - File name: `CherryPy_<Name>_<Class>.html`, with characters outside `A–Z a–z 0–9 _ -` removed and spaces turned to `_`.
 
 ### 10.2 Code export (.py)
-```python
-# CherryPy Intro to Python - Robo Pak Abu
-# Student: Aisyah binti Ali, MRSM Taiping, 4 Bestari
-# Exported: 15 Jan 2027
+Built by `src/report/pyexport.js` (`buildPy`), file name `CherryPy_<Name>_<Class>.py`:
+- A comment header (student, date, how to run it), then **robo.py itself** (standard-library Python only), so `move()`, `pick()`, `next_customer()` and the rest behave as in the game. This replaces the planned one-line stubs (`def pick(): print(...)`), which could not reproduce results such as `is_ripe()` or `tank_level()`.
+- Per level a header `# ===== Level 8: Only the ripe one (if) =====`, a call that resets Robo's world to that level's **first test** and gives it the level's game functions, then the student's code. Levels never opened are a one-line comment.
+- Before the download the report screen runs each level's saved code with the real runner; code that still raises a Python error in any test (or times out) is written **as comments**, so the file as a whole always runs in any Python 3 (FR-32, AC-07). If Python never got ready, every level is written as comments.
 
-# --- Stub game functions so this file runs in normal Python ---
-def is_ripe(): return True
-def pick(): print("[Robo picks the fruit]")
-# ... one stub per API function used ...
-
-# ===== Level 8: Only the ripe one (if) =====
-if is_ripe():
-    pick()
-```
-Stubs keep the file runnable in any Python 3 (FR-32, AC-07).
+The report HTML (§10.1) is `src/report/report.js` + `template.html` + `print.css`: one inline `<style>`, no scripts, no URLs (a `default-src 'none'` CSP meta blocks anything else), all text escaped; the same `print.css` styles the on-screen preview.
 
 ### 10.3 Collection (assumption A-04)
 Downloads go to the PC's Downloads folder. At the end, each lab's facilitator copies `CherryPy_*.html` and `CherryPy_*.py` onto a thumb drive. A "Show my files" tip on the report screen tells students where the files went.

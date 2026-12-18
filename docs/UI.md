@@ -99,6 +99,7 @@ Radii: 12 px buttons and inputs, 16 px cards, 20 px form card, 24 px dialog, 999
 - Left: A4-style preview (header, student, three stat tiles, badges, level table with Report rows, "unlocked by facilitator" status where it applies, code appendix note).
 - Right: "Take your work home", **Download report** (primary), **Download code (.py)**, **Print or save as PDF**, and the tip "Your files go to the Downloads folder on this PC. Your facilitator will copy them for you at the end."
 - Available from the map at any time, showing progress so far.
+- The preview scrolls inside its panel and ends at the appendix note; the code appendix itself is in the downloaded file and in print (it starts on a new A4 page).
 
 ### 4.6 Presenter mode (overlay on any screen)
 - Opened with `Ctrl+Shift+P` and the facilitator PIN. Root scale 150%. A slim pandan-dark panel on the right with: level selector, **Show solution** (reads `solution`, then `bonusSolution`), **Unlock up to level…**, **Exit presenter mode**.

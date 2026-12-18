@@ -1,0 +1,106 @@
+/* Report card screen (UI.md §4.5, Figma frame "5 · Report card"). The card
+   itself is styled by src/report/print.css (shared with the downloaded file).
+   Fits 1366 x 768 and 1280 x 720 without page scroll: the preview scrolls
+   inside its own panel. */
+
+.report-screen {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.report__body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  gap: 32px;
+  padding: 24px 48px 0;
+}
+
+/* The scroll panel; the sheet (.rc) sits inside with room for its shadow. */
+.report-preview {
+  flex: 0 1 800px; /* 760 px sheet + padding + scrollbar */
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px 12px 32px;
+  border-radius: 8px;
+}
+
+.report-preview:focus-visible {
+  outline: 2px solid var(--color-pandan);
+  outline-offset: -2px;
+}
+
+.report-actions {
+  flex: 0 0 300px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 8px;
+}
+
+.report-actions__title {
+  font: var(--type-heading-24);
+  color: var(--color-ink);
+  margin-bottom: 4px;
+}
+
+.report-actions__btn {
+  width: 100%;
+}
+
+.report-actions__btn[aria-busy='true'] {
+  cursor: progress;
+}
+
+.report-actions__tip {
+  padding: 12px 14px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-button);
+  font: var(--type-body-14);
+  color: var(--color-ink-soft);
+}
+
+/* The on-screen preview ends with the appendix note; the code itself is in
+   the downloaded file and on the printed pages. */
+@media screen {
+  .report-preview .rc-appendix {
+    display: none;
+  }
+}
+
+/* Print from the app: only the report card (with its code appendix) on A4.
+   Scoped to html.route-report, which the screen sets while it is shown. */
+@media print {
+  html.route-report,
+  html.route-report body,
+  html.route-report #app,
+  html.route-report .report-screen {
+    display: block;
+    height: auto;
+    overflow: visible;
+    background: var(--color-surface);
+  }
+
+  html.route-report .topbar,
+  html.route-report .report-actions,
+  html.route-report .toast,
+  html.route-report .banner {
+    display: none !important;
+  }
+
+  html.route-report .report__body {
+    display: block;
+    padding: 0;
+  }
+
+  html.route-report .report-preview {
+    overflow: visible;
+    padding: 0;
+    border-radius: 0;
+  }
+}

@@ -1,0 +1,308 @@
+/* Report card stylesheet (SDD §10.1, UI.md §4.5, Figma frame "5 · Report card").
+   Used twice: inlined into the downloaded HTML file (the only <style> there)
+   and imported by the report screen for its preview, so both look the same.
+   Every rule is scoped to .rc / .rc-doc so it never touches the rest of the app.
+   No external URLs: fonts come from the PC if it has them, else system fonts. */
+
+@page {
+  size: A4 portrait;
+  margin: 15mm;
+}
+
+.rc {
+  /* Same values as the app tokens (src/styles/tokens.css); repeated here
+     because the downloaded file has no other stylesheet. */
+  --rc-pandan: #1F7A4D;
+  --rc-pandan-dark: #145A38;
+  --rc-turmeric-soft: #FDF1D6;
+  --rc-turmeric-ink: #7A5410;
+  --rc-surface: #FFFFFF;
+  --rc-mint: #E7F1E9;
+  --rc-line: #DCE5DD;
+  --rc-ink: #1D2B22;
+  --rc-ink-soft: #3A4A40;
+  --rc-muted: #55645A;
+  --rc-star: #B07A0C;
+  --rc-code-bg: #F4F7F1;
+  --rc-font-display: "Baloo 2", "Segoe UI", system-ui, sans-serif;
+  --rc-font-body: Nunito, "Segoe UI", system-ui, sans-serif;
+  --rc-font-code: "JetBrains Mono", Consolas, "Courier New", monospace;
+
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 44px 48px;
+  background: var(--rc-surface);
+  border: 1px solid var(--rc-line);
+  border-radius: 8px;
+  box-shadow: 0 4px 16px #1c2b2114;
+  color: var(--rc-ink);
+  font: 400 16px/1.4 var(--rc-font-body);
+  text-align: left;
+}
+
+.rc *,
+.rc *::before,
+.rc *::after {
+  box-sizing: border-box;
+}
+
+.rc h1,
+.rc h2,
+.rc h3,
+.rc p,
+.rc ul {
+  margin: 0;
+}
+
+/* ---------- Header and student ---------- */
+.rc-head {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  font: 800 13px/1.3 var(--rc-font-body);
+}
+
+.rc-head__brand {
+  flex: 1;
+  color: var(--rc-pandan);
+}
+
+.rc-head__date {
+  color: var(--rc-muted);
+}
+
+.rc-student {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rc-title {
+  font: 800 40px/1.05 var(--rc-font-display);
+  color: var(--rc-ink);
+}
+
+.rc-name {
+  font: 800 28px/1.1 var(--rc-font-display);
+  color: var(--rc-pandan-dark);
+  overflow-wrap: anywhere;
+}
+
+.rc-meta {
+  font: 400 16px/1.4 var(--rc-font-body);
+  color: var(--rc-muted);
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Stat tiles ---------- */
+.rc-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.rc-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 14px 16px;
+  background: var(--rc-mint);
+  border: 1px solid var(--rc-mint);
+  border-radius: 12px;
+}
+
+.rc-stat__value {
+  font: 800 28px/1.1 var(--rc-font-display);
+  color: var(--rc-pandan-dark);
+}
+
+.rc-stat__label {
+  font: 400 14px/1.4 var(--rc-font-body);
+  color: var(--rc-ink-soft);
+}
+
+/* ---------- Sections, badges ---------- */
+.rc-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.rc-h2 {
+  font: 700 22px/1.15 var(--rc-font-display);
+  color: var(--rc-ink);
+}
+
+.rc-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.rc-badge {
+  padding: 6px 12px;
+  background: var(--rc-turmeric-soft);
+  border: 1px solid var(--rc-turmeric-soft);
+  border-radius: 999px;
+  font: 800 13px/1.3 var(--rc-font-body);
+  color: var(--rc-turmeric-ink);
+}
+
+.rc-empty,
+.rc-note {
+  font: 400 14px/1.4 var(--rc-font-body);
+  color: var(--rc-muted);
+}
+
+/* ---------- Level table ---------- */
+.rc-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font: 400 14px/1.4 var(--rc-font-body);
+}
+
+.rc-table th {
+  padding: 7px 8px 7px 0;
+  border-bottom: 1px solid var(--rc-line);
+  font-weight: 800;
+  color: var(--rc-muted);
+  text-align: left;
+}
+
+.rc-table td {
+  padding: 7px 8px 7px 0;
+  border-bottom: 1px solid var(--rc-line);
+  color: var(--rc-ink);
+  vertical-align: top;
+}
+
+.rc-col-level {
+  width: 13%;
+}
+
+.rc-col-concept {
+  width: 38%;
+}
+
+.rc-col-stars {
+  width: 18%;
+}
+
+.rc-stars {
+  color: var(--rc-star);
+  letter-spacing: 1px;
+}
+
+/* ---------- Code appendix ---------- */
+.rc-appendix {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.rc-code {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rc-code__head {
+  font: 700 16px/1.3 var(--rc-font-display);
+  color: var(--rc-pandan-dark);
+}
+
+.rc-pre {
+  margin: 0;
+  padding: 10px 12px;
+  background: var(--rc-code-bg);
+  border: 1px solid var(--rc-line);
+  border-radius: 8px;
+  color: var(--rc-ink);
+  font: 400 13px/1.45 var(--rc-font-code);
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0, "calt" 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 4;
+}
+
+.rc-pre code {
+  font: inherit;
+  font-variant-ligatures: none;
+}
+
+/* ---------- The downloaded file on screen ---------- */
+.rc-doc {
+  margin: 0;
+  padding: 32px 16px;
+  background: #F4F7F1;
+}
+
+/* ---------- Print: A4, white, appendix on a new page ---------- */
+@media print {
+  .rc-doc {
+    padding: 0;
+    background: #FFFFFF;
+  }
+
+  /* A little tighter than on screen, so the card fits on the first A4 page
+     (267 mm of height inside the margins) and the appendix starts on page 2. */
+  .rc {
+    max-width: none;
+    gap: 14px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .rc-table th,
+  .rc-table td {
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+
+  /* Tiles and chips keep their soft colour if the printer allows it; the
+     border keeps them visible in black and white. */
+  .rc-stat,
+  .rc-badge {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .rc-stat {
+    border-color: #9DB8A5;
+  }
+
+  .rc-badge {
+    border-color: #D9B86A;
+  }
+
+  .rc-stats,
+  .rc-table tr,
+  .rc-badge,
+  .rc-code__head {
+    break-inside: avoid;
+  }
+
+  .rc-code__head {
+    break-after: avoid;
+  }
+
+  .rc-appendix {
+    break-before: page;
+  }
+
+  /* Short blocks stay on one page; long ones may break between lines. */
+  .rc-code--short {
+    break-inside: avoid;
+  }
+}
