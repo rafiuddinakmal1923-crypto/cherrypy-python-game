@@ -12,7 +12,8 @@ import * as loginScreen from './screens/login.js';
 import * as mapScreen from './screens/map.js';
 import { parseLevelId } from './screens/level-view.js';
 import { loadLevels } from './levels/loader.js';
-import { canOpenLevel } from './store/unlock.js';
+import { canEnterLevel } from './presenter/presenter-logic.js';
+import { installPresenter } from './presenter/presenter.js';
 
 const DEFAULT_CONFIG = { defaultLang: 'en', runTimeoutMs: 5000 };
 
@@ -133,7 +134,8 @@ async function boot() {
         const id = parseLevelId(params?.id);
         if (!id) return '#/map';
         // A locked level (FR-06) goes back to the map; the PIN dialog there can unlock it.
-        if (!canOpenLevel(c.store.progress, id)) {
+        // Presenter mode (this tab only, FR-37) may open any level without unlocking it.
+        if (!canEnterLevel(c.store.progress, id, c.presenter?.active === true)) {
           c.toast('map.lockedToast');
           return '#/map';
         }
@@ -163,6 +165,7 @@ async function boot() {
   };
   const router = createRouter(document.querySelector('#app'), routes, ctx);
   ctx.router = router;
+  ctx.presenter = installPresenter(ctx);
   await router.start();
 }
 

@@ -237,3 +237,23 @@ describe('createRouter', () => {
     expect(router.current).toBeNull();
   });
 });
+
+describe('router onChange', () => {
+  it('tells listeners which screen was shown, and stops after unsubscribe', async () => {
+    const win = {
+      location: { hash: '#/a' },
+      history: { pushState: (_s, _t, h) => { win.location.hash = h; }, replaceState: (_s, _t, h) => { win.location.hash = h; } },
+      addEventListener() {}, removeEventListener() {},
+    };
+    const root = { replaceChildren() {}, querySelector: () => null };
+    const screen = { render() {}, destroy() {} };
+    const router = createRouter(root, [{ path: '#/a', screen }, { path: '#/b', screen }], {}, { win });
+    const seen = [];
+    const off = router.onChange((r) => seen.push(r.hash));
+    await router.start();
+    await router.go('#/b');
+    off();
+    await router.go('#/a');
+    expect(seen).toEqual(['#/a', '#/b']);
+  });
+});

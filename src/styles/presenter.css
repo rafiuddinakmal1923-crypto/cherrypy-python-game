@@ -1,0 +1,166 @@
+/* Presenter mode (UI.md §4.6, FR-37). Tokens only.
+   While html.presenter is on, the app and the panel are laid out in a virtual
+   canvas of (viewport / --presenter-scale) CSS px and scaled up together.
+   presenter.js sets --presenter-scale (up to 1.5) and --presenter-panel-w (px). */
+
+html.presenter {
+  --presenter-scale: 1;
+  --presenter-panel-w: 260px;
+}
+
+/* The app area: the whole page minus the panel, drawn larger. A transform also
+   makes position: fixed children (dialogs) fill the app area, not the page. */
+html.presenter #app {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: calc((100vw - var(--presenter-panel-w)) / var(--presenter-scale));
+  height: calc(100vh / var(--presenter-scale));
+  transform: scale(var(--presenter-scale));
+  transform-origin: 0 0;
+}
+
+/* Page-level banners and toast sit over the app area, at the same scale. */
+html.presenter .banner {
+  top: calc(var(--topbar-h) * var(--presenter-scale));
+  right: var(--presenter-panel-w);
+  font-size: calc(16px * var(--presenter-scale));
+}
+
+html.presenter .toast {
+  left: calc((100% - var(--presenter-panel-w)) / 2);
+  font-size: calc(16px * var(--presenter-scale));
+}
+
+/* ---------- Panel ---------- */
+.presenter-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 50;
+  width: var(--presenter-panel-w);
+  overflow: hidden;
+  background: var(--color-pandan-dark);
+  color: var(--color-surface);
+  border-left: 2px solid var(--color-turmeric);
+}
+
+.presenter-panel__inner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: calc(var(--presenter-panel-w) / var(--presenter-scale, 1));
+  height: calc(100vh / var(--presenter-scale, 1));
+  padding: var(--space-2);
+  overflow-y: auto;
+  transform: scale(var(--presenter-scale, 1));
+  transform-origin: 0 0;
+}
+
+.presenter-panel__title {
+  font: var(--type-heading-22);
+  color: var(--color-surface);
+}
+
+.presenter-panel__title:focus {
+  outline: none;
+}
+
+.presenter-panel :focus-visible {
+  outline: 3px solid var(--color-turmeric);
+  outline-offset: 2px;
+}
+
+.presenter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.presenter-field__label {
+  font: var(--type-label-15);
+}
+
+.presenter-select {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--touch);
+  padding: 8px 10px;
+  border: 2px solid var(--color-field-line);
+  border-radius: var(--radius-input);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: var(--type-body-16);
+}
+
+.presenter-select:disabled {
+  opacity: 0.6;
+}
+
+.presenter-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.presenter-btn {
+  width: 100%;
+}
+
+/* The outline-on-pandan button needs a visible disabled state. */
+.presenter-panel .btn-on-pandan {
+  min-height: var(--touch);
+}
+
+.presenter-solution {
+  min-height: 0;
+  max-height: calc(46vh / var(--presenter-scale, 1));
+  display: flex;
+}
+
+.presenter-solution__code {
+  flex: 1;
+  margin: 0;
+  padding: 12px;
+  overflow: auto;
+  border-radius: var(--radius-input);
+  background: var(--color-code-bg);
+  color: var(--color-code-text);
+  font: var(--type-code-14);
+  line-height: 1.5;
+  white-space: pre;
+}
+
+.presenter-unlock {
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-pandan);
+}
+
+.presenter-unlock__row {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.presenter-unlock__row .presenter-select {
+  flex: 0 0 76px;
+  width: 76px;
+}
+
+.presenter-unlock__go {
+  flex: 1;
+  width: auto;
+}
+
+.presenter-note {
+  min-height: 1.4em;
+  font: var(--type-body-14);
+}
+
+.presenter-note:empty {
+  display: none;
+}
+
+.presenter-exit {
+  margin-top: auto;
+}

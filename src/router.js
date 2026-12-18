@@ -112,12 +112,13 @@ function focusScreen(root) {
  * @param {object} [opts]
  * @param {Window} [opts.win] window-like object (tests pass a fake)
  * @param {string} [opts.fallback] hash for unknown routes
- * @returns {{ start: () => Promise<void>, go: (hash: string) => Promise<void>, readonly current: { hash: string, path: string, params: object } | null, destroy: () => void }}
+ * @returns {{ start: () => Promise<void>, go: (hash: string) => Promise<void>, onChange: (fn: Function) => () => void, readonly current: { hash: string, path: string, params: object } | null, destroy: () => void }}
  */
 export function createRouter(root, routes, ctx, { win = globalThis.window, fallback = DEFAULT_HASH } = {}) {
   let current = null; // { hash, path, params, screen }
   let token = 0;
   let started = false;
+  const listeners = new Set();
 
   function clearRoot() {
     if (typeof root.replaceChildren === 'function') root.replaceChildren();
@@ -159,7 +160,16 @@ export function createRouter(root, routes, ctx, { win = globalThis.window, fallb
     clearRoot();
     current = { hash: target.hash, path: route.path, params, screen };
     await screen.render(root, ctx, params);
-    if (my === token) focusScreen(root);
+    if (my === token) {
+      focusScreen(root);
+      for (const fn of [...listeners]) {
+        try {
+          fn({ hash: target.hash, path: route.path, params });
+        } catch (err) {
+          console.error('Route listener failed', err);
+        }
+      }
+    }
   }
 
   const onHashChange = () => {
@@ -192,6 +202,16 @@ export function createRouter(root, routes, ctx, { win = globalThis.window, fallb
         else win.location.hash = h;
       }
       return show(h);
+    },
+
+    /**
+     * Call `fn({ hash, path, params })` after each screen is shown.
+     * @param {(route: { hash: string, path: string, params: object }) => void} fn
+     * @returns {() => void} unsubscribe
+     */
+    onChange(fn) {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
     },
 
     get current() {

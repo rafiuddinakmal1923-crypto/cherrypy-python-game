@@ -87,7 +87,7 @@ After freeze: rehearsal on a Windows PC with a standard account (8 Jan), real la
 **Accept:** downloaded HTML opens offline on another PC and prints to a readable PDF; `python CherryPy_<name>.py` runs without errors.
 
 ## M9 · Presenter mode (UI.md §4.6; FR-37, FR-38)
-- [ ] `Ctrl+Shift+P` plus PIN; 150% scale; solution panel; unlock control; exit.
+- [x] `Ctrl+Shift+P` plus PIN; 150% scale; solution panel; unlock control; exit.
 
 **Accept:** usable on a 1920 × 1080 projector; students' screens are unaffected.
 

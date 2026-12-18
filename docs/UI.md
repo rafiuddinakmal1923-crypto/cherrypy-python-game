@@ -103,6 +103,7 @@ Radii: 12 px buttons and inputs, 16 px cards, 20 px form card, 24 px dialog, 999
 
 ### 4.6 Presenter mode (overlay on any screen)
 - Opened with `Ctrl+Shift+P` and the facilitator PIN. Root scale 150%. A slim pandan-dark panel on the right with: level selector, **Show solution** (reads `solution`, then `bonusSolution`), **Unlock up to level…**, **Exit presenter mode**.
+- Built (M9): the app and the panel are laid out in a virtual canvas and scaled together with a CSS transform: 150% where the screen allows, otherwise the largest scale that keeps the app area at least 1100 × 760 CSS px (about 141% at 1920 × 1080; 100% on a 1366 × 768 laptop). The panel is 260 CSS px wide on the right. **Show solution** and **Show bonus solution** are two toggles that fill one code box; changing level hides it. The level selector opens any level for the presenter without unlocking it; **Unlock up to level…** is the real facilitator unlock and is saved. State lives only in memory of this tab: a reload, or **Exit**, ends presenter mode (a locked level you are on then returns to the map). Pressing the shortcut while on moves focus into the panel and back.
 
 ### 4.7 Banners and small states
 - Save failed: thin alert banner under the top bar "Saving to this PC failed: please save a backup file." with **Save backup**.
