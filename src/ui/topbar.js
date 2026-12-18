@@ -24,9 +24,10 @@ export function starTotal(progress) {
  * @param {() => string} [opts.context] text after the brand, re-read on every refresh
  * @param {boolean} [opts.showSwitch] show "Switch student" (default true)
  * @param {boolean} [opts.showMap] show a Map link to '#/map' (default false)
+ * @param {number} [opts.starsTotal] stars on offer; shows "<n> / <total> stars" (map)
  * @returns {{ el: HTMLElement, refresh: () => void, destroy: () => void }}
  */
-export function createTopbar(ctx, { context = () => '', showSwitch = true, showMap = false } = {}) {
+export function createTopbar(ctx, { context = () => '', showSwitch = true, showMap = false, starsTotal } = {}) {
   const el = document.createElement('header');
   el.className = 'topbar';
   el.innerHTML = `
@@ -55,7 +56,8 @@ export function createTopbar(ctx, { context = () => '', showSwitch = true, showM
     if (switchBtn) switchBtn.textContent = t('topbar.switch');
     if (mapLink) mapLink.textContent = t('topbar.map');
     ctxEl.textContent = context();
-    starsEl.textContent = t('topbar.stars', { n: starTotal(ctx.store.progress) });
+    const n = starTotal(ctx.store.progress);
+    starsEl.textContent = starsTotal ? t('topbar.starsOf', { n, total: starsTotal }) : t('topbar.stars', { n });
   }
 
   refresh();

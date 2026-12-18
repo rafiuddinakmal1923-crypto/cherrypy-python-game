@@ -78,6 +78,7 @@ Radii: 12 px buttons and inputs, 16 px cards, 20 px form card, 24 px dialog, 999
 - Three world cards: Gerai Pak Abu (1–7), Dusun (8–13), Hari Pasar (14–16), each with topics and a progress pill; level nodes wrap. A locked world shows the note "Unlocks after <checkpoint>".
 - Footer: levels done and badges summary, **Save backup**, **Report card**.
 - Clicking a locked node opens the **facilitator PIN dialog** (4 digits, "Facilitator only"); a correct PIN unlocks levels up to and including that node and marks them `unlockedBy: facilitator`.
+- Build note (M7): a locked node is a real `<button>` (so the PIN dialog is reachable by keyboard) with an `aria-label` such as "Level 14, while loop, locked"; this refines §3's "non-interactive" Locked node. A fourth node state, **Open** (unlocked by the facilitator, not passed, not the current level), is a white disc with a 2 px pandan ring and a pandan number. The node label is the level's concept name (`concept.*`), and a world's topics line lists those names once each.
 
 ### 4.3 Level screen (`#/level/:id`): Figma frame 3
 - Top bar context "<World> · Level <n> of 16".

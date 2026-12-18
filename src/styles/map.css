@@ -1,4 +1,5 @@
-/* World map placeholder until M7 (UI.md §4.2). */
+/* World map (UI.md §4.2, Figma frame "2 · World map"). Fits 1366 x 768 and
+   1280 x 720 without page scroll; a world card scrolls inside if it must. */
 
 .map {
   display: flex;
@@ -6,99 +7,251 @@
   height: 100%;
 }
 
-.map__main {
+.map__body {
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  padding: var(--page-pad);
-}
-
-.map-welcome {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  width: 100%;
-  max-width: 1160px;
-  margin-top: var(--space-1);
-  padding: 28px;
+  gap: var(--gap);
+  padding: 20px var(--page-pad);
 }
 
-.map-welcome__title {
-  font: var(--type-heading-40);
-  color: var(--color-pandan-dark);
+/* ---------- Welcome banner ---------- */
+.map-welcome {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 14px 20px;
+}
+
+.map-welcome__avatar {
+  flex: none;
+  line-height: 0;
 }
 
 .map-welcome__text {
-  font: var(--type-body-18);
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.map-welcome__title {
+  font: var(--type-heading-28);
+  color: var(--color-ink);
+}
+
+.map-welcome__line {
+  font: var(--type-body-16);
   color: var(--color-ink-soft);
 }
 
-.map-welcome__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-2);
+.map-welcome__continue {
+  flex: none;
 }
 
-/* Level list: a compact 4 x 4 grid until the real map (M7). */
-.map-levels__title {
+/* ---------- World cards ---------- */
+.map-worlds {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: var(--gap);
+}
+
+/* Width follows the number of levels (flex-grow set inline); a card is never
+   narrower than three nodes (76 px each, 14 px apart) plus its padding. */
+.map-world {
+  flex: 1 1 0;
+  min-width: calc(var(--nodes-min, 3) * 90px - 14px + 42px);
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px;
+  overflow-y: auto;
+}
+
+.map-world__head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+.map-world__names {
+  flex: 1;
+  min-width: 0;
+}
+
+.map-world__title {
   font: var(--type-heading-22);
   color: var(--color-ink);
 }
 
-.map-levels {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-1);
+.map-world__topics {
+  font: var(--type-body-14);
+  color: var(--color-muted);
+}
+
+.map-world__pill {
+  flex: none;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--color-mint);
+  color: var(--color-pandan-dark);
+  font: var(--type-label-13);
+  white-space: nowrap;
+}
+
+.map-world__note {
+  margin-top: auto;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--color-ground);
+  color: var(--color-muted);
+  font: var(--type-body-14);
+}
+
+/* ---------- Level nodes (UI.md §3: Passed, Current, Open, Locked) ---------- */
+.map-nodes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 14px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.map-level {
+.map-node {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 10px;
-  min-height: var(--touch);
-  padding: 8px 12px;
-  border: 1px solid var(--color-line);
+  gap: 4px;
+  width: 76px;
+  padding: 0;
+  border: 0;
   border-radius: var(--radius-button);
-  background: var(--color-ground);
+  background: none;
   color: var(--color-ink);
   text-decoration: none;
+  cursor: pointer;
 }
 
-.map-level:hover {
-  border-color: var(--color-pandan);
-  background: var(--color-mint);
-}
-
-.map-level__n {
-  flex: none;
-  display: inline-grid;
+.map-node__disc {
+  display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: var(--radius-pill);
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  font: var(--type-heading-24);
+  transition: transform 0.15s ease;
+}
+
+.map-node[data-state='passed'] .map-node__disc {
   background: var(--color-pandan);
   color: var(--color-surface);
-  font: var(--type-label-13);
 }
 
-.map-level__title {
-  flex: 1;
-  min-width: 0;
-  font: var(--type-label-15);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.map-node[data-state='current'] .map-node__disc {
+  background: var(--color-turmeric);
+  border: 4px solid var(--color-ink);
+  color: var(--color-ink);
 }
 
-.map-level__stars {
-  flex: none;
+/* Unlocked by the facilitator but not the current level. */
+.map-node[data-state='open'] .map-node__disc {
+  background: var(--color-surface);
+  border: 2px solid var(--color-pandan);
+  color: var(--color-pandan);
+}
+
+.map-node[data-state='locked'] .map-node__disc {
+  background: var(--color-locked);
+  color: var(--color-locked-ink);
+}
+
+.map-node:hover .map-node__disc {
+  transform: translateY(-2px);
+}
+
+.map-node__stars {
+  min-height: 20px;
   color: var(--color-star);
   font: var(--type-label-15);
   letter-spacing: 1px;
+  white-space: nowrap;
+}
+
+/* Fit-content in the centred column: two words wrap within the node, and one
+   long word ("Perbandingan") spills evenly into the gaps on both sides. */
+.map-node__label {
+  color: var(--color-muted);
+  font: var(--type-label-13);
+  text-align: center;
+}
+
+/* ---------- Footer ---------- */
+.map-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.map-foot__text {
+  min-width: 0;
+  font: var(--type-body-16);
+  color: var(--color-ink-soft);
+}
+
+.map-foot__spacer {
+  flex: 1;
+}
+
+.map-foot .btn {
+  flex: none;
+}
+
+/* ---------- PIN dialog ---------- */
+.pin-dialog__input {
+  max-width: 200px;
+  font: var(--type-heading-24);
+  letter-spacing: 8px;
+}
+
+.pin-dialog__msg {
+  min-height: 22px;
+  margin-top: -8px;
+  color: var(--color-alert-ink);
+  font: var(--type-body-16-bold);
+}
+
+/* ---------- Short screens (browser inner height about 650-700 px) ---------- */
+@media (max-height: 720px) {
+  .map__body {
+    padding-top: 14px;
+    padding-bottom: 14px;
+    gap: 12px;
+  }
+
+  .map-welcome {
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+
+  .map-welcome__avatar svg {
+    width: 44px;
+    height: 44px;
+  }
+
+  .map-world {
+    padding-top: 14px;
+    padding-bottom: 14px;
+    gap: 10px;
+  }
+
+  .map-nodes {
+    row-gap: 10px;
+  }
 }

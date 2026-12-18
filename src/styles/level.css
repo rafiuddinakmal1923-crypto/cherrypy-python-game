@@ -656,30 +656,7 @@
   color: var(--color-ink);
 }
 
-/* ---------- Modal shell and Level passed dialog ---------- */
-.modal-scrim {
-  position: fixed;
-  inset: 0;
-  z-index: 40;
-  display: grid;
-  place-items: center;
-  padding: var(--space-2);
-  overflow-y: auto;
-  background: var(--color-scrim);
-}
-
-.modal {
-  width: min(620px, 100%);
-  max-height: calc(100vh - 2 * var(--space-2));
-  overflow-y: auto;
-  border-radius: var(--radius-dialog);
-  background: var(--color-surface);
-}
-
-.modal:focus {
-  outline: none;
-}
-
+/* ---------- Level passed dialog (modal shell in base.css) ---------- */
 .pass-modal {
   display: flex;
   flex-direction: column;
@@ -773,6 +750,53 @@
 
 .pass-row[data-earned='false'] .pass-row__star {
   color: var(--color-locked-ink);
+}
+
+/* Badge line (Figma frame 4): Body/14 muted; a new badge shows as a chip. */
+.pass-modal__badge {
+  color: var(--color-muted);
+  font: var(--type-body-14);
+  text-align: center;
+}
+
+.pass-modal__badge strong {
+  color: var(--color-ink);
+  font-weight: 800;
+}
+
+.badge-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px 4px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--color-turmeric-soft);
+  color: var(--color-ink);
+  font: var(--type-label-15);
+}
+
+.badge-chip strong {
+  font-weight: 800;
+}
+
+/* Checkpoint save dialog: "saved" confirmation before moving on. The live
+   region stays rendered (so it is announced); while empty, the negative margin
+   cancels the dialog's 16 px gap so it takes no room. */
+.checkpoint-dialog__saved {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: -16px;
+  color: var(--color-pandan-dark);
+  font: var(--type-body-16-bold);
+}
+
+.checkpoint-dialog__saved--shown {
+  margin-top: -4px;
+}
+
+.checkpoint-dialog__saved .icon {
+  color: var(--color-pandan);
 }
 
 .pass-modal__actions {

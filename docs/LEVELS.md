@@ -32,6 +32,8 @@ These are used by the levels below and must be implemented by `robo.py` and the 
 | Error | `NotAtTree` | A tree action while Robo is at the gate. Message: "Robo is at the gate. Use `move()` to walk to a tree first." |
 | Behaviour | picked or thrown tree | `check()` returns `"empty"` and `is_ripe()` returns `False` afterwards |
 
+**Badges (FR-25).** A badge is earned when all its levels are passed and is kept once earned (`src/store/badges.js`): Print 1 · Variables 2 · Data Types 3 · Arithmetic 4–5 · Comparison 6 · If/Else 8–10 · For Loop 11–13 · While Loop 14–15 · Problem Solver 7, 13, 16. This follows each level's `concept` plus the checkpoints and capstone, and matches the Figma passed dialog ("Pass level 13 to earn the For Loop badge").
+
 ## Overview
 
 | # | Title | World | Concept | Min | Line target | Scenarios |

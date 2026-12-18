@@ -10,9 +10,9 @@ import { createPythonStatus } from './app/python-status.js';
 import { createRouter } from './router.js';
 import * as loginScreen from './screens/login.js';
 import * as mapScreen from './screens/map.js';
-import * as levelScreen from './screens/level.js';
 import { parseLevelId } from './screens/level-view.js';
 import { loadLevels } from './levels/loader.js';
+import { canOpenLevel } from './store/unlock.js';
 
 const DEFAULT_CONFIG = { defaultLang: 'en', runTimeoutMs: 5000 };
 
@@ -124,8 +124,21 @@ async function boot() {
     { path: '#/map', screen: mapScreen, guard: needsStudent },
     {
       path: '#/level/:id',
-      screen: levelScreen,
-      guard: (c, params) => needsStudent(c) ?? (parseLevelId(params?.id) ? null : '#/map'),
+      // Loaded on first use: the editor and game renderer are its own chunk (keeps
+      // the start-up bundle under Vite's 500 kB warning). Bundled locally, no network.
+      load: () => import('./screens/level.js'),
+      guard: (c, params) => {
+        const login = needsStudent(c);
+        if (login) return login;
+        const id = parseLevelId(params?.id);
+        if (!id) return '#/map';
+        // A locked level (FR-06) goes back to the map; the PIN dialog there can unlock it.
+        if (!canOpenLevel(c.store.progress, id)) {
+          c.toast('map.lockedToast');
+          return '#/map';
+        }
+        return null;
+      },
     },
     { path: '#/report', redirect: '#/map' }, // built in M8
   ];

@@ -72,11 +72,11 @@ After freeze: rehearsal on a Windows PC with a standard account (8 Jan), real la
 **Accept:** levels 8, 12, 14, 16 replay correctly in both scenarios; the Gerai levels show the sign, menu board values, customers and change.
 
 ## M7 · World map, badges, checkpoints, PIN (UI.md §4.2; FR-05–08, FR-25, FR-27)
-- [ ] World map per Figma frame 2 with the three world cards and level nodes (Passed, Current, Locked).
-- [ ] Unlock rules; replay passed levels keeping the best stars.
-- [ ] Concept badges (SRS FR-25); new-badge line in the passed modal.
-- [ ] Checkpoint save dialog after levels 7 and 13.
-- [ ] Facilitator PIN dialog (PIN from `public/config.json`); unlock up to a level; mark `unlockedBy: facilitator`.
+- [x] World map per Figma frame 2 with the three world cards and level nodes (Passed, Current, Locked).
+- [x] Unlock rules; replay passed levels keeping the best stars.
+- [x] Concept badges (SRS FR-25); new-badge line in the passed modal.
+- [x] Checkpoint save dialog after levels 7 and 13.
+- [x] Facilitator PIN dialog (PIN from `public/config.json`); unlock up to a level; mark `unlockedBy: facilitator`.
 
 **Accept:** a fresh student sees only level 1 open; passing level 7 prompts a backup; PIN `2027` on level 14's padlock unlocks every level up to 14, and those levels show "unlocked by facilitator" on the report card.
 

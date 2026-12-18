@@ -300,6 +300,63 @@ samp,
   color: var(--color-turmeric);
 }
 
+/* ---------- Modal shell (src/ui/dialog.js; UI.md §4.4, §7) ---------- */
+.modal-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: var(--space-2);
+  overflow-y: auto;
+  background: var(--color-scrim);
+}
+
+.modal {
+  width: min(620px, 100%);
+  max-height: calc(100vh - 2 * var(--space-2));
+  overflow-y: auto;
+  border-radius: var(--radius-dialog);
+  background: var(--color-surface);
+}
+
+.modal:focus {
+  outline: none;
+}
+
+/* Small dialogs: facilitator PIN (UI.md §4.2) and Checkpoint save (§4.4). */
+.small-dialog {
+  width: min(460px, 100%);
+}
+
+.small-dialog__form,
+.small-dialog__inner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 28px 32px;
+}
+
+.small-dialog__title {
+  font: var(--type-heading-24);
+  color: var(--color-pandan-dark);
+}
+
+.small-dialog__body {
+  font: var(--type-body-16);
+  color: var(--color-ink-soft);
+}
+
+.small-dialog__actions {
+  display: flex;
+  gap: 12px;
+  margin-top: var(--space-1);
+}
+
+.small-dialog__actions .btn {
+  flex: 1;
+}
+
 /* ---------- Banner and toast (UI.md §4.7) ---------- */
 .banner {
   position: fixed;

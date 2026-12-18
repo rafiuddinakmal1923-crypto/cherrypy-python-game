@@ -12,8 +12,11 @@ import { getLevel } from '../levels/loader.js';
 import { starCount } from '../checker/checker.js';
 import { openDialog } from '../ui/dialog.js';
 import {
-  pakAbuAvatar, roboConfused, roboHappy, roboCelebrates, starBig, iconCheck, iconClock, iconChevronDown,
+  pakAbuAvatar, roboConfused, roboHappy, roboCelebrates, starBig, iconCheck, iconClock, iconChevronDown, iconMedal,
 } from '../ui/art.js';
+import { awardBadges } from '../store/badges.js';
+import { downloadText } from '../store/download.js';
+import { badgeLine, needsCheckpoint } from './map-view.js';
 import {
   pickText, scenarioChips, runOutcome, describeOutcome, applyRun,
 } from './level-logic.js';
@@ -27,6 +30,8 @@ import {
 const TIME_SAVE_MS = 30_000;
 /** Longest wait for the replay before the Level passed dialog opens anyway. */
 const PASS_WAIT_MS = 6_000;
+/** How long the Checkpoint dialog shows "saved" before moving on. */
+const SAVED_PAUSE_MS = 1_200;
 
 let current = null; // the live screen instance: { alive, cleanups }
 let speed = 1; // replay speed (1 or 2); kept across levels
@@ -105,6 +110,7 @@ export async function render(root, ctx, params = {}) {
   let last = null; // { outcome, code, newly, results } of the last run, or { internal: true }
   let rawOpen = false;
   let passDialog = null; // { handle, fill }
+  let checkpointDialog = null; // { handle, fill, timer }
   let pendingPass = null; // { timer, off } while the passed dialog waits for the replay
   let shownId = level.scenarios?.[0]?.id ?? null; // scenario in the game view
 
@@ -458,19 +464,27 @@ export async function render(root, ctx, params = {}) {
     runBtn.classList.toggle('is-running', running);
   }
 
-  /** Save the run in the store (if the same student is still logged in). */
+  /**
+   * Save the run in the store (if the same student is still logged in) and
+   * award any concept badge it completes (FR-25).
+   * @returns {{ newly: object, newBadges: string[] }}
+   */
   function record(outcome, code) {
     let newly = { passed: false, short: false, bonus: false };
-    if (!sameStudent()) return newly;
+    let newBadges = [];
+    if (!sameStudent()) return { newly, newBadges };
     store.level(level.id);
     const nowIso = new Date().toISOString();
     store.update((p) => {
       const res = applyRun(p.levels[key], outcome, { code, nowIso });
       p.levels[key] = res.entry;
       newly = res.newlyEarned;
+      const awarded = awardBadges(p);
+      p.badges = awarded.badges;
+      newBadges = awarded.newBadges;
     });
     store.flush();
-    return newly;
+    return { newly, newBadges };
   }
 
   function cancelPendingPass() {
@@ -492,7 +506,7 @@ export async function render(root, ctx, params = {}) {
   }
 
   async function run() {
-    if (running || passDialog) return;
+    if (running || passDialog || checkpointDialog) return;
     cancelPendingPass();
     if (python.state.phase === 'failed') {
       python.retry();
@@ -515,9 +529,10 @@ export async function render(root, ctx, params = {}) {
 
     let outcome = null;
     let newly = null;
+    let newBadges = [];
     if (Array.isArray(results)) {
       outcome = runOutcome(level, code, results);
-      newly = record(outcome, code);
+      ({ newly, newBadges } = record(outcome, code));
     }
     if (!inst.alive) return;
 
@@ -525,7 +540,7 @@ export async function render(root, ctx, params = {}) {
     if (!outcome) {
       last = { internal: true };
     } else {
-      last = { outcome, code, newly, results };
+      last = { outcome, code, newly, newBadges, results };
       if (outcome.kind !== 'passed') failedRuns += 1;
     }
     syncRun();
@@ -552,6 +567,7 @@ export async function render(root, ctx, params = {}) {
       <p class="pass-modal__summary"></p>
       <div class="pass-modal__stars" role="img"></div>
       <ul class="pass-rows"></ul>
+      <p class="pass-modal__badge" hidden></p>
       <div class="pass-modal__actions">
         <button type="button" class="btn btn-secondary pass-modal__bonus"></button>
         <button type="button" class="btn btn-primary pass-modal__next"><span class="pass-modal__next-text"></span><span aria-hidden="true">→</span></button>
@@ -578,6 +594,13 @@ export async function render(root, ctx, params = {}) {
           ${r.isNew ? `<span class="pass-row__new">${escapeHtml(t('pass.new'))}</span>` : ''}
           <span class="pass-row__star" aria-hidden="true">${r.earned ? '★' : '☆'}</span>
         </li>`).join('');
+      const badgeEl = dialog.querySelector('.pass-modal__badge');
+      const line = store.progress ? badgeLine(store.progress, level.id, last.newBadges, t) : null;
+      badgeEl.hidden = !line;
+      badgeEl.dataset.kind = line?.kind ?? '';
+      badgeEl.innerHTML = !line ? '' : line.kind === 'new'
+        ? `<span class="badge-chip">${iconMedal(18)}<span>${line.html}</span></span>`
+        : line.html;
       bonusBtn.textContent = t('pass.tryBonus');
       bonusBtn.hidden = Boolean(stars.bonus);
       dialog.querySelector('.pass-modal__next-text').textContent = t(level.id >= 16 ? 'pass.toMap' : 'pass.next');
@@ -602,10 +625,84 @@ export async function render(root, ctx, params = {}) {
     });
     nextBtn.addEventListener('click', () => {
       handle.close('action', null);
-      ctx.go(nextLevelHash(level.id));
+      if (needsCheckpoint(level)) openCheckpointDialog();
+      else ctx.go(nextLevelHash(level.id));
     });
   }
   inst.cleanups.push(() => passDialog?.handle.close('action', null));
+
+  // ---------- Checkpoint save dialog (UI.md §4.4, FR-27) ----------
+  function openCheckpointDialog() {
+    const dialog = document.createElement('div');
+    dialog.className = 'small-dialog checkpoint-dialog';
+    dialog.innerHTML = `
+      <div class="small-dialog__inner">
+        <h2 class="small-dialog__title" id="checkpoint-title"></h2>
+        <p class="small-dialog__body checkpoint-dialog__body"></p>
+        <p class="checkpoint-dialog__saved" role="status" aria-live="polite"></p>
+        <div class="small-dialog__actions">
+          <button type="button" class="btn btn-secondary checkpoint-dialog__later"></button>
+          <button type="button" class="btn btn-primary checkpoint-dialog__save"></button>
+        </div>
+      </div>`;
+    const saveBtn = dialog.querySelector('.checkpoint-dialog__save');
+    const laterBtn = dialog.querySelector('.checkpoint-dialog__later');
+    const savedEl = dialog.querySelector('.checkpoint-dialog__saved');
+    let saved = false;
+
+    function fill() {
+      dialog.querySelector('.small-dialog__title').textContent = t('checkpoint.title');
+      dialog.querySelector('.checkpoint-dialog__body').textContent = t('checkpoint.body');
+      saveBtn.textContent = t('checkpoint.save');
+      laterBtn.textContent = t('checkpoint.later');
+      savedEl.innerHTML = saved ? `${iconCheck(18)}<span>${escapeHtml(t('backup.saved'))}</span>` : '';
+      savedEl.classList.toggle('checkpoint-dialog__saved--shown', saved);
+    }
+    fill();
+
+    /** Move on to the next level (or the map after the last one). */
+    function proceed() {
+      if (!checkpointDialog) return;
+      clearTimeout(checkpointDialog.timer);
+      checkpointDialog.handle.close('action', null);
+      ctx.go(nextLevelHash(level.id));
+    }
+
+    const handle = openDialog(screen, {
+      dialog,
+      labelledBy: 'checkpoint-title',
+      initialFocus: saveBtn,
+      returnFocus: () => runBtn,
+      onClose: (reason) => {
+        const wasOpen = checkpointDialog;
+        if (wasOpen) clearTimeout(wasOpen.timer);
+        checkpointDialog = null;
+        // Esc means Later: carry on to the next level.
+        if (reason === 'escape' && wasOpen && inst.alive) ctx.go(nextLevelHash(level.id));
+      },
+    });
+    checkpointDialog = { handle, fill, timer: null };
+
+    laterBtn.addEventListener('click', proceed);
+    saveBtn.addEventListener('click', () => {
+      if (saved) return;
+      store.flush();
+      const backup = store.exportBackup();
+      if (backup) downloadText(backup.fileName, backup.text);
+      saved = true;
+      saveBtn.disabled = true;
+      fill();
+      laterBtn.focus();
+      if (checkpointDialog) checkpointDialog.timer = setTimeout(proceed, SAVED_PAUSE_MS);
+    });
+  }
+  inst.cleanups.push(() => {
+    if (!checkpointDialog) return;
+    clearTimeout(checkpointDialog.timer);
+    const h = checkpointDialog.handle;
+    checkpointDialog = null;
+    h.close('action', null);
+  });
 
   // ---------- Time on the level ----------
   function addTime() {
@@ -637,6 +734,7 @@ export async function render(root, ctx, params = {}) {
     syncRun();
     game.redraw();
     passDialog?.fill();
+    checkpointDialog?.fill();
   }
   renderAll();
   game.resize();

@@ -171,3 +171,23 @@ export function iconClock(size = 22) {
 export function iconChevronDown() {
   return '<svg class="icon icon-chevron-down" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><path d="M4.5 7.5 10 13l5.5-5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 }
+
+/**
+ * Padlock for locked level nodes (Figma lock icon, 22 px), stroke in currentColor.
+ * Decorative: the node's aria-label says "locked".
+ * @param {number} [size] px, default 22
+ * @returns {string} SVG markup
+ */
+export function iconLock(size = 22) {
+  return `<svg class="icon icon-lock" viewBox="0 0 22 22" width="${size}" height="${size}" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><rect x="4.5" y="9.5" width="13" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7.5 9.5V7a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="11" cy="14" r="1.3" fill="currentColor"/></svg>`;
+}
+
+/**
+ * Small medal for badge chips (turmeric disc with a star on a pandan ribbon).
+ * Decorative: the chip names the badge in text.
+ * @param {number} [size] px, default 18
+ * @returns {string} SVG markup
+ */
+export function iconMedal(size = 18) {
+  return `<svg class="icon icon-medal" viewBox="0 0 18 18" width="${size}" height="${size}" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><path d="M5 1h3l1.5 4.5L11 1h3l-3 6.5H8z" fill="#1F7A4D"/><circle cx="9" cy="11.5" r="5.5" fill="#F2B33D" stroke="#B07A0C" stroke-width="1.2"/><path d="M9 8.4l.95 1.95 2.15.3-1.55 1.5.37 2.13L9 13.27l-1.92 1.01.37-2.13-1.55-1.5 2.15-.3z" fill="#FFFFFF"/></svg>`;
+}
