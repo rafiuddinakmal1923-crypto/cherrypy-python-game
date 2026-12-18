@@ -92,8 +92,8 @@ After freeze: rehearsal on a Windows PC with a standard account (8 Jan), real la
 **Accept:** usable on a 1920 × 1080 projector; students' screens are unaffected.
 
 ## M10 · Offline bundle and GitHub Pages (SDD §12; FR-39, FR-40; AC-08, AC-09)
-- [ ] `npm run bundle:offline` produces `release/RoboPakAbu-offline/` (and a zip); `start.bat` starts `miniserve.exe` and opens the browser; port fallback 8080 → 8081 → 8082.
-- [ ] GitHub Actions workflow deploys `dist/` to GitHub Pages on push to `main`.
+- [x] `npm run bundle:offline` produces `release/RoboPakAbu-offline/` (and a zip); `start.bat` starts `miniserve.exe` and opens the browser; port fallback 8080 → 8081 → 8082.
+- [x] GitHub Actions workflow deploys `dist/` to GitHub Pages on push to `main` (also `master`). Deploy not yet run: needs a push and Settings > Pages > Source = GitHub Actions.
 
 **Accept:** on a Windows PC with no internet, unzip → double-click `start.bat` → game works end to end; the GitHub Pages URL works end to end.
 
