@@ -108,5 +108,5 @@ After freeze: rehearsal on a Windows PC with a standard account (8 Jan), real la
 **Accept:** AC-01 to AC-12 in SRS §4 pass, except AC-08 (lab PCs, 11 Jan).
 
 ## M12 · Release candidate and freeze (5 Jan)
-- [ ] Version `1.0.0-rc1`; tag the commit; build the offline zip; write a one-page committee install note.
+- [x] Version `1.0.0-rc1`; tag the commit; build the offline zip; write a one-page committee install note.
 - [ ] From here, bug fixes only.
