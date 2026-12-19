@@ -278,6 +278,7 @@ One file per level: `levels/NN-slug.json`. Text fields are objects with `en` and
 | `robot_at` | `x` | Robo's final position |
 | `state_equals` | `path`, `value` | A value in `finalState`, e.g. `basket.length` |
 | `code_contains` | `pattern` (regex) | Student code uses the required construct |
+| `no_missed_sales` | `price` | Every customer with money >= price is served before the next `next_customer()` (or the run ends) |
 | `code_lines_max` | `max` | Non-empty, non-comment lines ≤ max |
 
 Each failed check returns its `reason` key; the page shows `t("reason." + key)` with the scenario label. The **first** failed check in level order is shown, so feedback stays focused.

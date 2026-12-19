@@ -43,6 +43,16 @@
   ],
   "checks": [
     {
+      "rule": "code_contains",
+      "pattern": "\\bfor\\b",
+      "reason": "use_for"
+    },
+    {
+      "rule": "code_contains",
+      "pattern": "range\\(\\s*5\\s*\\)",
+      "reason": "range_count"
+    },
+    {
       "rule": "action_count",
       "action": "water",
       "equals": 5,
@@ -52,11 +62,6 @@
       "rule": "robot_at",
       "x": 4,
       "reason": "not_at_end"
-    },
-    {
-      "rule": "code_contains",
-      "pattern": "\\bfor\\b",
-      "reason": "use_for"
     }
   ],
   "bonus": {
@@ -91,6 +96,14 @@
   "wrongSamples": [
     {
       "code": "for i in range(4):\n    move()\n    water()\n",
+      "expectFail": "range_count"
+    },
+    {
+      "code": "for i in range(5):\n    move()\nwater()\n",
+      "expectFail": "water_all"
+    },
+    {
+      "code": "for i in range(5):\n    move()\n    water()\n    water()\n",
       "expectFail": "water_all"
     },
     {
@@ -103,9 +116,13 @@
     }
   ],
   "reasons": {
+    "range_count": {
+      "en": "There are 5 trees, so the loop should run 5 times: use `range(5)`.",
+      "ms": "Ada 5 pokok, jadi gelung patut jalan 5 kali: guna `range(5)`."
+    },
     "water_all": {
-      "en": "Not every tree got water. There are 5 trees: use `range(5)`.",
-      "ms": "Bukan semua pokok disiram. Ada 5 pokok: guna `range(5)`."
+      "en": "Robo should water each tree once. Write `water()` once, indented (4 spaces) inside the loop.",
+      "ms": "Robo patut siram setiap pokok sekali. Tulis `water()` sekali sahaja, diinden (4 ruang) di dalam gelung."
     },
     "not_at_end": {
       "en": "Robo should finish at the last tree.",

@@ -6,6 +6,8 @@
 import '../styles/level.css';
 import { t, getLang, onLangChange, applyI18n } from '../i18n/i18n.js';
 import { createTopbar } from '../ui/topbar.js';
+import { StateEffect } from '@codemirror/state';
+import { EditorView } from '@codemirror/view';
 import { createEditor } from '../editor/editor.js';
 import { renderInline, renderMini, escapeHtml } from '../ui/mini-markdown.js';
 import { getLevel } from '../levels/loader.js';
@@ -285,6 +287,18 @@ export async function render(root, ctx, params = {}) {
     },
   });
   inst.cleanups.push(() => editor.destroy());
+  // Preview (e.g. on the projector): long lines wrap so the whole code can be read (D3-4).
+  // Also while presenter mode is on (it may be switched on after the screen opened).
+  let wrapped = false;
+  const wrapLines = () => {
+    if (wrapped || !(readOnly || document.documentElement.classList.contains('presenter'))) return;
+    wrapped = true;
+    editor.view.dispatch({ effects: StateEffect.appendConfig.of(EditorView.lineWrapping) });
+  };
+  wrapLines();
+  const presenterWatch = new MutationObserver(wrapLines);
+  presenterWatch.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  inst.cleanups.push(() => presenterWatch.disconnect());
   // Ctrl+Enter runs (captured before CodeMirror's own Mod-Enter).
   codeHost.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
@@ -762,6 +776,11 @@ export async function render(root, ctx, params = {}) {
       dialog.querySelector('.checkpoint-dialog__body').textContent = t('checkpoint.body');
       saveBtn.textContent = t('checkpoint.save');
       laterBtn.textContent = t(saved ? 'checkpoint.continue' : 'checkpoint.later');
+      // After saving, Continue is the one useful action: it becomes primary (D3-7).
+      laterBtn.classList.toggle('btn-primary', saved);
+      laterBtn.classList.toggle('btn-secondary', !saved);
+      saveBtn.classList.toggle('btn-primary', !saved);
+      saveBtn.classList.toggle('btn-secondary', saved);
       savedEl.innerHTML = saved ? `${iconCheck(18)}<span>${escapeHtml(t('backup.saved'))}</span>` : '';
       savedEl.classList.toggle('checkpoint-dialog__saved--shown', saved);
     }

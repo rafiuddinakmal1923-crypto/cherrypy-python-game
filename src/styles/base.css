@@ -438,6 +438,11 @@ samp,
   }
 }
 
+.toast-below-bar .toast {
+  top: calc(var(--topbar-h) + 8px);
+  max-width: min(640px, calc(100% - 2 * var(--page-pad)));
+}
+
 .toast--show {
   opacity: 1;
   transform: translate(-50%, 0);

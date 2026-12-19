@@ -129,7 +129,8 @@ html.presenter .toast {
   color: var(--color-code-text);
   font: var(--type-code-14);
   line-height: 1.5;
-  white-space: pre;
+  white-space: pre-wrap; /* long lines wrap, so the projector shows all the code (D3-4) */
+  overflow-wrap: anywhere;
 }
 
 .presenter-unlock {

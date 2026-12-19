@@ -41,7 +41,7 @@ Don't rush level 8. If the room is slow, drop 14–16.
 2. Press `Ctrl+Shift+P` or `Ctrl+Alt+P` on any screen and enter the PIN. **In Edge, `Ctrl+Shift+P` can open an InPrivate window, so use `Ctrl+Alt+P`.** Test the shortcut on one lab PC before the day.
 3. The game scales up. Choose a level, then **Show solution** (or **Show bonus solution**). It is a read-only preview.
 4. **Unlock up to level…** unlocks levels for the logged-in student only.
-5. **Exit presenter mode** when done. Don't leave a solution on screen.
+5. **Exit presenter mode** when done (the button in the presenter panel; pressing the shortcut again does nothing while it is on). Don't leave a solution on screen.
 
 ## Unlocking a stuck student
 
@@ -50,6 +50,7 @@ Use a hint first (3 per level; hints 2 and 3 open after failed runs or time). If
 1. On their PC, press the padlock of the next level on the map.
 2. Enter the PIN yourself (don't let them see it), press **Unlock**.
 3. The map's **Continue** goes to the highest unlocked level they haven't passed; the stuck level stays open on the map for them to try again. The report card shows "unlocked by facilitator".
+4. Unlocking up to a level opens every level before it too. The skipped ones stay unpassed (no stars) until the student goes back and solves them.
 
 Don't unlock a whole class: a student who skips a level usually gets stuck again two levels later.
 
@@ -74,6 +75,7 @@ Say it the same way every time: **the robot got confused, not the student.** Ask
 
 - Everyone presses **Save backup** at levels 7, 13 and 16 (file goes to Downloads).
 - `Ctrl+Enter` runs; `Tab` indents; `Esc` then `Tab` leaves the editor.
+- Each level remembers the student's last code, even code that didn't work. **Reset** brings back the starter code.
 - A student staring at one screen for 5 minutes is stuck and won't call you: walk the room.
 
 ## End of the session (from 3:40)

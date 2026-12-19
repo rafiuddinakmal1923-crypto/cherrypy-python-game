@@ -48,7 +48,7 @@ describe('checkOne', () => {
     expect(Object.keys(RULES).sort()).toEqual(
       [
         'action_count', 'all_ripe_picked', 'changes_equal', 'code_contains', 'code_lines_max',
-        'no_bad_picks', 'no_bad_sales', 'picked_count', 'robot_at', 'state_equals',
+        'no_bad_picks', 'no_bad_sales', 'no_missed_sales', 'picked_count', 'robot_at', 'state_equals',
         'stdout_contains', 'stdout_equals', 'stdout_not_empty', 'var_equals', 'var_type',
       ].sort(),
     );
@@ -304,6 +304,25 @@ describe('changes_equal', () => {
     expect(t('changes_equal', { values: [2] }, r)).toBe(true);
     expect(t('changes_equal', { values: [2] }, ch('2'))).toBe(false);
     expect(t('changes_equal', { values: [2] }, ch(null))).toBe(false);
+  });
+});
+
+describe('no_missed_sales', () => {
+  const cust = (money) => ({ t: 'customer', money });
+  const sale = { t: 'serve', ok: true };
+  const m = (actions) => t('no_missed_sales', { price: 15 }, res({ actions }));
+  it('passes when every customer who can pay is served', () => {
+    expect(m([cust(20), sale, cust(10), cust(15), sale])).toBe(true);
+    expect(m([])).toBe(true);
+  });
+  it('fails when a customer with exactly the price is not served before the next one', () => {
+    expect(m([cust(20), sale, cust(15), cust(30), sale])).toBe(false);
+  });
+  it('fails when the last customer who could pay is never served', () => {
+    expect(m([cust(15)])).toBe(false);
+  });
+  it('a serve that was not ok does not count', () => {
+    expect(m([cust(15), { t: 'serve', ok: false }, cust(5)])).toBe(false);
   });
 });
 

@@ -243,7 +243,7 @@ export function installPresenter(ctx) {
         });
         ctx.store.saveNow();
       }
-      ctx.toast('presenter.unlocked', { n: upTo });
+      toastBelowBar('presenter.unlocked', { n: upTo });
     } else if (act === 'exit') {
       exit();
     }
@@ -255,6 +255,16 @@ export function installPresenter(ctx) {
     if (!hasStudent()) return; // login screen: only the solution follows the selector
     await ctx.go(`#/level/${id}`);
     panel?.querySelector('#presenter-level')?.focus({ preventScroll: true }); // keep the keyboard in the panel
+  }
+
+  // The toast normally sits in the top bar's centre, where it would cover the student's
+  // school and class; for presenter messages it drops just below the bar instead (D3-6).
+  let toastTimer = null;
+  function toastBelowBar(key, params) {
+    root.classList.add('toast-below-bar');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => root.classList.remove('toast-below-bar'), 4600);
+    ctx.toast(key, params);
   }
 
   function open() {
@@ -282,7 +292,7 @@ export function installPresenter(ctx) {
     });
     offLang = onLangChange(refresh);
     offStore = ctx.store.subscribe?.(() => refresh());
-    ctx.toast('presenter.on');
+    toastBelowBar('presenter.on');
     panel.querySelector('.presenter-panel__title').focus({ preventScroll: true });
   }
 
@@ -300,7 +310,7 @@ export function installPresenter(ctx) {
     root.style.removeProperty('--presenter-scale');
     root.style.removeProperty('--presenter-panel-w');
     shown = null;
-    ctx.toast('presenter.off');
+    toastBelowBar('presenter.off');
 
     // Locks apply again: a level the student hasn't unlocked goes back to the map.
     const id = currentRouteLevel();

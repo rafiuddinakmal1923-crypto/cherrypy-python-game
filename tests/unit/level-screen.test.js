@@ -232,6 +232,12 @@ describe('showStuckLine and announceText', () => {
     expect(showStuckLine(4)).toBe(false);
     expect(showStuckLine(5)).toBe(true);
   });
+  it('keeps a literal * in the status line (C3-6)', () => {
+    expect(announceText({ kind: 'notyet' }, { title: 'Not quite yet', message: '`earnings` should be `count * 15`.' }))
+      .toBe('Not quite yet. earnings should be count * 15.');
+    expect(announceText({ kind: 'notyet' }, { title: 'Hmm', message: 'Python uses `*` to multiply, not `x`.' }))
+      .toBe('Hmm. Python uses * to multiply, not x.');
+  });
   it('announces one short sentence per run', () => {
     expect(announceText({ kind: 'passed' }, { title: 'Level 3 passed!', message: '' })).toBe('Level 3 passed!');
     expect(announceText({ kind: 'notyet' }, { title: 'Not quite yet', message: 'Use `pick()` inside the `if`. More text.' }))

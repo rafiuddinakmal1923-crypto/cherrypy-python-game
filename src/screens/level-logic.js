@@ -107,6 +107,12 @@ export function runOutcome(level, code, results) {
   };
 }
 
+/** True when the code is still the level's starter code (trailing whitespace ignored). */
+function isStarter(level, code) {
+  const norm = (x) => String(x ?? '').replace(/\r\n/g, '\n').trimEnd();
+  return typeof level.starterCode === 'string' && norm(level.starterCode) !== '' && norm(code) === norm(level.starterCode);
+}
+
 /**
  * Texts for the Output card.
  * @param {object} outcome from runOutcome
@@ -123,6 +129,7 @@ export function describeOutcome(outcome, level, { lang, code, t }) {
       studentNames: namesFromCode(code),
       concept: level.concept,
       code,
+      solution: level.solution,
     });
     out.line = tr.line;
     out.title = tr.line != null ? t('level.confused', { n: tr.line }) : t('level.confusedNoLine');
@@ -130,7 +137,9 @@ export function describeOutcome(outcome, level, { lang, code, t }) {
     out.raw = tr.raw;
   } else if (outcome.kind === 'notyet') {
     out.title = t('level.notYet');
-    out.message = pickText(level.reasons?.[outcome.reason], lang) || t('level.notYetGeneric');
+    out.message = isStarter(level, code)
+      ? t('level.starterUnchanged')
+      : pickText(level.reasons?.[outcome.reason], lang) || t('level.notYetGeneric');
     const s = (level.scenarios ?? [])[outcome.scenarioIndex - 1];
     out.scenarioLabel = t('test.label', { n: outcome.scenarioIndex, label: pickText(s?.label, lang) });
   } else {
@@ -160,7 +169,7 @@ export function showStuckLine(failedRuns) {
  */
 export function announceText(outcome, desc) {
   if (outcome?.kind === 'passed') return desc.title;
-  let plain = String(desc.message ?? '').replace(/[`*]/g, '').replace(/\s+/g, ' ').trim();
+  let plain = String(desc.message ?? '').replace(/`/g, '').replace(/\s+/g, ' ').trim();
   // The message may open with the same words as the title ("Robo got confused at line 1."): say them once.
   const title = String(desc.title ?? '');
   const bare = (x) => x.toLowerCase().replace(/[\s.:!?]+$/, '');

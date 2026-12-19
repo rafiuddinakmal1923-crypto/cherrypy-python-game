@@ -101,6 +101,12 @@ describe('describeOutcome', () => {
     expect(d.message).toBe(L8.reasons.unripe_picked.ms);
     expect(d.scenarioLabel).toBe(t('test.label', { n: 2, label: L8.scenarios[1].label.ms }));
   });
+  it('the unchanged starter gets the friendly waiting message, not a level reason (C3-7)', () => {
+    const lv = { ...L8, starterCode: '# write here\n' };
+    const o = { kind: 'notyet', reason: 'unripe_picked', scenarioId: 'ripe', scenarioIndex: 1 };
+    expect(describeOutcome(o, lv, { lang: 'en', code: '# write here\n\n  ', t }).message).toBe(t('level.starterUnchanged'));
+    expect(describeOutcome(o, lv, { lang: 'en', code: '# write here\npick()\n', t }).message).toBe(L8.reasons.unripe_picked.en);
+  });
   it('notyet without reason text uses the generic key', () => {
     const o = { kind: 'notyet', reason: 'nope', scenarioId: 'ripe', scenarioIndex: 1 };
     expect(describeOutcome(o, L8, { lang: 'en', code: '', t }).message).toBe(t('level.notYetGeneric'));

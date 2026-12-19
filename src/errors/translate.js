@@ -156,14 +156,15 @@ export function format(lang, key, params = {}) {
 /**
  * Translate a run result's error into a friendly message.
  * @param {{type?: string, message?: string, line?: number|null, raw?: string}|null|undefined} error
- * @param {{lang?: string, levelApi?: string[], studentNames?: string[], concept?: string, code?: string}} [opts]
+ * @param {{lang?: string, levelApi?: string[], studentNames?: string[], concept?: string, code?: string, solution?: string}} [opts]
  *   concept is the level's `concept` (e.g. 'while'); it picks the loop example in the timeout message.
  *   code is the student's code; on a while level it lets the message name the variable the loop never changes.
+ *   solution is the level's reference solution; the while hints take the step size (`tank - 2`) from it.
  * @returns {{key: string, line: number|null, params: object, message: string, raw: string}|null}
  */
 export function translate(error, options) {
   if (error == null) return null;
-  const { lang = 'en', levelApi = [], studentNames = [], concept = '', code = '' } = options ?? {};
+  const { lang = 'en', levelApi = [], studentNames = [], concept = '', code = '', solution = '' } = options ?? {};
   const e = typeof error === 'object' ? error : { message: String(error) };
   const norm = {
     type: typeof e.type === 'string' ? e.type : '',
@@ -213,15 +214,25 @@ export function translate(error, options) {
     }
   }
   if (key === 'timeout' && concept === 'while') key = 'timeout_while';
-  // A loop that never changes its variable: name it (while levels only).
+  // A loop that never changes its variable, or changes it the wrong way: name it (while levels only).
   let cause = null;
   if (concept === 'while' && ['timeout_while', 'row_end', 'action_limit'].includes(key)) {
     const v = (typeof e.whileVar === 'string' && e.whileVar) || whileVariable(code);
     if (v) {
       params.var = v;
       params.op = whileStep(code, v);
+      params.step = solutionStep(solution, v);
       if (key === 'timeout_while') key = 'while_stuck';
       else cause = 'while_cause';
+    } else {
+      const wrong = whileWrongWay(code);
+      if (wrong) {
+        params.var = wrong.var;
+        params.cond = wrong.cond;
+        params.op = wrong.want;
+        params.step = solutionStep(solution, wrong.var);
+        cause = wrong.want === '-' ? 'while_wrong_bigger' : 'while_wrong_smaller';
+      }
     }
   }
   if (key === 'need_block' || key === 'need_indent') {
@@ -253,6 +264,56 @@ export function whileStep(code, v) {
   if (!head) return '+';
   const down = new RegExp(`\\b${v}\\s*>=?|[<]=?\\s*${v}\\b`);
   return down.test(head) ? '-' : '+';
+}
+
+/**
+ * The number the level's own solution steps `v` by (`tank = tank - 2` gives 2); 1 when unknown.
+ * @param {string} solution reference solution code
+ * @param {string} v
+ * @returns {number}
+ */
+export function solutionStep(solution, v) {
+  if (typeof solution !== 'string' || !v) return 1;
+  const m =
+    new RegExp(`\\b${v}\\s*=\\s*${v}\\s*[-+]\\s*(\\d+)\\b`).exec(solution) ||
+    new RegExp(`\\b${v}\\s*[-+]=\\s*(\\d+)\\b`).exec(solution);
+  return m ? Number(m[1]) : 1;
+}
+
+/**
+ * A while loop whose variable changes, but the wrong way for its condition
+ * (`while tank > 0:` with `tank = tank + 2`). Looks at the first while loop.
+ * @param {string} code
+ * @returns {{var: string, cond: string, want: '+'|'-'}|null} want is the way it should go
+ */
+export function whileWrongWay(code) {
+  if (typeof code !== 'string') return null;
+  const lines = code.split(/\r?\n/);
+  const at = lines.findIndex((l) => /^\s*while\b.*:\s*(#.*)?$/.test(l));
+  if (at < 0) return null;
+  const indent = (l) => /^\s*/.exec(l)[0].length;
+  const base = indent(lines[at]);
+  const body = [];
+  for (let i = at + 1; i < lines.length; i++) {
+    if (lines[i].trim() === '') continue;
+    if (indent(lines[i]) <= base) break;
+    body.push(lines[i].replace(/#.*$/, ''));
+  }
+  const text = body.join('\n');
+  const cond = lines[at].replace(/^\s*while\b/, '').replace(/:\s*(#.*)?$/, '').trim();
+  const bare = cond.replace(/(["']).*?\1/g, '');
+  const names = [...bare.matchAll(/([A-Za-z_][A-Za-z0-9_]*)(\s*\()?/g)]
+    .filter((m) => !m[2] && !COND_WORDS.has(m[1]))
+    .map((m) => m[1]);
+  for (const n of new Set(names)) {
+    const up = new RegExp(`\\b${n}\\s*(?:=\\s*${n}\\s*\\+|\\+=)`).test(text);
+    const down = new RegExp(`\\b${n}\\s*(?:=\\s*${n}\\s*-|-=)`).test(text);
+    if (!up && !down) continue;
+    const want = whileStep(lines[at], n);
+    if (want === '-' && up && !down) return { var: n, cond, want };
+    if (want === '+' && down && !up) return { var: n, cond, want };
+  }
+  return null;
 }
 
 function asList(x) {

@@ -170,6 +170,16 @@ def check_one(c, r, code):
         return len(got) == len(c["values"]) and all(abs(x - y) < 0.001 for x, y in zip(got, c["values"]))
     if rule == "no_bad_sales":
         return not any(a["t"] == "serve" and not a["ok"] for a in acts)
+    if rule == "no_missed_sales":
+        waiting = False
+        for a in acts:
+            if a["t"] == "customer":
+                if waiting:
+                    return False
+                waiting = isinstance(a["money"], (int, float)) and a["money"] >= c["price"]
+            elif a["t"] == "serve" and a["ok"]:
+                waiting = False
+        return not waiting
     raise ValueError(f"unknown rule {rule}")
 
 

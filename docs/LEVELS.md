@@ -26,6 +26,7 @@ These are used by the levels below and must be implemented by `robo.py` and the 
 | Check rule | `changes_equal(values)` | The amounts passed to `give_change()` equal `values`, in order (±0.001) |
 | Check rule | `stdout_not_empty` | Anything other than whitespace was printed (level 1: empty `print("")` gets its own reason) |
 | Check rule | `no_bad_sales` | No `serve` to a customer who could not pay |
+| Check rule | `no_missed_sales(price)` | Every customer whose money is at least `price` is served (ok) before the next `next_customer()` call or the end of the run. Catches `money > 15` when a customer has exactly RM15 |
 | Check option | `var_equals(..., ignoreCase)` | Case-insensitive, trimmed text comparison |
 | Level field | `reasons` | Per-level reason messages `{key: {en, ms}}` shown when a check fails |
 | Level field | `bonusSolution`, `checkpoint` | Reference bonus answer (tests, presenter panel); checkpoint levels prompt a backup save |
@@ -1273,9 +1274,10 @@ for i in range(5):
 
 | Check | Scenario | Reason key |
 |---|---|---|
+| `code_contains(pattern="\\bfor\\b")` | all | `use_for` |
+| `code_contains(pattern="range\\(\\s*5\\s*\\)")` | all | `range_count` |
 | `action_count(action="water", equals=5)` | all | `water_all` |
 | `robot_at(x=4)` | all | `not_at_end` |
-| `code_contains(pattern="\\bfor\\b")` | all | `use_for` |
 
 **Bonus.** Print the tree number (1 to 5) each time Robo waters.  
 *BM:* Print nombor pokok (1 hingga 5) setiap kali Robo siram.
@@ -1314,11 +1316,28 @@ for i in range(5):
 
 **Wrong samples** (must fail as shown)
 
-- Expect **water_all**:
+- Expect **range_count**:
 
   ```python
   for i in range(4):
       move()
+      water()
+  ```
+
+- Expect **water_all** (`water()` outside the loop):
+
+  ```python
+  for i in range(5):
+      move()
+  water()
+  ```
+
+- Expect **water_all** (`water()` twice):
+
+  ```python
+  for i in range(5):
+      move()
+      water()
       water()
   ```
 
@@ -1342,7 +1361,8 @@ for i in range(5):
 
 | Key | English | BM |
 |---|---|---|
-| `water_all` | Not every tree got water. There are 5 trees: use `range(5)`. | Bukan semua pokok disiram. Ada 5 pokok: guna `range(5)`. |
+| `range_count` | There are 5 trees, so the loop should run 5 times: use `range(5)`. | Ada 5 pokok, jadi gelung patut jalan 5 kali: guna `range(5)`. |
+| `water_all` | Robo should water each tree once. Write `water()` once, indented (4 spaces) inside the loop. | Robo patut siram setiap pokok sekali. Tulis `water()` sekali sahaja, diinden (4 ruang) di dalam gelung. |
 | `not_at_end` | Robo should finish at the last tree. | Robo patut berhenti di pokok terakhir. |
 | `use_for` | Use a `for` loop instead of writing the lines 5 times. | Guna gelung `for` dan bukan tulis baris 5 kali. |
 | `bonus_print` | Inside the loop, `print(i + 1)` shows 1 to 5. | Dalam gelung, `print(i + 1)` papar 1 hingga 5. |
@@ -1451,6 +1471,24 @@ for i in range(6):
   for i in range(6):
       move()
       pick()
+  ```
+
+- Expect **missed_sale** (`>` instead of `>=`, so RM15 exactly is sent away):
+
+  ```python
+  durian = 0
+  for i in range(10):
+      move()
+      if is_ripe():
+          pick()
+          durian = durian + 1
+  takings = 0
+  while durian > 0:
+      money = next_customer()
+      if money > 15:
+          serve("durian", 1)
+          durian = durian - 1
+          takings = takings + 15
   ```
 
 **Reason messages**
@@ -1945,6 +1983,7 @@ print("Takings: RM", takings)
 | `all_ripe_picked()` | all | `missed_ripe` |
 | `no_bad_picks()` | all | `bad_pick` |
 | `no_bad_sales()` | all | `bad_sale` |
+| `no_missed_sales(price=15)` | all | `missed_sale` |
 | `action_count(action="serve", equals=6)` | dayA | `sales_count` |
 | `action_count(action="serve", equals=4)` | dayB | `sales_count` |
 | `var_equals(name="durian", value=0)` | all | `durian_left` |
@@ -2047,6 +2086,7 @@ print("Takings: RM", takings)
 | `missed_ripe` | Some ripe durian are still on the trees. | Masih ada durian masak di pokok. |
 | `bad_pick` | Robo tried to pick a durian that isn't ripe. | Robo cuba petik durian yang belum masak. |
 | `bad_sale` | Robo sold a durian to someone who didn't have RM15. Check `money >= 15` first. | Robo jual durian kepada orang yang tiada RM15. Semak `money >= 15` dulu. |
+| `missed_sale` | A customer with exactly RM15 can pay, but Robo sent them away. Use `money >= 15` (greater than or equal to), not `money > 15`. | Pelanggan yang ada tepat RM15 mampu bayar, tetapi Robo menolaknya. Guna `money >= 15` (lebih besar atau sama), bukan `money > 15`. |
 | `sales_count` | Robo should sell every durian he picked: one per paying customer. | Robo patut jual semua durian yang dipetik: satu untuk setiap pelanggan yang bayar. |
 | `durian_left` | There is durian left over. Take 1 away from `durian` after each sale. | Masih ada durian berbaki. Tolak 1 daripada `durian` selepas setiap jualan. |
 | `takings_wrong` | `takings` should go up by 15 for each durian sold. | `takings` patut naik 15 untuk setiap durian dijual. |

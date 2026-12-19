@@ -119,6 +119,12 @@ export const PATTERNS = [
     test: (e) => (/Perhaps you forgot a comma/.test(e.message) ? {} : null),
   },
   {
+    // `elif:` with no question after it.
+    key: 'elif_no_condition',
+    test: (e) =>
+      e.type === 'SyntaxError' && e.message === 'invalid syntax' && /^\s*elif\s*:/.test(sourceLine(e)) ? {} : null,
+  },
+  {
     // `else:` / `elif` that does not line up with its `if` just says "invalid syntax".
     key: 'else_alignment',
     test: (e) =>

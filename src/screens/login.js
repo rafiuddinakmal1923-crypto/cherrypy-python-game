@@ -206,12 +206,14 @@ export function render(root, ctx) {
             <button type="button" class="btn btn-secondary near-dialog__yes"></button>
           </div>
         </div>`;
+      const passedText = (n) =>
+        n === 0 ? t('login.near.passed0') : n === 1 ? t('login.near.passed1') : t('login.near.passedN', { n });
       const fill = () => {
         dialog.querySelector('.small-dialog__title').textContent = t('login.near.title');
         dialog.querySelector('.near-dialog__body').textContent = t('login.near.body');
         dialog.querySelector('.near-dialog__typed').textContent = t('login.near.typed', { name: typed.name, school: typed.school, class: typed.class });
         dialog.querySelector('.near-dialog__saved').textContent = t('login.near.saved', {
-          name: near.name, school: near.school, class: near.class, passed: near.passed ?? 0,
+          name: near.name, school: near.school, class: near.class, progress: passedText(near.passed ?? 0),
         });
         dialog.querySelector('.near-dialog__no').textContent = t('login.near.no');
         dialog.querySelector('.near-dialog__yes').textContent = t('login.near.yes', { name: near.name });

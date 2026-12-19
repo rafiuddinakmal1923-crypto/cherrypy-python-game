@@ -159,6 +159,22 @@ export const RULES = {
   no_bad_sales(c, r) {
     return !actionsOf(r).some((a) => a.t === 'serve' && !a.ok);
   },
+
+  // Every customer whose money covers `price` is served before the next customer is called
+  // (or before the run ends): catches `money > 15` when a customer has exactly RM15.
+  no_missed_sales(c, r) {
+    const price = Number(c.price);
+    let waiting = false;
+    for (const a of actionsOf(r)) {
+      if (a.t === 'customer') {
+        if (waiting) return false;
+        waiting = isNum(a.money) && a.money >= price;
+      } else if (a.t === 'serve' && a.ok) {
+        waiting = false;
+      }
+    }
+    return !waiting;
+  },
 };
 
 /**

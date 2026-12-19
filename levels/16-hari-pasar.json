@@ -114,6 +114,11 @@
       "reason": "bad_sale"
     },
     {
+      "rule": "no_missed_sales",
+      "price": 15,
+      "reason": "missed_sale"
+    },
+    {
       "rule": "action_count",
       "action": "serve",
       "equals": 6,
@@ -187,6 +192,10 @@
     {
       "code": "durian = 0\nfor i in range(10):\n    move()\n    if is_ripe():\n        pick()\n        durian = durian + 1\ntakings = 0\nwhile durian > 0:\n    money = next_customer()\n    if money >= 15:\n        serve(\"durian\", 1)\n        takings = takings + 15\n",
       "expectFail": "ActionLimit"
+    },
+    {
+      "code": "durian = 0\nfor i in range(10):\n    move()\n    if is_ripe():\n        pick()\n        durian = durian + 1\ntakings = 0\nwhile durian > 0:\n    money = next_customer()\n    if money > 15:\n        serve(\"durian\", 1)\n        durian = durian - 1\n        takings = takings + 15\n",
+      "expectFail": "missed_sale"
     }
   ],
   "reasons": {
@@ -201,6 +210,10 @@
     "bad_sale": {
       "en": "Robo sold a durian to someone who didn't have RM15. Check `money >= 15` first.",
       "ms": "Robo jual durian kepada orang yang tiada RM15. Semak `money >= 15` dulu."
+    },
+    "missed_sale": {
+      "en": "A customer with exactly RM15 can pay, but Robo sent them away. Use `money >= 15` (greater than or equal to), not `money > 15`.",
+      "ms": "Pelanggan yang ada tepat RM15 mampu bayar, tetapi Robo menolaknya. Guna `money >= 15` (lebih besar atau sama), bukan `money > 15`."
     },
     "sales_count": {
       "en": "Robo should sell every durian he picked: one per paying customer.",

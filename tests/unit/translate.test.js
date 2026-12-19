@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { loadPyodide } from 'pyodide';
 import { prepare, runScenarios } from '../../src/runner/core.js';
 import {
-  translate, format, levenshtein, suggestName, namesFromCode, whileVariable, PY_BUILTINS, GAME_FUNCTIONS, whileStep,
+  translate, format, levenshtein, suggestName, namesFromCode, whileVariable, PY_BUILTINS, GAME_FUNCTIONS, whileStep, solutionStep, whileWrongWay,
 } from '../../src/errors/translate.js';
 import { PATTERNS } from '../../src/errors/patterns.js';
 
@@ -89,6 +89,7 @@ const CASES = [
     'else not lined up', 'x = 1\nif x == 1:\n    print("a")\n    else:\n    print("b")', {},
     'else_alignment', 4,
   ],
+  ['elif with no question', 'x = 1\nif x == 1:\n    pass\nelif:\n    pass', {}, 'elif_no_condition', 4],
   ['elif without if', 'x = 1\nelif x == 2:\n    pass', {}, 'else_alignment', 2],
   ['empty block at the end', 'x = 1\nif x == 1:', {}, 'need_block', 2],
   ['capital-letter slip on a variable', 'Price = 3\nprint(price)', {}, 'name_case', 2, { name: 'price', suggest: 'Price' }, 'student'],
@@ -369,6 +370,44 @@ describe('format', () => {
   });
 });
 
+describe('while loop step and direction (C3-3, C3-4)', () => {
+  const SOL = 'tank = 10\nwhile tank > 0:\n    move()\n    water()\n    tank = tank - 2\n';
+  it('solutionStep reads the number from the level solution, else 1', () => {
+    expect(solutionStep(SOL, 'tank')).toBe(2);
+    expect(solutionStep('b = 0\nwhile b < 8:\n    b += 3\n', 'b')).toBe(3);
+    expect(solutionStep(SOL, 'other')).toBe(1);
+    expect(solutionStep(undefined, 'tank')).toBe(1);
+  });
+  for (const lang of ['en', 'ms']) {
+    it(`the example line uses the level's own step (${lang})`, () => {
+      const L14 = 'tank = 10\nwhile tank > 0:\n    move()\n';
+      const r = translate({ type: 'Timeout' }, { lang, concept: 'while', code: L14, solution: SOL });
+      expect(r.message).toContain('`tank = tank - 2`');
+      expect(r.message).not.toContain('tank - 1');
+    });
+    it(`a variable that changes the wrong way gets its own line (${lang})`, () => {
+      const code = 'tank = 10\nwhile tank > 0:\n    move()\n    tank = tank + 2\n';
+      const r = translate({ type: 'RowEnd', line: 3 }, { lang, concept: 'while', code, solution: SOL });
+      expect(r.message).toBe(
+        `${expected(lang, 'row_end')} ${expected(lang, 'while_wrong_bigger', { var: 'tank', cond: 'tank > 0', step: 2 })}`,
+      );
+      expect(r.message).toContain('`tank = tank - 2`');
+    });
+  }
+  it('whileWrongWay finds both directions and ignores correct loops', () => {
+    expect(whileWrongWay('t = 9\nwhile t > 0:\n    t = t + 1\n')).toEqual({ var: 't', cond: 't > 0', want: '-' });
+    expect(whileWrongWay('b = 9\nwhile b < 8:\n    b = b - 1\n')).toEqual({ var: 'b', cond: 'b < 8', want: '+' });
+    expect(whileWrongWay('t = 9\nwhile t > 0:\n    t = t - 1\n')).toBeNull();
+    expect(whileWrongWay('t = 9\nwhile t > 0:\n    move()\n')).toBeNull();
+    expect(whileWrongWay(undefined)).toBeNull();
+  });
+  it('the wrong-way line says smaller for a count-up loop', () => {
+    const code = 'b = 9\nwhile b < 8:\n    b = b - 1\n';
+    expect(translate({ type: 'Timeout' }, { lang: 'en', concept: 'while', code }).message)
+      .toContain('`b` gets smaller each time round, so `b < 8` stays true. Make it bigger: `b = b + 1`.');
+  });
+});
+
 describe('whileStep', () => {
   it('steps down for a loop that waits for a value to fall, up otherwise', () => {
     expect(whileStep('while tank > 0:\n    move()\n', 'tank')).toBe('-');
@@ -393,7 +432,7 @@ describe('stuck while loops name their variable (E6)', () => {
       const r = translate(error, { lang, concept: 'while', code: L14 });
       expect(r.key).toBe('row_end');
       expect(r.message).toBe(
-        `${expected(lang, 'row_end')} ${expected(lang, 'while_cause', { var: 'tank', op: '-' })}`,
+        `${expected(lang, 'row_end')} ${expected(lang, 'while_cause', { var: 'tank', op: '-', step: 1 })}`,
       );
       expect(r.message).toContain('`tank`');
     });
@@ -407,7 +446,7 @@ describe('stuck while loops name their variable (E6)', () => {
     it(`timeout on a while level names the variable from the code (${lang})`, () => {
       const r = translate({ type: 'Timeout' }, { lang, concept: 'while', code: L14 });
       expect(r.key).toBe('while_stuck');
-      expect(r.message).toBe(expected(lang, 'while_stuck', { var: 'tank', op: '-' }));
+      expect(r.message).toBe(expected(lang, 'while_stuck', { var: 'tank', op: '-', step: 1 }));
     });
 
     it(`level 15's example counts basket up (${lang})`, () => {
@@ -483,7 +522,7 @@ describe('i18n err.* keys', () => {
   it('every key the translator can produce exists in both languages', () => {
     const used = new Set([
       'name_typo', 'name_undefined', 'name_case', 'name_other_level', 'timeout_while',
-      'generic', 'generic_noline', 'while_stuck', 'while_cause',
+      'generic', 'generic_noline', 'while_stuck', 'while_cause', 'while_wrong_bigger', 'while_wrong_smaller',
     ]);
     for (const c of CASES) used.add(c[3]);
     for (const p of PATTERNS) if (p.key !== 'name') used.add(p.key);

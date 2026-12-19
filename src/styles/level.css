@@ -677,6 +677,16 @@
   list-style: none;
 }
 
+/* Short screen (hints + a long message): the message scrolls, the test chips stay
+   pinned at the bottom of the Output card so they are never cut in half (D3-3). */
+.output-card__scroll > .chips {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background: var(--color-surface);
+  box-shadow: 0 -6px 6px -4px rgba(0, 0, 0, 0.08);
+}
+
 /* A chip is a button: it shows that test in the game view. */
 .chip {
   min-height: 30px;
@@ -977,6 +987,11 @@
 @media (max-height: 700px) {
   .level[data-hints="open"] .story__story {
     display: none;
+  }
+
+  /* A shorter hints list (it scrolls) leaves the Output card room for the message. */
+  .hints {
+    max-height: min(19vh, 124px);
   }
 }
 
