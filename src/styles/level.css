@@ -467,6 +467,12 @@
   background: var(--color-ground);
 }
 
+/* Hints open: the column is shorter, so the canvas gives up more height and the
+   Output card keeps room for a two-line message, its link and the test chips. */
+.level:has(.hints:not([hidden])) .game-card__stage {
+  width: min(100%, calc(clamp(90px, 100cqh - 345px, 230px) * 660 / 203));
+}
+
 .game-card__canvas {
   display: block;
   width: 100%;
