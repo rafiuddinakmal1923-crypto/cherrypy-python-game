@@ -1,5 +1,6 @@
 // App shell (SDD §4): loads config, starts the Python preload at once,
 // creates the progress store, sets the language and starts the hash router.
+import './styles/fonts.css';
 import './styles/tokens.css';
 import './styles/base.css';
 import { t, getLang, setLang, onLangChange } from './i18n/i18n.js';

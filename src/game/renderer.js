@@ -394,6 +394,12 @@ export function createGameView(canvas, { getText = (k) => k, onUpdate = null } =
   const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => resize()) : null;
   if (ro && canvas.parentElement) ro.observe(canvas.parentElement);
 
+  // The self-hosted fonts may finish loading after the first draw; canvas text
+  // does not update by itself, so draw again when they arrive.
+  const fonts = win?.document?.fonts ?? null;
+  const onFonts = () => draw();
+  fonts?.addEventListener?.('loadingdone', onFonts);
+
   return {
     /**
      * Show a scenario: its starting world (result null) or a replay of a run.
@@ -450,6 +456,7 @@ export function createGameView(canvas, { getText = (k) => k, onUpdate = null } =
       stop();
       ro?.disconnect();
       mq?.removeEventListener?.('change', onMotion);
+      fonts?.removeEventListener?.('loadingdone', onFonts);
       doneFns = [];
       scene = null;
     },

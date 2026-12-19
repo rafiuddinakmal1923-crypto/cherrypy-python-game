@@ -26,6 +26,7 @@ When docs disagree: `levels/*.json` wins for level content, `docs/UI.md` and Fig
 npm install                  # also copies Pyodide into public/pyodide (postinstall)
 npm run dev                  # http://localhost:5173
 npm test                     # Vitest: unit + level tests (Pyodide runs in Node)
+npm run test:e2e             # Playwright smoke test in the installed Edge (builds first)
 npm run build                # dist/ (~13 MB, Python included)
 npm run preview              # serve dist/ at http://localhost:4173
 npm run bundle:offline       # release/RoboPakAbu-offline/ for lab PCs

@@ -32,6 +32,10 @@ export const DEFAULT_PALETTE = Object.freeze({
   ripeEdge: '#B07A0C', // = --color-star
   raw: '#B4D77A',
   rawEdge: '#6E9A2E',
+  // Text colours for state labels on the grass (WCAG 4.5:1, UI.md §7); the
+  // fruit edges above are too light for 13 px text.
+  ripeInk: '#7A5410', // = --color-turmeric-ink
+  rawInk: '#48651E',
   rotten: '#7A4A2A',
   rottenEdge: '#3F2412',
   robo: '#2F6FB2', // --color-robo
@@ -51,6 +55,7 @@ export const DEFAULT_PALETTE = Object.freeze({
   stallRoof: '#1F7A4D', // awning stripe, with surface
   board: '#1B231E', // --color-code-bg
   boardText: '#E6EDE8', // --color-code-text
+  boardDim: '#85958C', // --color-code-dim: placeholder text on the board
   skin: '#E0A878',
   rice: '#FFFDF5',
   egg: '#FFFFFF',
@@ -72,6 +77,8 @@ const TOKEN_FOR = {
   coinEdge: '--color-star',
   board: '--color-code-bg',
   boardText: '--color-code-text',
+  boardDim: '--color-code-dim',
+  ripeInk: '--color-turmeric-ink',
 };
 
 /** Default fonts (canvas cannot use CSS var()). Families match tokens.css. */
@@ -356,7 +363,7 @@ const STATE_ICON = { ripe: '✓', raw: '◔', rotten: '✕' };
 export function drawStateLabel(ctx, x, y, opts = {}) {
   const { state = 'ripe', text: str = '' } = opts;
   const p = pal(opts);
-  const color = state === 'ripe' ? p.ripeEdge : state === 'raw' ? p.rawEdge : p.ink;
+  const color = state === 'ripe' ? p.ripeInk : state === 'raw' ? p.rawInk : p.ink;
   ctx.save();
   text(ctx, `${STATE_ICON[state] ?? '·'} ${str}`.trim(), x, y, { font: opts.font ?? FONT_UI, color });
   ctx.restore();
@@ -586,7 +593,7 @@ export function drawLookIcon(ctx, x, y, opts = {}) {
   fillStroke(ctx, p.surface, p.ink, 2);
   rrect(ctx, x - 7, y + 6, 10, 4, 0); // hide the seam under the bubble
   fillStroke(ctx, p.surface, null);
-  const color = result === 'ripe' ? p.ripeEdge : result === 'raw' ? p.rawEdge : p.ink;
+  const color = result === 'ripe' ? p.ripeInk : result === 'raw' ? p.rawInk : p.ink;
   text(ctx, LOOK_SYMBOL[result] ?? '·', x, y - 1.5, { color, font: opts.font ?? '800 16px Nunito, "Segoe UI", sans-serif' });
   ctx.restore();
 }
@@ -676,7 +683,7 @@ export function drawSignboard(ctx, x, y, opts = {}) {
   fillStroke(ctx, p.board, p.trunk, 3);
   ctx.font = font;
   if (shown.length === 0) {
-    text(ctx, fitText(ctx, emptyText, width - 20), x, y + h / 2, { font, color: p.muted });
+    text(ctx, fitText(ctx, emptyText, width - 20), x, y + h / 2, { font, color: p.boardDim });
   } else {
     shown.forEach((ln, i) => {
       ctx.font = font;

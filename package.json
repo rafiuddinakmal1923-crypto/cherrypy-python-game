@@ -4,13 +4,16 @@
   "private": true,
   "type": "module",
   "description": "Robo Pak Abu: Intro to Python learning game for CherryPy (UTP MPU4)",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "postinstall": "node scripts/copy-pyodide.js",
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
+    "test:e2e": "playwright test",
     "bundle:offline": "npm run build && node scripts/bundle-offline.js"
   },
   "dependencies": {
@@ -19,6 +22,7 @@
     "pyodide": "314.0.8"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.1",
     "vite": "^8.4.3",
     "vitest": "^5.1.2"
   }

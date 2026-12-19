@@ -9,3 +9,5 @@ coverage/
 Thumbs.db
 .vite/
 offline/server/miniserve/
+test-results/
+playwright-report/

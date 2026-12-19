@@ -45,7 +45,7 @@ export function render(root, ctx) {
   const { store, python } = ctx;
   const summary = store.lastSummary();
 
-  const screen = document.createElement('div');
+  const screen = document.createElement('main');
   screen.className = 'screen login';
   screen.innerHTML = `
     <section class="login-hero">

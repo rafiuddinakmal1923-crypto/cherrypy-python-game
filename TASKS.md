@@ -98,10 +98,10 @@ After freeze: rehearsal on a Windows PC with a standard account (8 Jan), real la
 **Accept:** on a Windows PC with no internet, unzip → double-click `start.bat` → game works end to end; the GitHub Pages URL works end to end.
 
 ## M11 · Polish, fonts, accessibility, smoke test, pilot (NFR-08–16; AC-10–12)
-- [ ] Self-host Baloo 2, Nunito, JetBrains Mono (`.woff2`) in `public/assets/fonts/`.
-- [ ] Accessibility pass per UI.md §7; contrast check; keyboard-only run through level 1.
-- [ ] Playwright smoke test: login → pass level 1 → reload → progress kept → export report.
-- [ ] Check every screen at 1366 × 768 in EN and BM.
+- [x] Self-host Baloo 2, Nunito, JetBrains Mono (`.woff2`) in `public/assets/fonts/`.
+- [x] Accessibility pass per UI.md §7; contrast check; keyboard-only run through level 1.
+- [x] Playwright smoke test: login → pass level 1 → reload → progress kept → export report.
+- [x] Check every screen at 1366 × 768 in EN and BM.
 - [ ] Pilot with 3–5 non-programmers; fix confusing text (AC-10).
 - [ ] Native-speaker read of BM text.
 

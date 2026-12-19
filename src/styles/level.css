@@ -324,11 +324,13 @@
   background: var(--color-code-bar);
   color: var(--color-code-dim);
   font: var(--type-body-14);
-  white-space: nowrap;
-  overflow-x: auto;
 }
 
+/* Long API lists (level 16) wrap to a second line rather than hide behind a
+   scrollbar a keyboard cannot reach; a name never breaks in the middle. */
 .editor-panel__fn {
+  display: inline-block;
+  white-space: nowrap;
   margin-left: 6px;
   color: var(--color-code-fn);
   font: var(--type-code-14);

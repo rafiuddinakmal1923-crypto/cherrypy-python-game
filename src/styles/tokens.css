@@ -10,7 +10,7 @@
   --color-surface: #FFFFFF;
   --color-mint: #E7F1E9;
   --color-line: #DCE5DD;
-  --color-field-line: #C9D6CC;
+  --color-field-line: #86978B; /* M11: was #C9D6CC (1.5:1); input borders need 3:1 */
   --color-ink: #1D2B22;
   --color-ink-soft: #3A4A40;
   --color-muted: #55645A;
@@ -19,7 +19,7 @@
   --color-code-bg: #1B231E;
   --color-code-bar: #232D27;
   --color-code-text: #E6EDE8;
-  --color-code-dim: #6F8076;
+  --color-code-dim: #85958C; /* M11: was #6F8076 (3.4:1 on code-bar); text needs 4.5:1 */
   --color-code-keyword: #FFB86B;
   --color-code-fn: #7FD1AE;
   --color-code-num: #C3A6FF;
@@ -30,7 +30,7 @@
   --color-star: #B07A0C;
   --color-scrim: #4E5C53;
 
-  /* Fonts: self-hosted .woff2 arrive in M11; system fallbacks until then. */
+  /* Fonts: self-hosted .woff2 in public/assets/fonts/ (fonts.css); system fallbacks. */
   --font-display: "Baloo 2", "Segoe UI", system-ui, sans-serif;
   --font-body: Nunito, "Segoe UI", system-ui, sans-serif;
   --font-code: "JetBrains Mono", Consolas, "Courier New", monospace;

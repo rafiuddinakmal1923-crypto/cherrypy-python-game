@@ -8,5 +8,10 @@ export default defineConfig({
   build: { target: 'es2022' },
   server: { port: 5173 },
   // print.css is inlined into the downloaded report (?raw); let tests see its text.
-  test: { testTimeout: 60000, css: { include: [/src\/report\/print\.css/] } }
+  test: {
+    testTimeout: 60000,
+    css: { include: [/src\/report\/print\.css/] },
+    // Playwright specs run with `npm run test:e2e`, not Vitest.
+    exclude: ['**/node_modules/**', '**/dist/**', 'tests/e2e/**']
+  }
 });

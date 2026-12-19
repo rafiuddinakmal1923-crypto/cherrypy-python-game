@@ -105,6 +105,7 @@
   "level.loadFailed": "Level ini tidak dapat dibuka. Kembali ke peta dan minta bantuan fasilitator.",
   "level.runFailed": "Robo tidak dapat menjalankan kod kali ini. Tekan Jalankan untuk cuba lagi.",
   "level.editorLabel": "Kod Python",
+  "level.editorKeys": "Tab menambah 4 ruang. Untuk keluar dari kod, tekan Esc, kemudian Tab.",
   "level.storyHide": "Sembunyikan cerita",
   "level.storyShow": "Tunjukkan cerita",
   "level.hidePython": "Sembunyikan mesej Python",

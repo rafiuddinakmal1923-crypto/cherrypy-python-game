@@ -134,8 +134,19 @@ export async function render(root, ctx) {
     applyI18n(screen);
     codeBtn.textContent = t(inst.busy ? 'report.preparing' : 'report.code');
     const top = preview.scrollTop;
+    // The router puts focus on the card's h1; re-rendering replaces it, so put
+    // focus back on the new one instead of letting it fall to <body>.
+    const active = document.activeElement;
+    const hadFocus = active !== preview && preview.contains(active);
     preview.innerHTML = renderReportBody(model(), t);
     preview.scrollTop = top;
+    if (hadFocus) {
+      const h1 = preview.querySelector('h1');
+      if (h1) {
+        h1.setAttribute('tabindex', '-1');
+        h1.focus({ preventScroll: true });
+      } else preview.focus({ preventScroll: true });
+    }
   }
 
   main.querySelector('.report-actions__report').addEventListener('click', () => {

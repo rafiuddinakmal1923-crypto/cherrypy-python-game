@@ -122,7 +122,8 @@ export async function render(root, ctx, params = {}) {
   inst.cleanups.push(topbar.destroy);
 
   const api = Array.isArray(level.api) ? level.api : [];
-  const body = document.createElement('div');
+  // <main> holds the story strip too, so the level title (h1) is inside it.
+  const body = document.createElement('main');
   body.className = 'level__body';
   body.innerHTML = `
     <section class="story" data-collapsed="${storyCollapsed}">
@@ -151,7 +152,7 @@ export async function render(root, ctx, params = {}) {
         <p class="hints__note"></p>
       </div>
     </section>
-    <main class="workspace">
+    <div class="workspace">
       <section class="editor-panel">
         <div class="editor-panel__bar">
           <span class="editor-panel__file code">main.py</span>
@@ -160,6 +161,7 @@ export async function render(root, ctx, params = {}) {
           <button type="button" class="btn btn-accent editor-panel__run"></button>
         </div>
         <div class="editor-panel__code"></div>
+        <p class="sr-only" id="editor-keys" data-i18n="level.editorKeys"></p>
         <p class="editor-panel__foot">
           <span class="editor-panel__knows" data-i18n="level.robotKnows"></span>
           ${api.map((name) => `<code class="editor-panel__fn">${escapeHtml(name)}()</code>`).join(' ')}
@@ -202,7 +204,7 @@ export async function render(root, ctx, params = {}) {
           </div>
         </section>
       </div>
-    </main>`;
+    </div>`;
   screen.append(topbar.el, body);
   root.append(screen);
 
@@ -274,6 +276,7 @@ export async function render(root, ctx, params = {}) {
     foldBtn.setAttribute('aria-label', t(storyCollapsed ? 'level.storyShow' : 'level.storyHide'));
     foldBtn.title = foldBtn.getAttribute('aria-label');
     editor.view.contentDOM.setAttribute('aria-label', t('level.editorLabel'));
+    editor.view.contentDOM.setAttribute('aria-describedby', 'editor-keys');
   }
   foldBtn.addEventListener('click', () => {
     storyCollapsed = !storyCollapsed;

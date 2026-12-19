@@ -25,13 +25,13 @@ Colour variables in the Figma file (collection "Robo Pak Abu"). Put them in `src
 | `color/surface` | `#FFFFFF` | Cards, panels, dialog |
 | `color/mint` | `#E7F1E9` | Progress pills, stat tiles, speed toggle (on) |
 | `color/line` | `#DCE5DD` | Card borders, dividers |
-| `color/field-line` | `#C9D6CC` | Input borders, dashed bonus row |
+| `color/field-line` | `#86978B` | Input borders, dashed bonus row (M11: was `#C9D6CC`, 1.5:1; now 3.1:1 on white, WCAG 1.4.11) |
 | `color/ink` | `#1D2B22` | Body text |
 | `color/ink-soft` | `#3A4A40` | Secondary body text |
 | `color/muted` | `#55645A` | Captions, labels (4.5:1 on ground) |
 | `color/locked` / `locked-ink` | `#E4E9E5` / `#6A786F` | Locked level nodes |
 | `color/code-bg` / `code-bar` | `#1B231E` / `#232D27` | Editor background / toolbar and footer |
-| `color/code-text` / `code-dim` | `#E6EDE8` / `#6F8076` | Code / line numbers |
+| `color/code-text` / `code-dim` | `#E6EDE8` / `#85958C` | Code / line numbers, comments, "Robo knows" (M11: code-dim was `#6F8076`, 3.4:1 on code-bar; now 4.5:1) |
 | `color/code-keyword` / `code-fn` / `code-num` | `#FFB86B` / `#7FD1AE` / `#C3A6FF` | Syntax colours |
 | `color/alert-bg` / `alert-ink` / `alert-text` | `#FFF3EA` / `#9A3412` / `#3A2A20` | Friendly error card |
 | `color/robo` | `#2F6FB2` | Robo |
@@ -163,7 +163,7 @@ BM wording should be read once by a native speaker on the team before freeze (CR
 
 ## 7. Accessibility
 
-- Text contrast ≥ 4.5:1 (all token pairs above pass); state never shown by colour alone.
+- Text contrast ≥ 4.5:1 (all token pairs above pass; `tests/unit/contrast.test.js` checks every pair the CSS and the game canvas use); state never shown by colour alone.
 - Real buttons, links and labelled inputs; visible focus ring (2 px pandan outline, 2 px offset); every control reachable by keyboard; `Esc` closes dialogs and returns focus.
 - The editor keeps Tab for indenting (4 spaces); `Esc` then Tab moves focus out of the editor.
 - Dialogs trap focus; `aria-live="polite"` on the Output card so results are announced.

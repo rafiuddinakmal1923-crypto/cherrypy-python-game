@@ -105,6 +105,7 @@
   "level.loadFailed": "This level couldn't be opened. Go back to the map and ask a facilitator.",
   "level.runFailed": "Robo couldn't run your code this time. Press Run to try again.",
   "level.editorLabel": "Python code",
+  "level.editorKeys": "Tab adds 4 spaces. To leave the code, press Esc, then Tab.",
   "level.storyHide": "Hide the story",
   "level.storyShow": "Show the story",
   "level.hidePython": "Hide Python's message",
