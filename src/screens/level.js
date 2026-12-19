@@ -411,7 +411,7 @@ export async function render(root, ctx, params = {}) {
     const { opened } = hintState();
     const scroll = hintsList.scrollTop;
     hintsList.innerHTML = (level.hints ?? []).slice(0, opened).map((h, i) => `
-      <li class="hint" tabindex="-1">
+      <li class="hint" tabindex="0">
         <span class="hint__n">${escapeHtml(t('hints.n', { n: i + 1 }))}</span>
         <div class="hint__text">${renderMini(pickText(h, lang))}</div>
       </li>`).join('');

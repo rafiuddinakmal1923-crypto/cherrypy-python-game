@@ -118,6 +118,12 @@ describe('pyFileName', () => {
 });
 
 describe('buildPy layout', () => {
+  it('leaves out the developer docstring of robo.py (C5-8)', () => {
+    const text = build(solutions(), ALL_IDS);
+    expect(text).not.toMatch(/SDD|LEVELS\.md|Pyodide/);
+    expect(text).toContain('MAX_ACTIONS = 500');
+  });
+
   it('has a header, level comment headers, LF endings and a final newline', () => {
     const text = build(solutions(), ALL_IDS);
     expect(text.startsWith('# CherryPy Intro to Python - Robo Pak Abu\n# Student: Aiman bin Ali, MRSM Taiping, 4 Amanah\n# Exported: 19 Dec 2026\n')).toBe(true);

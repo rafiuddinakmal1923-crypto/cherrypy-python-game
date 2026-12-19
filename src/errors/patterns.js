@@ -131,6 +131,16 @@ export const PATTERNS = [
     test: (e) => (/Maybe you meant '==' /.test(e.message) ? {} : null),
   },
   {
+    // `print("Total: RM" total)`: the text already has quotes, only the comma is missing (C5-2).
+    key: 'missing_comma',
+    test: (e) => (/Perhaps you forgot a comma/.test(e.message) && /["']/.test(sourceLine(e)) ? {} : null),
+  },
+  {
+    // `else is_ripe():`: else never asks a question (C5-3).
+    key: 'else_condition',
+    test: (e) => (e.type === 'SyntaxError' && /^\s*else\s+(?!if\b)[^\s:]/.test(sourceLine(e)) ? {} : null),
+  },
+  {
     // `print(Nasi Lemak)`, `print("a" 3)`: words without quotes or a missing comma.
     key: 'forgot_comma',
     test: (e) => (/Perhaps you forgot a comma/.test(e.message) ? {} : null),

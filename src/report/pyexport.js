@@ -154,7 +154,8 @@ export function buildPy({ student, levels, progress, okIds, dateText, fileName }
     '# Your own code starts at "Level 1" further down.',
     '',
     WORLD_START,
-    String(roboSource).replace(/\r\n?/g, '\n').replace(/\n+$/, ''),
+    // The developer docstring at the top of robo.py means nothing to a student (C5-8).
+    String(roboSource).replace(/\r\n?/g, '\n').replace(/^"""[\s\S]*?"""\n+/, '').replace(/\n+$/, ''),
     '',
     '_reset_world = reset',
     '',

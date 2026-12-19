@@ -220,6 +220,13 @@
   mask-image: linear-gradient(to bottom, transparent, #000 22px, #000 calc(100% - 22px), transparent);
 }
 
+/* The fade would clip the keyboard focus ring: drop it while the list has focus (D5-1). */
+.hints__list:focus-visible {
+  outline-offset: -3px;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
 .hint {
   display: flex;
   align-items: baseline;
@@ -1011,13 +1018,11 @@
     max-height: var(--hint-fit, none);
   }
 
+  /* Folded by clipping only, so screen readers still read the whole hint and a
+     keyboard user unfolds it by tabbing to it (hints are tabindex 0, QA5-1). */
   .hint:not(:last-child):not(:focus-within):not(:hover) .hint__text {
     max-height: 1.5em;
     overflow: hidden;
-  }
-
-  .hint:not(:last-child):not(:focus-within):not(:hover) .md-code {
-    display: none;
   }
 }
 

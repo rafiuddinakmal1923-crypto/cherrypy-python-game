@@ -209,15 +209,12 @@ export function translate(error, options) {
       // or built-in is never the fix; only one of their own names is.
       const src = codeLine(code, line);
       const before = new RegExp(`^\\s*${params.name}\\s*==(?!=)\\s*([^#]*?)\\s*(?:#.*)?$`).exec(src);
-      if (before) {
-        key = 'equals_statement';
-        params.value = before[1] || '0';
-        suggest = null;
-      } else if (suggest && !mine.includes(suggest) && new RegExp(`\\b${params.name}\\s*==?(?!=)`).test(src)) {
+      if (suggest && !mine.includes(suggest) && new RegExp(`\\b${params.name}\\s*==?(?!=)`).test(src)) {
         suggest = null;
       }
       if (before) {
-        // key is already equals_statement
+        key = 'equals_statement';
+        params.value = before[1] || '0';
       } else if (suggest) {
         key = suggest.toLowerCase() === params.name.toLowerCase() ? 'name_case' : 'name_typo';
         params.suggest = suggest;

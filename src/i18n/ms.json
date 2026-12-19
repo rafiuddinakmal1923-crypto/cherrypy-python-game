@@ -94,6 +94,8 @@
   "err.unmatched_bracket": "Baris {n} ada `{char}` lebih tanpa kurungan pembuka. Buangnya.",
   "err.mismatched_bracket": "`{close}` tak sepadan dengan `{open}` yang membukanya. Guna `{expect}`.",
   "err.forgot_comma": "Robo tak boleh baca baris ini. Teks perlukan tanda petik, contoh `print(\"Nasi Lemak\")`. Untuk print beberapa benda, asingkan dengan koma.",
+  "err.missing_comma": "Letak koma di antara teks dan benda seterusnya, contoh `print(\"Total: RM\", total)`.",
+  "err.else_condition": "`else` tak pernah tanya soalan: tulis `else:` sahaja. Untuk soalan lain, guna `elif`, contoh `elif state == \"raw\":`.",
   "err.else_alignment": "`else` mesti sejajar tepat di bawah `if`nya (ruang kosong di depan sama), dan mesti ada `if` di atas.",
   "err.index_error": "Baris {n} minta item yang tiada. Bilangan bermula dari 0, jadi 3 item bernombor 0, 1 dan 2.",
   "err.recursion": "Kod di baris {n} menjalankan dirinya sendiri lagi dan lagi tanpa henti.",

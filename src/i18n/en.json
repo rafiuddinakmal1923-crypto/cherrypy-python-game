@@ -94,6 +94,8 @@
   "err.unmatched_bracket": "Line {n} has an extra `{char}` with no opening bracket. Remove it.",
   "err.mismatched_bracket": "`{close}` doesn't match the `{open}` that opened it. Use `{expect}` instead.",
   "err.forgot_comma": "Robo can't read this line. Text needs quotes, e.g. `print(\"Nasi Lemak\")`. To print several things, separate them with commas.",
+  "err.missing_comma": "Put a comma between the text and the next thing, like `print(\"Total: RM\", total)`.",
+  "err.else_condition": "`else` never asks a question: write just `else:`. For another question, use `elif`, like `elif state == \"raw\":`.",
   "err.else_alignment": "`else` must line up exactly under its `if` (same spaces at the start), and it needs an `if` above it.",
   "err.index_error": "Line {n} asks for an item that isn't there. Counting starts at 0, so 3 items are numbered 0, 1 and 2.",
   "err.recursion": "The code on line {n} keeps running itself again and never stops.",
