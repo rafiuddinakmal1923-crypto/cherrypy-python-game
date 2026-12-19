@@ -13,15 +13,15 @@
     "ms": "Pak Abu berkata: \"Petik durian bila dah masak sahaja. Durian mentah tak sedap!\""
   },
   "task": {
-    "en": "Use `if is_ripe():` so Robo only calls `pick()` when the fruit is ripe.",
-    "ms": "Guna `if is_ripe():` supaya Robo hanya panggil `pick()` bila buah masak."
+    "en": "Use `if is_ripe():` so Robo only calls `pick()` when the fruit is ripe. An `if` asks a yes/no question. The indented line under it runs only when the answer is yes.",
+    "ms": "Guna `if is_ripe():` supaya Robo hanya panggil `pick()` bila buah masak. `if` tanya soalan ya/tidak. Baris berinden di bawahnya hanya jalan bila jawapannya ya."
   },
   "api": [
     "print",
     "is_ripe",
     "pick"
   ],
-  "starterCode": "# Pick the durian only if it is ripe\n",
+  "starterCode": "# Pick the durian only if it is ripe.\n# An if line ends with a colon : and the line under it starts with 4 spaces:\n#\n# if something():\n#     do_this()\n#\n# Now write your own if below:\n",
   "scenarios": [
     {
       "id": "ripe",
@@ -90,12 +90,12 @@
   },
   "hints": [
     {
-      "en": "An `if` line ends with a colon `:`.",
-      "ms": "Baris `if` berakhir dengan titik bertindih `:`."
+      "en": "Start with `if is_ripe():`. It asks: is this durian ripe? End the line with a colon `:`.",
+      "ms": "Mula dengan `if is_ripe():`. Ia tanya: durian ini masak? Hujung baris letak titik bertindih `:`."
     },
     {
-      "en": "The line under the `if` must start with 4 spaces.",
-      "ms": "Baris di bawah `if` mesti mula dengan 4 ruang."
+      "en": "The line under the `if` must start with 4 spaces (press Space 4 times). Put `pick()` there.",
+      "ms": "Baris di bawah `if` mesti mula dengan 4 ruang (tekan Space 4 kali). Letak `pick()` di situ."
     },
     {
       "en": "Try:\n```\nif is_ripe():\n    pick()\n```",

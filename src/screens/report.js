@@ -46,35 +46,27 @@ function waitForPython(python, ms) {
 }
 
 /**
- * Ids of levels whose saved code runs in the game with no Python error in any
- * scenario. Runs one level after another; results are cached by code.
+ * Ids of levels whose saved code goes into the .py file as real code. Nothing is
+ * executed: a level counts when it was passed in the game AND its saved code is
+ * valid Python (one compile-only check in the worker, so no loop can slow it down).
+ * Everything else is written as comments.
  * @param {object} runner ctx.python.runner
  * @param {object[]} levels
  * @param {object} progress
- * @param {Map<string, boolean>} cache key `${id}\n${code}`
  * @param {() => boolean} alive
  * @returns {Promise<number[]>}
  */
-async function findOkIds(runner, levels, progress, cache, alive) {
-  const ok = [];
+async function findOkIds(runner, levels, progress, alive) {
+  const candidates = [];
   for (const level of levels) {
-    if (!alive()) break;
-    const code = progress?.levels?.[String(level.id)]?.code;
-    if (typeof code !== 'string' || code.trim() === '') continue;
-    const key = `${level.id}\n${code}`;
-    if (!cache.has(key)) {
-      let good = false;
-      try {
-        const results = await runner.run(code, level);
-        good = Array.isArray(results) && results.length > 0 && results.every((r) => r?.error == null);
-      } catch {
-        good = false;
-      }
-      cache.set(key, good);
-    }
-    if (cache.get(key)) ok.push(level.id);
+    const entry = progress?.levels?.[String(level.id)];
+    const code = entry?.code;
+    if (entry?.status !== 'passed' || typeof code !== 'string' || code.trim() === '') continue;
+    candidates.push({ id: level.id, code });
   }
-  return ok;
+  if (candidates.length === 0 || !alive()) return [];
+  const compiles = await runner.compileCheck(candidates.map((c) => c.code));
+  return candidates.filter((c, i) => compiles[i] === true).map((c) => c.id);
 }
 
 /**
@@ -94,7 +86,6 @@ export async function render(root, ctx) {
   }
   if (!inst.alive) return;
   const levels = loaded?.levels ?? [];
-  const runCache = new Map();
 
   document.documentElement.classList.add(ROOT_CLASS);
   inst.cleanups.push(() => document.documentElement.classList.remove(ROOT_CLASS));
@@ -168,7 +159,7 @@ export async function render(root, ctx) {
     try {
       python = await waitForPython(ctx.python, PYTHON_WAIT_MS);
       if (python && inst.alive) {
-        okIds = await findOkIds(ctx.python.runner, levels, store.progress, runCache, () => inst.alive);
+        okIds = await findOkIds(ctx.python.runner, levels, store.progress, () => inst.alive);
       }
     } catch (err) {
       console.error('Checking the code failed', err);

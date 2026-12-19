@@ -13,8 +13,8 @@
     "ms": "Kad menu perlukan tiga jenis nilai: nama, harga dengan sen, dan sama ada ada hari ini."
   },
   "task": {
-    "en": "Fill the card for teh tarik: `dish` is the text \"Teh Tarik\", `price` is the decimal 1.50, `available` is `True`.",
-    "ms": "Isi kad untuk teh tarik: `dish` ialah teks \"Teh Tarik\", `price` ialah perpuluhan 1.50, `available` ialah `True`."
+    "en": "Fill the card for teh tarik: `dish` is the text \"Teh Tarik\", `price` is the decimal 1.50, `available` is `True`. (Python shows 1.50 as 1.5. That is fine.)",
+    "ms": "Isi kad untuk teh tarik: `dish` ialah teks \"Teh Tarik\", `price` ialah perpuluhan 1.50, `available` ialah `True`. (Python tunjuk 1.50 sebagai 1.5. Itu tak mengapa.)"
   },
   "api": [
     "print",
@@ -107,6 +107,10 @@
     {
       "code": "dish = \"Teh Tarik\"\nprice = 1.50\navailable = true\n",
       "expectFail": "NameError"
+    },
+    {
+      "code": "dish = \"Teh Tarik\"\nprice = 1,50\navailable = True\n",
+      "expectFail": "price_not_decimal"
     }
   ],
   "reasons": {
@@ -119,8 +123,8 @@
       "ms": "`dish` sepatutnya \"Teh Tarik\"."
     },
     "price_not_decimal": {
-      "en": "`price` should be a number with a dot, like 1.50, with no quotes.",
-      "ms": "`price` sepatutnya nombor bertitik seperti 1.50, tanpa tanda petik."
+      "en": "`price` should be a number with a dot, like 1.50. Use a dot, not a comma, and no quotes.",
+      "ms": "`price` sepatutnya nombor bertitik seperti 1.50. Guna titik, bukan koma, dan tanpa tanda petik."
     },
     "price_wrong": {
       "en": "`price` should be 1.50.",

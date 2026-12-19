@@ -287,3 +287,44 @@ describe('core with the real robo.py', () => {
     expect(r.vars).toEqual({ i: 4 });
   });
 });
+
+describe('bare game command detection (harness.py)', () => {
+  let py2;
+  beforeAll(async () => {
+    py2 = await loadPyodide();
+    prepare(py2);
+  });
+  const run = (code, api) => runScenarios(py2, { code, api, scenarios: [{ id: 's', setup: { trees: ['ripe'], start: 0 } }] })[0];
+
+  it('a bare command is an error with its line, and nothing runs', () => {
+    const r = run('print("a")\npick', ['pick']);
+    expect(r.ok).toBe(false);
+    expect(r.error).toMatchObject({ type: 'BareFunction', message: 'pick', line: 2 });
+    expect(r.stdout).toBe('');
+    expect(r.actions).toEqual([]);
+  });
+
+  it('catches a command used as a condition or value', () => {
+    expect(run('if is_ripe:\n    pick()', ['is_ripe', 'pick']).error).toMatchObject({ message: 'is_ripe', line: 1 });
+    expect(run('x = tank_level\nprint(x)', ['tank_level']).error).toMatchObject({ message: 'tank_level', line: 1 });
+    expect(run('print(is_ripe)', ['is_ripe']).error).toMatchObject({ type: 'BareFunction' });
+  });
+
+  it('reports the earliest one', () => {
+    expect(run('wait\npick', ['wait', 'pick']).error).toMatchObject({ message: 'wait', line: 1 });
+  });
+
+  it('real calls and unrelated names are fine', () => {
+    expect(run('pick()\nif is_ripe():\n    wait()', ['pick', 'is_ripe', 'wait']).error).toBeNull();
+    expect(run('pick', ['move']).error).toMatchObject({ type: 'NameError' }); // not offered: a normal NameError
+  });
+
+  it('a name the student creates is their own', () => {
+    expect(run('water = 5\nprint(water)', ['water']).error).toBeNull();
+    expect(run('def wait2(check):\n    return check\nprint(wait2(1))', ['check']).error).toBeNull();
+  });
+
+  it('a syntax error still wins', () => {
+    expect(run('pick(\n', ['pick']).error.type).toBe('SyntaxError');
+  });
+});

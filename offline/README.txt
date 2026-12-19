@@ -5,6 +5,9 @@ Robo Pak Abu - offline version for lab PCs
 2. Double-click start.bat.
 3. The game opens in the browser at http://localhost:8080
    (if that port is busy it uses 8081 or 8082; the address is shown in the window).
+   Double-clicking start.bat again while the game runs just reopens it at the same
+   address, so saved progress stays. If the game does not open within 15 seconds,
+   the window explains what to try.
 4. Keep the small "Robo Pak Abu server" window open until the session ends.
 5. If Windows asks about the firewall, choose Cancel or "Don't allow".
    The game only runs on this PC, so it does not need network access.

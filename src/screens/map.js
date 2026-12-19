@@ -7,7 +7,7 @@ import { t, getLang, onLangChange, applyI18n } from '../i18n/i18n.js';
 import { createTopbar } from '../ui/topbar.js';
 import { openDialog } from '../ui/dialog.js';
 import { pakAbuAvatar, iconLock } from '../ui/art.js';
-import { downloadText } from '../store/download.js';
+import { triggerBackup, backupPrompt } from '../app/backup.js';
 import { escapeHtml } from '../ui/mini-markdown.js';
 import { DEFAULT_IDS, syncStatuses, facilitatorUnlock, checkPin } from '../store/unlock.js';
 import { awardBadges } from '../store/badges.js';
@@ -37,7 +37,10 @@ function syncProgress(store) {
 
 /** Markup of one level node (a link, or a button that opens the PIN dialog). */
 function nodeHtml(node) {
-  const disc = node.state === 'locked' ? iconLock(22) : escapeHtml(String(node.id));
+  // A locked node still shows its number, with a small lock badge (UI-5).
+  const disc = node.state === 'locked'
+    ? `${escapeHtml(String(node.id))}<span class="map-node__lock">${iconLock(12)}</span>`
+    : escapeHtml(String(node.id));
   const inner = `
     <span class="map-node__disc">${disc}</span>
     <span class="map-node__stars" aria-hidden="true">${node.stars || '&nbsp;'}</span>
@@ -85,6 +88,7 @@ function openPinDialog(host, ctx, upTo, returnFocus, track) {
   dialog.innerHTML = `
     <form class="small-dialog__form" novalidate>
       <h2 class="small-dialog__title" id="pin-title"></h2>
+      <p class="small-dialog__body pin-dialog__lead"></p>
       <p class="small-dialog__body pin-dialog__body"></p>
       <div class="field">
         <label class="field__label" for="pin-input"></label>
@@ -103,7 +107,8 @@ function openPinDialog(host, ctx, upTo, returnFocus, track) {
   let msgKey = null;
 
   function fill() {
-    dialog.querySelector('.small-dialog__title').textContent = t('pin.title');
+    dialog.querySelector('.small-dialog__title').textContent = t('map.lockedTitle', { n: upTo });
+    dialog.querySelector('.pin-dialog__lead').textContent = t('map.lockedLead', { n: upTo, prev: Math.max(1, upTo - 1) });
     dialog.querySelector('.pin-dialog__body').textContent = t('pin.body', { n: upTo });
     dialog.querySelector('.field__label').textContent = t('pin.label');
     dialog.querySelector('.pin-dialog__cancel').textContent = t('common.cancel');
@@ -211,6 +216,7 @@ export async function render(root, ctx) {
     <footer class="map-foot">
       <p class="map-foot__text"></p>
       <span class="map-foot__spacer"></span>
+      <span class="map-foot__backup" aria-live="polite"></span>
       <button type="button" class="btn btn-secondary map-foot__save" data-i18n="map.saveBackup"></button>
       <a class="btn btn-primary map-foot__report" href="#/report" data-i18n="map.reportCard"></a>
     </footer>`;
@@ -220,12 +226,9 @@ export async function render(root, ctx) {
   const worldsEl = main.querySelector('.map-worlds');
   const continueBtn = main.querySelector('.map-welcome__continue');
 
-  main.querySelector('.map-foot__save').addEventListener('click', () => {
-    store.flush();
-    const backup = store.exportBackup();
-    if (!backup) return;
-    downloadText(backup.fileName, backup.text);
-    ctx.toast('backup.saved');
+  const saveBtn = main.querySelector('.map-foot__save');
+  saveBtn.addEventListener('click', () => {
+    if (triggerBackup(store)) ctx.toast('backup.saved');
   });
 
   const nodeEl = (id) => worldsEl.querySelector(`.map-node[data-id="${id}"]`);
@@ -257,6 +260,14 @@ export async function render(root, ctx) {
     if (focusedId) nodeEl(focusedId)?.focus({ preventScroll: true });
 
     main.querySelector('.map-foot__text').textContent = footerText(progress, t, DEFAULT_IDS);
+
+    // Nudge a backup after 2+ levels passed since the last one (D13).
+    const status = typeof store.backupStatus === 'function' ? store.backupStatus() : null;
+    const nudge = backupPrompt(status);
+    const nudgeEl = main.querySelector('.map-foot__backup');
+    nudgeEl.textContent = nudge.key ? t(nudge.key, nudge.params) : '';
+    saveBtn.classList.toggle('btn-accent', nudge.prompt);
+    saveBtn.classList.toggle('btn-secondary', !nudge.prompt);
   }
   renderAll();
   inst.cleanups.push(onLangChange(renderAll));

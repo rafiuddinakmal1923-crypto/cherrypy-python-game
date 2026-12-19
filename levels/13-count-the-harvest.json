@@ -14,8 +14,8 @@
     "ms": "Pak Abu jual sebiji durian RM15. Dia nak tahu berapa biji Robo petik dan berapa nilainya."
   },
   "task": {
-    "en": "Walk 8 trees, pick the ripe ones, add 1 to `count` for each, then work out `earnings = count * 15` and print both.",
-    "ms": "Jalan 8 pokok, petik yang masak, tambah 1 kepada `count` setiap kali, kemudian kira `earnings = count * 15` dan print kedua-duanya."
+    "en": "Walk 8 trees and pick the ripe ones. Add 1 to `count` for each one you pick. After the loop, work out `earnings = count * 15`. Then print both.",
+    "ms": "Jalan 8 pokok dan petik yang masak. Tambah 1 kepada `count` untuk setiap yang dipetik. Selepas gelung, kira `earnings = count * 15`. Kemudian print kedua-duanya."
   },
   "api": [
     "print",
@@ -25,7 +25,7 @@
     "pick",
     "throw"
   ],
-  "starterCode": "count = 0\nfor i in range(8):\n    move()\n    # pick if ripe, and add 1 to count\n\nprint(count)\n",
+  "starterCode": "count = 0\nfor i in range(8):\n    move()\n    # Add an if here (4 spaces), like this:\n    # if is_ripe():\n    #     (pick it and add 1 to count: 8 spaces)\n\nprint(count)\n",
   "scenarios": [
     {
       "id": "rowA",

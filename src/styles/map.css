@@ -139,6 +139,7 @@
 }
 
 .map-node__disc {
+  position: relative;
   display: grid;
   place-items: center;
   width: 60px;
@@ -191,6 +192,21 @@
   text-align: center;
 }
 
+/* Small lock badge on a locked node's number (UI-5). */
+.map-node__lock {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--color-surface);
+  border: 1px solid var(--color-locked-ink);
+  color: var(--color-locked-ink);
+}
+
 /* ---------- Footer ---------- */
 .map-foot {
   flex: none;
@@ -207,6 +223,15 @@
 
 .map-foot__spacer {
   flex: 1;
+}
+
+.map-foot__backup {
+  font: var(--type-body-14);
+  color: var(--color-ink-soft);
+}
+
+.map-foot__backup:empty {
+  display: none;
 }
 
 .map-foot .btn {

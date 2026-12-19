@@ -78,11 +78,29 @@
 }
 
 .story__task {
+  font: var(--type-body-16);
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+/* Bonus task, shown once the level is passed and until its star is earned. */
+.story__bonus {
   font: var(--type-body-14);
-  color: var(--color-muted);
+  color: var(--color-turmeric-ink);
+}
+
+.story__bonus strong {
+  font-weight: 800;
+}
+
+.story__preview {
+  font: var(--type-body-14);
+  color: var(--color-alert-ink);
+  font-weight: 700;
 }
 
 .story__task code,
+.story__bonus code,
 .hint__text code,
 .pass-row__text code {
   padding: 0 4px;
@@ -142,23 +160,26 @@
 }
 
 /* ---------- Hints panel ---------- */
+/* Compact: title, "Show next hint" and "Hide hints" share one row; only the
+   list scrolls, so the Output card below keeps room for its whole message. */
 .hints {
   flex: none;
-  max-height: min(30vh, 240px);
-  overflow-y: auto;
+  max-height: min(26vh, 200px);
+  overflow: hidden;
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
-  padding: 12px var(--page-pad);
+  gap: 6px;
+  padding: 8px var(--page-pad);
   background: var(--color-turmeric-soft);
   border-bottom: 1px solid var(--color-line);
 }
 
 .hints__head {
+  flex: none;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
+  flex-wrap: wrap;
+  gap: 4px var(--space-2);
 }
 
 .hints__title {
@@ -171,9 +192,12 @@
 }
 
 .hints__list {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: 6px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -183,7 +207,7 @@
   display: flex;
   align-items: baseline;
   gap: 12px;
-  padding: 10px 14px;
+  padding: 6px 14px;
   border: 1px solid var(--color-line);
   border-radius: var(--radius-button);
   background: var(--color-surface);
@@ -227,6 +251,8 @@
 }
 
 .hints__foot {
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -234,8 +260,8 @@
 }
 
 .hints__next {
-  min-height: 40px;
-  padding: 8px 16px;
+  min-height: 36px;
+  padding: 4px 14px;
 }
 
 .hints__note {
@@ -303,6 +329,12 @@
   white-space: nowrap;
 }
 
+.editor-panel__run.btn-accent:hover:not(:disabled) {
+  background: var(--color-turmeric);
+  border-color: var(--color-ink);
+  filter: brightness(0.94);
+}
+
 .editor-panel__run.is-running {
   cursor: progress;
   opacity: 0.75;
@@ -316,6 +348,15 @@
 
 .editor-panel__code .cm-editor {
   height: 100%;
+}
+
+.editor-panel__keys {
+  flex: none;
+  margin: 0;
+  padding: 6px 14px 0;
+  background: var(--color-code-bar);
+  color: var(--color-code-dim);
+  font: var(--type-body-14);
 }
 
 .editor-panel__foot {
@@ -419,7 +460,7 @@
 .game-card__stage {
   flex: none;
   align-self: center;
-  width: min(100%, calc(clamp(90px, 100cqh - 210px, 230px) * 660 / 203));
+  width: min(100%, calc(clamp(90px, 100cqh - 293px, 230px) * 660 / 203));
   aspect-ratio: 660 / 203;
   border-radius: var(--radius-button);
   overflow: hidden;
@@ -459,9 +500,20 @@
   gap: 10px;
 }
 
+/* Never squash a message or the test chips: when space is short the area scrolls. */
+.output-card__scroll > * {
+  flex-shrink: 0;
+}
+
 .output-card__empty {
-  font: var(--type-body-14);
+  font: var(--type-body-16);
   color: var(--color-muted);
+}
+
+.output-card__stuck {
+  flex: none;
+  font: var(--type-body-14);
+  color: var(--color-turmeric-ink);
 }
 
 .output-card__empty--alert {
@@ -615,6 +667,11 @@
 
 .chip:hover {
   border-color: var(--color-field-line);
+  text-decoration: underline;
+}
+
+.chip:hover:not([data-state='passed']):not([data-state='failed']):not([data-state='error']) {
+  background: var(--color-mint);
 }
 
 .chip[aria-pressed='true'] {
@@ -887,5 +944,70 @@
   .pass-modal__stars svg {
     width: 44px;
     height: 44px;
+  }
+}
+
+/* ---------- Save-failed banner (fixed under the top bar) ---------- */
+body:has(.banner--alert:not([hidden])) .level__body {
+  padding-top: 52px;
+}
+
+/* ---------- Browser zoom 125% and more (narrow or very short viewport) ----------
+   The 1366 x 768 and 1280 x 720 layouts above are unchanged. Here the screen
+   scrolls itself instead of clipping: the editor gets a minimum height and the
+   right column takes the height it needs. Below 900 px the columns stack. */
+@media (max-width: 1100px), (max-height: 560px) {
+  .screen.level {
+    overflow-y: auto;
+  }
+
+  .level__body {
+    flex: none;
+    min-height: auto;
+  }
+
+  .story__title {
+    white-space: normal;
+  }
+
+  .hints {
+    max-height: 240px;
+  }
+
+  .workspace {
+    flex: none;
+    min-height: auto;
+  }
+
+  .editor-panel {
+    min-height: 380px;
+  }
+
+  .side {
+    container-type: normal;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .game-card__stage {
+    width: min(100%, 520px);
+  }
+
+  .output-card {
+    min-height: 220px;
+  }
+
+  .output-card__scroll {
+    overflow-y: visible;
+  }
+}
+
+@media (max-width: 900px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .story {
+    flex-wrap: wrap;
   }
 }

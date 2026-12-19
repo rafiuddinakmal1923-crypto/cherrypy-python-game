@@ -147,6 +147,8 @@ flowchart LR
 - `status`: `locked` | `open` | `passed`
 - `unlockedBy`: `progress` | `facilitator`
 - `stars`: the three separate stars of docs/LEVELS.md (Passed, Short code, Bonus), each kept once earned. Older files with `stars: <number>` and `bonusPassed` are converted by `migrate()`.
+- `lastBackupAt` (optional, ISO string or null): when the student last saved a backup file. Records without it stay valid v1. `store.backupStatus()` gives `{ lastBackupAt, passedSinceBackup }` (levels passed after that time; all passed levels if never).
+- `code` is at most 20000 characters per level. The store cuts longer code when saving and when loading or importing (the strict `validateProgress` still reports it).
 - `student.id` = lower-case, trimmed, spaces to hyphens, joined with `|`. Used as the localStorage key suffix: `cherrypy.v1.<id>`. The last active id is kept in `cherrypy.v1.last`.
 
 ### 5.2 Run result (worker to page)
@@ -390,9 +392,11 @@ Python 3.10+ (used by Pyodide) already gives precise messages such as `expected 
 
 ## 9. Storage and backup
 
-- **Autosave:** the store writes the whole progress object to `localStorage["cherrypy.v1.<id>"]` after every run, level change, hint use and language change (debounced 500 ms). Writes are wrapped in try/catch; a failure shows a small banner "Saving to this PC failed: please save a backup file."
+- **Autosave:** the store writes the whole progress object to `localStorage["cherrypy.v1.<id>"]` after every run, level change, hint use and language change (debounced 500 ms). Writes are wrapped in try/catch; a failure shows a small banner "Saving to this PC failed: please save a backup file." (`store.saveOk()` is false until the next successful write.)
+- **Two tabs, one student:** before each write the store re-reads the stored record and merges per level: status passed > open > locked, stars OR, runs/hintsUsed/timeSpentSec max, earliest `firstOpenedAt`/`passedAt`, badges union, latest `lastBackupAt`. `code` (and `lang`) keep this tab's value only if this tab changed it since it last loaded or saved, otherwise the stored value. The app calls `store.reloadFromStorage()` on a `storage` event for the student's key.
+- **Unreadable records:** a stored value that cannot be read (bad JSON, wrong shape) is never overwritten silently: it is first copied to `cherrypy.v1.<id>.unreadable-<ISO time>`. Code that lists students (`store.listStudents()`, `progressIdFromKey()`) ignores those copies and `cherrypy.v1.last`.
 - **Backup export:** `Save backup` serialises the progress object to `CherryPy_<Name>_<Class>.cherrypy.json` and downloads it (Blob + `<a download>`).
-- **Backup import:** file picker on the login screen; validates `schema`, required fields and types (and that `student.id` matches the name, school and class); on success replaces local progress for that student. It asks for confirmation only when this PC holds valid progress for the same student with a newer `updatedAt` than the backup.
+- **Backup import:** file picker on the login screen; validates `schema`, required fields and types (and that `student.id` matches the name, school and class); on success replaces local progress for that student. Over-long code is cut to 20000 characters. It asks for confirmation only when this PC holds valid progress for the same student that is newer (`updatedAt`) than the backup or has more levels passed; the confirm callback receives `{ name, localPassed, backupPassed, localNewer }`. The import replaces local progress (no merge).
 - **Checkpoint prompts:** after passing levels 7 and 13, a modal asks the student to save a backup now (FR-27).
 - **Schema version:** `cherrypy.progress.v1`; `migrate()` already converts the early level shape (`stars: <number>`, `bonusPassed`) to the three-star object and is the place for future versions.
 - **Language:** the chosen language is stored in the student's progress (`lang`), not in a key shared by everyone on the PC. Before login, the screen uses the last student's language, else `config.defaultLang`.

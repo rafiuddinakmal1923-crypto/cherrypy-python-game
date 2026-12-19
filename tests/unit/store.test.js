@@ -10,6 +10,8 @@ import {
   emptyLevel,
   validateProgress,
   migrate,
+  MAX_CODE,
+  progressIdFromKey,
   backupFileName,
   createStore,
 } from '../../src/store/store.js';
@@ -674,7 +676,7 @@ describe('createStore: backup export and import', () => {
     const cancelled = await store.importBackup(JSON.stringify(older), { confirmReplace: refuse });
     expect(cancelled).toEqual({ ok: false, error: 'cancelled' });
     expect(refuse).toHaveBeenCalledTimes(1);
-    expect(refuse).toHaveBeenCalledWith({ name: 'Aisyah binti Ali' });
+    expect(refuse).toHaveBeenCalledWith({ name: 'Aisyah binti Ali', localPassed: 0, backupPassed: 0, localNewer: true });
     expect(store.progress.badges).toEqual(['local']);
     expect(store.progress.updatedAt).toBe(localUpdatedAt);
     expect(JSON.parse(storage.getItem(KEY_PREFIX + ID)).badges).toEqual(['local']); // flushed and kept
@@ -768,5 +770,299 @@ describe('downloadText', () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+});
+
+describe('D1: long code and unreadable records', () => {
+  const lastKey = (storage) => [...storage.map.keys()].filter((k) => k.includes('.unreadable-'));
+
+  it('clamps code to MAX_CODE when saving, keeping the record valid', () => {
+    const storage = fakeStorage();
+    const store = createStore({ storage });
+    store.login(AISYAH, 'en');
+    store.update((p) => {
+      p.levels['1'] = { ...emptyLevel(), code: 'x'.repeat(MAX_CODE + 500) };
+    });
+    store.saveNow();
+    const saved = JSON.parse(storage.getItem(KEY_PREFIX + ID));
+    expect(saved.levels['1'].code).toHaveLength(MAX_CODE);
+    expect(validateProgress(saved)).toEqual([]);
+    expect(store.progress.levels['1'].code).toHaveLength(MAX_CODE);
+  });
+
+  it('loads a stored record with over-long code by truncating it', () => {
+    const storage = fakeStorage();
+    const p = validProgress();
+    p.levels['1'] = { ...emptyLevel(), status: 'passed', code: 'y'.repeat(MAX_CODE + 10) };
+    storage.setItem(LAST_KEY, ID);
+    storage.setItem(KEY_PREFIX + ID, JSON.stringify(p));
+    const store = createStore({ storage });
+    expect(store.lastSummary()).not.toBeNull();
+    const loaded = store.continueLast();
+    expect(loaded.levels['1'].code).toHaveLength(MAX_CODE);
+    expect(loaded.levels['1'].status).toBe('passed');
+    expect(lastKey(storage)).toEqual([]);
+  });
+
+  it('login keeps the record with over-long code instead of replacing it', () => {
+    const storage = fakeStorage();
+    const p = validProgress();
+    p.levels['2'] = { ...emptyLevel(), status: 'passed', code: 'z'.repeat(MAX_CODE * 2) };
+    storage.setItem(KEY_PREFIX + ID, JSON.stringify(p));
+    const store = createStore({ storage });
+    expect(store.login(AISYAH, 'en').levels['2'].status).toBe('passed');
+    expect(lastKey(storage)).toEqual([]);
+  });
+
+  it('import truncates long code but still rejects other invalid data', async () => {
+    const p = validProgress();
+    p.levels['3'] = { ...emptyLevel(), code: 'q'.repeat(MAX_CODE + 1) };
+    const store = createStore({ storage: fakeStorage() });
+    const r = await store.importBackup(JSON.stringify(p));
+    expect(r.ok).toBe(true);
+    expect(r.progress.levels['3'].code).toHaveLength(MAX_CODE);
+    const bad = validProgress();
+    bad.levels['3'] = { ...emptyLevel(), runs: -1 };
+    expect((await store.importBackup(JSON.stringify(bad))).error).toBe('invalid');
+    // validateProgress itself stays strict
+    expect(validateProgress(p)).not.toEqual([]);
+  });
+
+  it('login copies an unreadable stored record aside before writing a fresh one', () => {
+    const storage = fakeStorage();
+    storage.setItem(KEY_PREFIX + ID, '{{{ broken');
+    const store = createStore({ storage });
+    store.login(AISYAH, 'en');
+    const copies = lastKey(storage);
+    expect(copies).toHaveLength(1);
+    expect(copies[0]).toBe(`${KEY_PREFIX}${ID}.unreadable-2027-01-15T01:00:00.000Z`);
+    expect(storage.getItem(copies[0])).toBe('{{{ broken');
+    expect(JSON.parse(storage.getItem(KEY_PREFIX + ID)).student.id).toBe(ID);
+  });
+
+  it('import over an unreadable stored record also keeps a copy', async () => {
+    const storage = fakeStorage();
+    storage.setItem(KEY_PREFIX + ID, '[]');
+    const store = createStore({ storage });
+    expect((await store.importBackup(JSON.stringify(validProgress()))).ok).toBe(true);
+    expect(lastKey(storage)).toHaveLength(1);
+  });
+
+  it('does not copy when nothing is stored or the record is fine', () => {
+    const storage = fakeStorage();
+    const store = createStore({ storage });
+    store.login(AISYAH, 'en');
+    store.saveNow();
+    store.logout();
+    store.login(AISYAH, 'en');
+    expect(lastKey(storage)).toEqual([]);
+  });
+
+  it('progressIdFromKey and listStudents ignore the last pointer and unreadable copies', () => {
+    expect(progressIdFromKey(KEY_PREFIX + ID)).toBe(ID);
+    expect(progressIdFromKey(LAST_KEY)).toBeNull();
+    expect(progressIdFromKey(`${KEY_PREFIX}${ID}.unreadable-2027-01-15T01:00:00.000Z`)).toBeNull();
+    expect(progressIdFromKey('other.key')).toBeNull();
+    const base = fakeStorage();
+    const storage = {
+      ...base,
+      get length() {
+        return base.map.size;
+      },
+      key: (i) => [...base.map.keys()][i] ?? null,
+    };
+    storage.setItem(KEY_PREFIX + ID, '{{{');
+    const store = createStore({ storage });
+    store.login(AISYAH, 'en'); // writes last pointer + unreadable copy + fresh record
+    const list = store.listStudents();
+    expect(list.map((x) => x.id)).toEqual([ID]);
+  });
+});
+
+describe('D2: two tabs on one student', () => {
+  function twoTabs() {
+    const storage = fakeStorage();
+    const a = createStore({ storage });
+    a.login(AISYAH, 'en');
+    a.level(1);
+    a.saveNow();
+    const b = createStore({ storage });
+    b.continueLast();
+    return { storage, a, b };
+  }
+
+  it('QA-2: a stale tab typing does not undo a pass made in the other tab', () => {
+    const { storage, a, b } = twoTabs();
+    a.update((p) => {
+      Object.assign(p.levels['1'], { status: 'passed', passedAt: '2027-01-15T01:10:00.000Z', runs: 3, code: 'print(1)' });
+      p.levels['1'].stars = { passed: true, short: true, bonus: false };
+    });
+    a.saveNow();
+    b.update((p) => {
+      p.levels['1'].code = 'print(1)x';
+    });
+    b.saveNow();
+    const stored = JSON.parse(storage.getItem(KEY_PREFIX + ID)).levels['1'];
+    expect(stored.status).toBe('passed');
+    expect(stored.stars).toEqual({ passed: true, short: true, bonus: false });
+    expect(stored.runs).toBe(3);
+    expect(stored.code).toBe('print(1)x'); // the tab that edited keeps its code
+    expect(b.progress.levels['1'].status).toBe('passed');
+  });
+
+  it('a tab that did not edit the code takes the newer stored code', () => {
+    const { storage, a, b } = twoTabs();
+    a.update((p) => {
+      p.levels['1'].code = 'from tab a';
+    });
+    a.saveNow();
+    b.update((p) => {
+      p.levels['1'].runs = 2;
+    });
+    b.saveNow();
+    const stored = JSON.parse(storage.getItem(KEY_PREFIX + ID)).levels['1'];
+    expect(stored.code).toBe('from tab a');
+    expect(stored.runs).toBe(2);
+  });
+
+  it('merges stars, max counters, earliest dates, badges and unlockedBy', () => {
+    const { storage, a, b } = twoTabs();
+    a.update((p) => {
+      Object.assign(p.levels['1'], { hintsUsed: 3, timeSpentSec: 50, firstOpenedAt: '2027-01-15T01:00:00.000Z', status: 'passed', passedAt: '2027-01-15T01:20:00.000Z' });
+      p.levels['1'].stars.bonus = true;
+      p.badges = ['print'];
+      p.levels['2'] = { ...emptyLevel(), status: 'open', unlockedBy: 'facilitator' };
+    });
+    a.saveNow();
+    b.update((p) => {
+      Object.assign(p.levels['1'], { runs: 9, timeSpentSec: 20, firstOpenedAt: '2027-01-15T00:30:00.000Z', status: 'passed', passedAt: '2027-01-15T01:05:00.000Z' });
+      p.levels['1'].stars.passed = true;
+      p.badges = ['variables'];
+    });
+    b.saveNow();
+    const s = JSON.parse(storage.getItem(KEY_PREFIX + ID));
+    expect(s.levels['1']).toMatchObject({
+      hintsUsed: 3,
+      runs: 9,
+      timeSpentSec: 50,
+      firstOpenedAt: '2027-01-15T00:30:00.000Z',
+      passedAt: '2027-01-15T01:05:00.000Z',
+      stars: { passed: true, short: false, bonus: true },
+    });
+    expect(s.badges.sort()).toEqual(['print', 'variables']);
+    expect(s.levels['2'].unlockedBy).toBe('facilitator');
+    expect(validateProgress(s)).toEqual([]);
+  });
+
+  it('reloadFromStorage pulls in the other tab, notifies, and returns null when logged out', () => {
+    const { a, b } = twoTabs();
+    expect(createStore({ storage: fakeStorage() }).reloadFromStorage()).toBeNull();
+    a.update((p) => {
+      p.levels['1'].status = 'passed';
+      p.levels['1'].stars.passed = true;
+    });
+    a.saveNow();
+    const seen = vi.fn();
+    b.subscribe(seen);
+    const merged = b.reloadFromStorage();
+    expect(merged.levels['1'].status).toBe('passed');
+    expect(seen).toHaveBeenCalledTimes(1);
+    b.reloadFromStorage();
+    expect(seen).toHaveBeenCalledTimes(1); // nothing new, no notify
+  });
+
+  it('reloadFromStorage keeps pending local edits (saves them merged)', () => {
+    const { storage, a, b } = twoTabs();
+    a.update((p) => {
+      p.levels['1'].status = 'passed';
+    });
+    a.saveNow();
+    b.update((p) => {
+      p.levels['1'].code = 'mine';
+    }); // pending debounce
+    b.reloadFromStorage();
+    const s = JSON.parse(storage.getItem(KEY_PREFIX + ID)).levels['1'];
+    expect(s).toMatchObject({ status: 'passed', code: 'mine' });
+  });
+
+  it('import replaces local progress outright (no merge back)', async () => {
+    const { storage, a, b } = twoTabs();
+    a.update((p) => {
+      p.levels['1'].stars.passed = true;
+      p.levels['1'].status = 'passed';
+    });
+    a.saveNow();
+    const backup = validProgress();
+    backup.updatedAt = '2027-01-15T09:00:00.000Z';
+    const r = await b.importBackup(JSON.stringify(backup), { confirmReplace: async () => true });
+    expect(r.ok).toBe(true);
+    expect(JSON.parse(storage.getItem(KEY_PREFIX + ID)).levels).toEqual({});
+  });
+});
+
+describe('D13 / QA-3 / QA-13: backup status, saveOk, import confirm', () => {
+  it('v1 records without lastBackupAt stay valid; bad values are rejected', () => {
+    const p = validProgress();
+    expect(validateProgress(p)).toEqual([]);
+    expect(validateProgress({ ...p, lastBackupAt: null })).toEqual([]);
+    expect(validateProgress({ ...p, lastBackupAt: '2027-01-15T01:00:00.000Z' })).toEqual([]);
+    expect(validateProgress({ ...p, lastBackupAt: 'nope' })).not.toEqual([]);
+  });
+
+  it('backupStatus counts levels passed since the last backup', () => {
+    const storage = fakeStorage();
+    const store = createStore({ storage });
+    expect(store.backupStatus()).toEqual({ lastBackupAt: null, passedSinceBackup: 0 });
+    store.login(AISYAH, 'en');
+    const pass = (k, at) =>
+      store.update((p) => {
+        p.levels[k] = { ...emptyLevel(), status: 'passed', passedAt: at };
+      });
+    pass('1', '2027-01-15T01:00:00.000Z');
+    pass('2', '2027-01-15T01:05:00.000Z');
+    expect(store.backupStatus()).toEqual({ lastBackupAt: null, passedSinceBackup: 2 });
+    store.markBackupSaved('2027-01-15T01:30:00.000Z');
+    expect(store.backupStatus()).toEqual({ lastBackupAt: '2027-01-15T01:30:00.000Z', passedSinceBackup: 0 });
+    expect(JSON.parse(storage.getItem(KEY_PREFIX + ID)).lastBackupAt).toBe('2027-01-15T01:30:00.000Z');
+    pass('3', '2027-01-15T01:40:00.000Z');
+    expect(store.backupStatus().passedSinceBackup).toBe(1);
+    vi.setSystemTime(new Date('2027-01-15T02:00:00.000Z'));
+    store.markBackupSaved();
+    expect(store.backupStatus()).toEqual({ lastBackupAt: '2027-01-15T02:00:00.000Z', passedSinceBackup: 0 });
+  });
+
+  it('saveOk is false after a failed write until a write succeeds', () => {
+    const storage = fakeStorage();
+    const store = createStore({ storage });
+    store.login(AISYAH, 'en');
+    expect(store.saveOk()).toBe(true);
+    const real = storage.setItem;
+    storage.setItem = () => {
+      throw quotaError();
+    };
+    store.update((p) => (p.badges = ['x']));
+    store.saveNow();
+    expect(store.saveOk()).toBe(false);
+    storage.setItem = real;
+    store.saveNow();
+    expect(store.saveOk()).toBe(true);
+  });
+
+  it('import asks when local has more levels passed even if the backup is newer, passing counts', async () => {
+    const storage = fakeStorage();
+    const store = createStore({ storage });
+    store.login(AISYAH, 'en');
+    store.update((p) => {
+      p.levels['1'] = { ...emptyLevel(), status: 'passed' };
+      p.levels['2'] = { ...emptyLevel(), status: 'passed' };
+    });
+    const backup = validProgress();
+    backup.updatedAt = '2030-01-01T00:00:00.000Z'; // newer (clock skew)
+    backup.levels['1'] = { ...emptyLevel(), status: 'passed' };
+    const confirm = vi.fn(async () => false);
+    const r = await store.importBackup(JSON.stringify(backup), { confirmReplace: confirm });
+    expect(r.error).toBe('cancelled');
+    expect(confirm).toHaveBeenCalledWith({ name: 'Aisyah binti Ali', localPassed: 2, backupPassed: 1, localNewer: false });
+    expect(store.progress.levels['2'].status).toBe('passed');
   });
 });

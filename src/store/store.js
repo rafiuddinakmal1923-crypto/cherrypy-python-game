@@ -8,8 +8,12 @@ export const KEY_PREFIX = 'cherrypy.v1.';
 /** localStorage key holding the id of the last active student. */
 export const LAST_KEY = 'cherrypy.v1.last';
 
+/** Longest code string kept per level; longer code is cut when saving and loading. */
+export const MAX_CODE = 20000;
+/** Marker in the key of a stored record that could not be read and was moved aside. */
+export const UNREADABLE_MARK = '.unreadable-';
+
 const MAX_FIELD = 40;
-const MAX_CODE = 20000;
 const LANGS = ['en', 'ms'];
 const STATUSES = ['locked', 'open', 'passed'];
 const UNLOCKED_BY = ['progress', 'facilitator'];
@@ -138,6 +142,9 @@ export function validateProgress(obj) {
   if (!LANGS.includes(obj.lang)) out.push('lang must be "en" or "ms"');
   if (!isDateString(obj.createdAt)) out.push('createdAt must be a date string');
   if (!isDateString(obj.updatedAt)) out.push('updatedAt must be a date string');
+  if (obj.lastBackupAt !== undefined && obj.lastBackupAt !== null && !isDateString(obj.lastBackupAt)) {
+    out.push('lastBackupAt must be a date string or null');
+  }
 
   if (!isPlainObject(obj.levels)) {
     out.push('levels must be an object');
@@ -157,7 +164,8 @@ export function validateProgress(obj) {
 /**
  * Bring stored or imported data to the current schema.
  * Current data is deep-copied. The older level shape (`stars` as a number plus
- * `bonusPassed`) becomes three boolean stars. Does not validate.
+ * `bonusPassed`) becomes three boolean stars. Code longer than MAX_CODE is cut
+ * (tolerant loading; `validateProgress` itself stays strict). Does not validate.
  * @param {unknown} obj
  * @returns {object|null} Progress in the current schema, or null if it cannot be migrated.
  */
@@ -176,6 +184,7 @@ export function migrate(obj) {
         e.stars = { passed: e.stars >= 1, short: e.stars >= 2, bonus: !!e.bonusPassed };
         delete e.bonusPassed;
       }
+      if (isPlainObject(e) && typeof e.code === 'string' && e.code.length > MAX_CODE) e.code = e.code.slice(0, MAX_CODE);
     }
   }
   return copy;
@@ -193,6 +202,68 @@ function fileNamePart(s, fallback) {
  */
 export function backupFileName(student) {
   return `CherryPy_${fileNamePart(student?.name, 'Student')}_${fileNamePart(student?.class, 'Class')}.cherrypy.json`;
+}
+
+/**
+ * The student id behind a localStorage key, or null when the key is not a
+ * progress record (the `last` pointer, an `.unreadable-` copy, other apps' keys).
+ * Use this when scanning storage to list students.
+ * @param {string} key
+ * @returns {string|null}
+ */
+export function progressIdFromKey(key) {
+  if (typeof key !== 'string' || !key.startsWith(KEY_PREFIX) || key === LAST_KEY) return null;
+  if (key.includes(UNREADABLE_MARK)) return null;
+  const id = key.slice(KEY_PREFIX.length);
+  return id === '' ? null : id;
+}
+
+const STATUS_RANK = { locked: 0, open: 1, passed: 2 };
+const minDate = (a, b) => {
+  if (!a) return b ?? null;
+  if (!b) return a;
+  return Date.parse(a) <= Date.parse(b) ? a : b;
+};
+const maxDate = (a, b) => {
+  if (!a) return b ?? null;
+  if (!b) return a;
+  return Date.parse(a) >= Date.parse(b) ? a : b;
+};
+
+/** Number of levels with status 'passed'. */
+function countPassed(p) {
+  let n = 0;
+  for (const e of Object.values(p?.levels ?? {})) if (e?.status === 'passed') n += 1;
+  return n;
+}
+
+/**
+ * Merge two records of one level without losing anything earned: status
+ * passed > open > locked, stars OR, runs/hints/time max, earliest dates.
+ * `code` is chosen by the caller.
+ */
+function mergeLevel(mine, stored, code) {
+  const rm = STATUS_RANK[mine.status] ?? 0;
+  const rs = STATUS_RANK[stored.status] ?? 0;
+  const status = rm >= rs ? mine.status : stored.status;
+  let unlockedBy;
+  if (rm === rs) unlockedBy = mine.unlockedBy === 'progress' || stored.unlockedBy === 'progress' ? 'progress' : 'facilitator';
+  else unlockedBy = rm > rs ? mine.unlockedBy : stored.unlockedBy;
+  return {
+    status,
+    unlockedBy,
+    code,
+    stars: {
+      passed: !!(mine.stars.passed || stored.stars.passed),
+      short: !!(mine.stars.short || stored.stars.short),
+      bonus: !!(mine.stars.bonus || stored.stars.bonus),
+    },
+    runs: Math.max(mine.runs, stored.runs),
+    hintsUsed: Math.max(mine.hintsUsed, stored.hintsUsed),
+    firstOpenedAt: minDate(mine.firstOpenedAt, stored.firstOpenedAt),
+    passedAt: minDate(mine.passedAt, stored.passedAt),
+    timeSpentSec: Math.max(mine.timeSpentSec, stored.timeSpentSec),
+  };
 }
 
 function defaultStorage() {
@@ -222,6 +293,10 @@ export function createStore({
 } = {}) {
   let progress = null;
   let saveFailed = false;
+  // What this tab last read from or wrote to storage; used to tell which fields
+  // this tab changed itself when merging with a newer stored record (D2).
+  let baseCodes = {};
+  let baseLang = null;
   let timer = null;
   const subscribers = new Set();
   const saveListeners = new Set();
@@ -245,6 +320,19 @@ export function createStore({
     }
   }
 
+  function snapshot() {
+    baseCodes = {};
+    baseLang = progress ? progress.lang : null;
+    if (!progress) return;
+    for (const key of Object.keys(progress.levels)) baseCodes[key] = progress.levels[key].code;
+  }
+
+  function clampCodes() {
+    for (const e of Object.values(progress?.levels ?? {})) {
+      if (typeof e.code === 'string' && e.code.length > MAX_CODE) e.code = e.code.slice(0, MAX_CODE);
+    }
+  }
+
   /** Valid progress stored for this id, migrated, or null. Never throws. */
   function loadProgress(id) {
     if (typeof id !== 'string' || id === '') return null;
@@ -257,6 +345,50 @@ export function createStore({
     } catch {
       return null;
     }
+  }
+
+  /**
+   * If a stored value exists for this id but cannot be read, copy it aside to
+   * `<key>.unreadable-<ISO time>` before anything overwrites it.
+   */
+  function preserveUnreadable(id) {
+    const key = KEY_PREFIX + id;
+    const raw = readItem(key);
+    if (raw === null || loadProgress(id) !== null) return;
+    try {
+      storage.setItem(`${key}${UNREADABLE_MARK}${nowIso()}`, raw);
+    } catch {
+      // nothing more we can do; the main write reports its own failure
+    }
+  }
+
+  /**
+   * Merge the stored record into the in-memory one (see mergeLevel). Levels,
+   * badges and dates only move forward; `code` and `lang` keep this tab's value
+   * only when this tab changed them since it last loaded or saved.
+   * @returns {boolean} True if the in-memory progress changed.
+   */
+  function mergeFromStorage() {
+    const stored = loadProgress(progress.student.id);
+    if (!stored) return false;
+    const before = JSON.stringify(progress);
+    for (const key of Object.keys(stored.levels)) {
+      const s = stored.levels[key];
+      const m = progress.levels[key];
+      if (!m) {
+        progress.levels[key] = s;
+        continue;
+      }
+      const codeChanged = m.code !== (baseCodes[key] ?? '');
+      progress.levels[key] = mergeLevel(m, s, codeChanged ? m.code : s.code);
+    }
+    if (progress.lang === baseLang) progress.lang = stored.lang;
+    progress.badges = [...progress.badges, ...stored.badges.filter((b) => !progress.badges.includes(b))];
+    progress.createdAt = minDate(progress.createdAt, stored.createdAt);
+    progress.updatedAt = maxDate(progress.updatedAt, stored.updatedAt);
+    const backedUp = maxDate(progress.lastBackupAt ?? null, stored.lastBackupAt ?? null);
+    if (backedUp) progress.lastBackupAt = backedUp;
+    return JSON.stringify(progress) !== before;
   }
 
   function notify() {
@@ -286,20 +418,30 @@ export function createStore({
     }
   }
 
-  function saveNow() {
+  /** Write now. `merge` first folds in what another tab may have stored meanwhile. */
+  function writeNow(merge) {
     cancelTimer();
     if (!progress) return false;
+    clampCodes();
+    const id = progress.student.id;
+    preserveUnreadable(id);
+    const merged = merge ? mergeFromStorage() : false;
     try {
-      storage.setItem(KEY_PREFIX + progress.student.id, JSON.stringify(progress));
+      storage.setItem(KEY_PREFIX + id, JSON.stringify(progress));
     } catch (error) {
       saveFailed = true;
       notifySave({ ok: false, error });
+      if (merged) notify();
       return false;
     }
     saveFailed = false;
+    snapshot();
     notifySave({ ok: true });
+    if (merged) notify();
     return true;
   }
+
+  const saveNow = () => writeNow(true);
 
   function flush() {
     if (timer !== null) saveNow();
@@ -308,11 +450,13 @@ export function createStore({
   function adopt(p) {
     flush();
     progress = p;
+    snapshot();
   }
 
   function update(fn) {
     if (!progress) return;
     fn(progress);
+    clampCodes();
     progress.updatedAt = nowIso();
     notify();
     cancelTimer();
@@ -328,6 +472,80 @@ export function createStore({
     },
     get saveFailed() {
       return saveFailed;
+    },
+
+    /**
+     * False after a failed write until the next successful one.
+     * @returns {boolean}
+     */
+    saveOk() {
+      return !saveFailed;
+    },
+
+    /**
+     * Students with readable progress stored on this PC (`.unreadable-` copies
+     * and the `last` pointer are ignored). Needs a storage with `length` and `key(i)`.
+     * @returns {Array<{ id: string, name: string, school: string, class: string, lang: string }>}
+     */
+    listStudents() {
+      const out = [];
+      try {
+        for (let i = 0; i < storage.length; i += 1) {
+          const id = progressIdFromKey(storage.key(i));
+          const p = id === null ? null : loadProgress(id);
+          if (p) out.push({ id, name: p.student.name, school: p.student.school, class: p.student.class, lang: p.lang });
+        }
+      } catch {
+        // storage without enumeration support: no list
+      }
+      return out;
+    },
+
+    /**
+     * Re-read this student's stored record and merge it into memory. Call it
+     * from a `storage` event for the student's key (another tab saved):
+     * `window.addEventListener('storage', (e) => { if (progressIdFromKey(e.key) === store.progress?.student.id) store.reloadFromStorage(); })`.
+     * Pending local edits are saved (merged) first. Subscribers are notified if
+     * anything changed.
+     * @returns {object|null} The merged progress, or null when logged out.
+     */
+    reloadFromStorage() {
+      if (!progress) return null;
+      if (timer !== null) {
+        saveNow();
+        return progress;
+      }
+      if (mergeFromStorage()) {
+        snapshot();
+        notify();
+      }
+      return progress;
+    },
+
+    /**
+     * Record that a backup file was just saved.
+     * @param {string} [at] ISO time; defaults to now.
+     */
+    markBackupSaved(at) {
+      const iso = isDateString(at) ? at : nowIso();
+      update((p) => {
+        p.lastBackupAt = iso;
+      });
+      flush();
+    },
+
+    /**
+     * @returns {{ lastBackupAt: string|null, passedSinceBackup: number }} Levels passed since the last backup (all passed levels if never backed up).
+     */
+    backupStatus() {
+      if (!progress) return { lastBackupAt: null, passedSinceBackup: 0 };
+      const last = progress.lastBackupAt ?? null;
+      if (!last) return { lastBackupAt: null, passedSinceBackup: countPassed(progress) };
+      let n = 0;
+      for (const e of Object.values(progress.levels)) {
+        if (e.status === 'passed' && e.passedAt && Date.parse(e.passedAt) > Date.parse(last)) n += 1;
+      }
+      return { lastBackupAt: last, passedSinceBackup: n };
     },
 
     /**
@@ -382,7 +600,7 @@ export function createStore({
       }
       adopt(p);
       writeLast(id);
-      saveNow();
+      writeNow(false);
       notify();
       return progress;
     },
@@ -466,8 +684,10 @@ export function createStore({
     /**
      * Import a backup file's text and make it the current progress.
      * @param {string} text
-     * @param {{ confirmReplace?: (info: { name: string }) => Promise<boolean> }} [opts]
-     *   Asked only when stored progress for the same student is newer than the backup.
+     * @param {{ confirmReplace?: (info: { name: string, localPassed: number, backupPassed: number, localNewer: boolean }) => Promise<boolean> }} [opts]
+     *   Asked only when stored progress for the same student is newer than the
+     *   backup or has more levels passed. `localPassed` and `backupPassed` are the
+     *   levels passed in each record, for the confirm text.
      * @returns {Promise<{ ok: true, progress: object } | { ok: false, error: 'invalid'|'cancelled', problems?: string[] }>}
      */
     async importBackup(text, { confirmReplace = async () => true } = {}) {
@@ -485,13 +705,16 @@ export function createStore({
 
       flush(); // so storage reflects any pending edits before comparing
       const local = loadProgress(p.student.id);
-      if (local && Date.parse(local.updatedAt) > Date.parse(p.updatedAt)) {
-        const yes = await confirmReplace({ name: p.student.name });
+      const localPassed = local ? countPassed(local) : 0;
+      const backupPassed = countPassed(p);
+      const localNewer = !!local && Date.parse(local.updatedAt) > Date.parse(p.updatedAt);
+      if (local && (localNewer || localPassed > backupPassed)) {
+        const yes = await confirmReplace({ name: p.student.name, localPassed, backupPassed, localNewer });
         if (!yes) return { ok: false, error: 'cancelled' };
       }
       adopt(p);
       writeLast(p.student.id);
-      saveNow();
+      writeNow(false);
       notify();
       return { ok: true, progress };
     },

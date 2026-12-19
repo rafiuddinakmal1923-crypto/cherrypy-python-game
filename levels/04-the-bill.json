@@ -13,8 +13,8 @@
     "ms": "Seorang pelanggan pesan 2 nasi lemak dan 1 teh tarik. Berapa bilnya?"
   },
   "task": {
-    "en": "Work out `total` using the prices and `*` and `+`, then print it.",
-    "ms": "Kira `total` guna harga serta `*` dan `+`, kemudian print."
+    "en": "Work out `total` using the prices and `*` and `+`, then print it. Python shows RM7.50 as 7.5. That is fine.",
+    "ms": "Kira `total` guna harga serta `*` dan `+`, kemudian print. Python tunjuk RM7.50 sebagai 7.5. Itu tak mengapa."
   },
   "api": [
     "print"
@@ -72,8 +72,8 @@
       "ms": "2 pinggan nasi lemak ialah `nasi_lemak * 2`."
     },
     {
-      "en": "Try: `total = nasi_lemak * 2 + teh_tarik`",
-      "ms": "Cuba: `total = nasi_lemak * 2 + teh_tarik`"
+      "en": "The whole program:\n```\nnasi_lemak = 3.00\nteh_tarik = 1.50\ntotal = nasi_lemak * 2 + teh_tarik\nprint(total)\n```",
+      "ms": "Atur cara penuh:\n```\nnasi_lemak = 3.00\nteh_tarik = 1.50\ntotal = nasi_lemak * 2 + teh_tarik\nprint(total)\n```"
     }
   ],
   "solution": "nasi_lemak = 3.00\nteh_tarik = 1.50\ntotal = nasi_lemak * 2 + teh_tarik\nprint(total)\n",
@@ -86,6 +86,10 @@
     {
       "code": "nasi_lemak = 3.00\nteh_tarik = 1.50\ntotal = nasi_lemak x 2 + teh_tarik\n",
       "expectFail": "SyntaxError"
+    },
+    {
+      "code": "nasi_lemak = 3.00\nteh_tarik = 1.50\ntotal = nasi_lemak * 2 + teh_tarik\nprint(\"total\")\n",
+      "expectFail": "print_total"
     }
   ],
   "reasons": {
@@ -98,8 +102,8 @@
       "ms": "Guna `*` untuk kira 2 pinggan, jangan taip jawapan terus."
     },
     "print_total": {
-      "en": "Print `total` so the customer can see it.",
-      "ms": "Print `total` supaya pelanggan boleh nampak."
+      "en": "Robo did not show 7.5. Print `total` without quotes: `print(total)`.",
+      "ms": "Robo tak tunjuk 7.5. Print `total` tanpa tanda petik: `print(total)`."
     },
     "bonus_discount": {
       "en": "90% of total is `total * 0.9`.",

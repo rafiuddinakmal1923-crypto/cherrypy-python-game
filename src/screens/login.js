@@ -5,8 +5,20 @@ import '../styles/login.css';
 import { t, getLang, setLang, onLangChange, applyI18n } from '../i18n/i18n.js';
 import { createLangToggle } from '../ui/lang-toggle.js';
 import { heroIllustration, iconChevronRight, iconDownload } from '../ui/art.js';
+import { openDialog } from '../ui/dialog.js';
+import { cleanField } from '../store/store.js';
+import { listSavedStudents, findExact, findNearMatch, MAX_SAVED_STUDENTS } from '../app/students.js';
 
 let cleanups = [];
+
+/** localStorage, or null where it is blocked. */
+function safeStorage() {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
 
 /** Set an element's i18n key (and params) and fill it now. */
 function setKey(el, key, params) {
@@ -43,7 +55,8 @@ export function continueMeta(summary) {
  */
 export function render(root, ctx) {
   const { store, python } = ctx;
-  const summary = store.lastSummary();
+  const allSaved = listSavedStudents(safeStorage(), Infinity);
+  const saved = allSaved.slice(0, MAX_SAVED_STUDENTS);
 
   const screen = document.createElement('main');
   screen.className = 'screen login';
@@ -77,15 +90,18 @@ export function render(root, ctx) {
     </section>
     <section class="login-panel">
       <div class="login-panel__col">
-        ${summary ? `
-        <button type="button" class="continue-card">
-          <span class="continue-card__avatar" aria-hidden="true"></span>
-          <span class="continue-card__text">
-            <span class="continue-card__name"></span>
-            <span class="continue-card__meta"></span>
-          </span>
-          <span class="continue-card__chevron">${iconChevronRight()}</span>
-        </button>
+        ${saved.length ? `
+        <div class="continue-list${saved.length > 1 ? ' continue-list--many' : ''}" role="group" data-i18n-aria="login.savedTitle">
+          ${saved.map(() => `
+          <button type="button" class="continue-card">
+            <span class="continue-card__avatar" aria-hidden="true"></span>
+            <span class="continue-card__text">
+              <span class="continue-card__name"></span>
+              <span class="continue-card__meta"></span>
+            </span>
+            <span class="continue-card__chevron">${iconChevronRight()}</span>
+          </button>`).join('')}
+        </div>
         <div class="login-divider"><span data-i18n="login.or"></span></div>` : ''}
         <form class="login-form card" novalidate>
           <h2 class="login-form__title" data-i18n="login.title"></h2>
@@ -94,8 +110,9 @@ export function render(root, ctx) {
             <label class="field__label" for="login-${f}" data-i18n="login.${f}"></label>
             <input class="field__input" id="login-${f}" name="${f}" type="text" maxlength="40"
               autocomplete="off" spellcheck="false" data-i18n-placeholder="login.${f}Placeholder" />
+            <p class="field__error" id="login-${f}-error" hidden></p>
           </div>`).join('')}
-          <button type="submit" class="btn btn-primary login-form__start" data-i18n="login.start" disabled></button>
+          <button type="submit" class="btn btn-primary login-form__start" data-i18n="login.start"></button>
         </form>
         <div class="login-backup">
           <button type="button" class="link-button login-backup__btn">${iconDownload()}<span data-i18n="login.loadBackup"></span></button>
@@ -111,41 +128,110 @@ export function render(root, ctx) {
   screen.querySelector('.login-hero__toggle').replaceWith(toggle.el);
   cleanups.push(toggle.destroy);
 
-  // Continue card.
-  const card = screen.querySelector('.continue-card');
-  if (card && summary) {
-    card.querySelector('.continue-card__avatar').textContent = initialOf(summary.name);
-    setKey(card.querySelector('.continue-card__name'), 'login.continue', { name: summary.name });
-    const meta = continueMeta(summary);
+  // "Continue as" cards: every student saved on this PC, most recent first.
+  const enter = (fields) => {
+    // The language showing now is the one the student chose on this screen.
+    const p = store.login(fields, getLang());
+    if (p) ctx.go('#/map');
+  };
+  screen.querySelectorAll('.continue-card').forEach((card, i) => {
+    const sv = saved[i];
+    card.querySelector('.continue-card__avatar').textContent = initialOf(sv.name);
+    setKey(card.querySelector('.continue-card__name'), 'login.continue', { name: sv.name });
+    const meta = continueMeta(sv);
     setKey(card.querySelector('.continue-card__meta'), meta.key, meta.params);
-    card.addEventListener('click', () => {
-      const p = store.continueLast();
-      if (!p) {
-        card.nextElementSibling?.remove();
-        card.remove();
-        return;
-      }
-      // The language showing now is the one the student chose on this screen.
-      store.setLang(getLang());
-      ctx.go('#/map');
+    card.addEventListener('click', () => enter({ name: sv.name, school: sv.school, class: sv.class }));
+  });
+
+  // Form. The button stays enabled; a missing field gets its own message (A11Y-6).
+  const form = screen.querySelector('.login-form');
+  const inputs = [...form.querySelectorAll('.field__input')];
+  const setFieldError = (input, hasError) => {
+    const msg = form.querySelector(`#${input.id}-error`);
+    if (hasError) {
+      msg.setAttribute('data-i18n', `login.err.${input.name}`);
+      msg.textContent = t(`login.err.${input.name}`);
+      input.setAttribute('aria-invalid', 'true');
+      input.setAttribute('aria-describedby', msg.id);
+    } else {
+      msg.removeAttribute('data-i18n');
+      msg.textContent = '';
+      input.removeAttribute('aria-invalid');
+      input.removeAttribute('aria-describedby');
+    }
+    msg.hidden = !hasError;
+  };
+  form.addEventListener('input', (e) => {
+    if (e.target.matches?.('.field__input') && e.target.value.trim() !== '') setFieldError(e.target, false);
+  });
+
+  /** "Is this you?" for a near match; resolves with the fields to log in with. */
+  function askNearMatch(near, typed) {
+    return new Promise((resolve) => {
+      const dialog = document.createElement('div');
+      dialog.className = 'small-dialog near-dialog';
+      dialog.innerHTML = `
+        <div class="small-dialog__inner">
+          <h2 class="small-dialog__title" id="near-title"></h2>
+          <p class="small-dialog__body near-dialog__body"></p>
+          <div class="small-dialog__actions">
+            <button type="button" class="btn btn-secondary near-dialog__no"></button>
+            <button type="button" class="btn btn-primary near-dialog__yes"></button>
+          </div>
+        </div>`;
+      const fill = () => {
+        dialog.querySelector('.small-dialog__title').textContent = t('login.near.title');
+        dialog.querySelector('.near-dialog__body').textContent = t('login.near.body', { name: near.name, school: near.school, class: near.class });
+        dialog.querySelector('.near-dialog__no').textContent = t('login.near.no');
+        dialog.querySelector('.near-dialog__yes').textContent = t('login.near.yes', { name: near.name });
+      };
+      fill();
+      const off = onLangChange(fill);
+      let answer = typed;
+      const handle = openDialog(screen, {
+        dialog,
+        labelledBy: 'near-title',
+        initialFocus: dialog.querySelector('.near-dialog__yes'),
+        returnFocus: () => inputs[0],
+        onClose: (reason) => {
+          off();
+          // Esc = go back and fix the typing: no profile is made.
+          resolve(reason === 'escape' ? null : answer);
+        },
+      });
+      dialog.querySelector('.near-dialog__yes').addEventListener('click', () => {
+        answer = { name: near.name, school: near.school, class: near.class };
+        handle.close('action', null);
+      });
+      dialog.querySelector('.near-dialog__no').addEventListener('click', () => {
+        answer = typed;
+        handle.close('action', null);
+      });
     });
   }
 
-  // Form.
-  const form = screen.querySelector('.login-form');
-  const inputs = [...form.querySelectorAll('.field__input')];
-  const start = form.querySelector('.login-form__start');
-  const filled = () => inputs.every((i) => i.value.trim() !== '');
-  const syncStart = () => {
-    start.disabled = !filled();
-  };
-  form.addEventListener('input', syncStart);
-  form.addEventListener('submit', (e) => {
+  let submitting = false;
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (!filled()) return;
-    const fields = Object.fromEntries(inputs.map((i) => [i.name, i.value]));
-    const p = store.login(fields, getLang());
-    if (p) ctx.go('#/map');
+    if (submitting) return;
+    const missing = inputs.filter((i) => i.value.trim() === '');
+    inputs.forEach((i) => setFieldError(i, missing.includes(i)));
+    if (missing.length) {
+      missing[0].focus();
+      return;
+    }
+    const typed = Object.fromEntries(inputs.map((i) => [i.name, cleanField(i.value)]));
+    submitting = true;
+    try {
+      let fields = typed;
+      if (!findExact(typed, allSaved)) {
+        const near = findNearMatch(typed, allSaved);
+        if (near) fields = await askNearMatch(near, typed);
+      }
+      if (fields) enter(fields);
+    } finally {
+      submitting = false;
+    }
   });
 
   // Load backup.
@@ -171,7 +257,11 @@ export function render(root, ctx) {
       return;
     }
     const res = await store.importBackup(text, {
-      confirmReplace: ({ name }) => window.confirm(t('backup.confirmReplace', { name })),
+      confirmReplace: (info) => window.confirm(
+        info.localPassed != null && info.backupPassed != null
+          ? t('backup.confirmReplaceCounts', { name: info.name, local: info.localPassed, backup: info.backupPassed })
+          : t('backup.confirmReplace', { name: info.name }),
+      ),
     });
     if (res.ok) {
       store.setLang(getLang());
@@ -179,6 +269,8 @@ export function render(root, ctx) {
       ctx.go('#/map');
     } else if (res.error === 'invalid') {
       setKey(errorEl, 'backup.invalid');
+    } else if (res.error === 'cancelled') {
+      ctx.toast('backup.cancelled');
     }
   });
 
@@ -209,12 +301,14 @@ export function render(root, ctx) {
   // Fill every static string, then the dynamic ones.
   applyI18n(screen);
   showPython(python.state);
-  syncStart();
   cleanups.push(python.subscribe(showPython));
 
   // Language switch: refill every string in place; typed values and focus stay.
   cleanups.push(onLangChange(() => {
     applyI18n(screen);
+    for (const i of inputs) {
+      if (i.getAttribute('aria-invalid') === 'true') setFieldError(i, true);
+    }
     showPython(python.state);
   }));
 }

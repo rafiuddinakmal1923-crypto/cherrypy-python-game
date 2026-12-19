@@ -112,9 +112,11 @@ function focusScreen(root) {
  * @param {object} [opts]
  * @param {Window} [opts.win] window-like object (tests pass a fake)
  * @param {string} [opts.fallback] hash for unknown routes
+ * @param {(root: Element, err: unknown, ctx: object) => void} [opts.renderError] shows a friendly panel when a
+ *   screen fails to load or render (default: nothing is shown, the error is only logged)
  * @returns {{ start: () => Promise<void>, go: (hash: string) => Promise<void>, onChange: (fn: Function) => () => void, readonly current: { hash: string, path: string, params: object } | null, destroy: () => void }}
  */
-export function createRouter(root, routes, ctx, { win = globalThis.window, fallback = DEFAULT_HASH } = {}) {
+export function createRouter(root, routes, ctx, { win = globalThis.window, fallback = DEFAULT_HASH, renderError = null } = {}) {
   let current = null; // { hash, path, params, screen }
   let token = 0;
   let started = false;
@@ -129,6 +131,15 @@ export function createRouter(root, routes, ctx, { win = globalThis.window, fallb
     if (win.location.hash === hash) return;
     if (win.history?.replaceState) win.history.replaceState(null, '', hash);
     else win.location.hash = hash;
+  }
+
+  function fail(err) {
+    if (typeof renderError !== 'function') return;
+    try {
+      renderError(root, err, ctx);
+    } catch (e) {
+      console.error('Error panel failed', e);
+    }
   }
 
   async function show(rawHash) {
@@ -146,6 +157,16 @@ export function createRouter(root, routes, ctx, { win = globalThis.window, fallb
         screen = mod?.default && typeof mod.default.render === 'function' ? mod.default : mod;
       } catch (err) {
         console.error('Screen failed to load', err);
+        if (my === token) {
+          try {
+            current?.screen?.destroy?.();
+          } catch (e) {
+            console.error('Screen destroy failed', e);
+          }
+          clearRoot();
+          current = null;
+          fail(err);
+        }
         return;
       }
     }
@@ -159,7 +180,22 @@ export function createRouter(root, routes, ctx, { win = globalThis.window, fallb
     }
     clearRoot();
     current = { hash: target.hash, path: route.path, params, screen };
-    await screen.render(root, ctx, params);
+    try {
+      await screen.render(root, ctx, params);
+    } catch (err) {
+      console.error('Screen failed to render', err);
+      if (my === token) {
+        try {
+          screen.destroy?.();
+        } catch (e) {
+          console.error('Screen destroy failed', e);
+        }
+        clearRoot();
+        current = null;
+        fail(err);
+      }
+      return;
+    }
     if (my === token) {
       focusScreen(root);
       for (const fn of [...listeners]) {

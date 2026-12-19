@@ -13,8 +13,8 @@
     "ms": "Pak Abu bungkus 23 kuih dalam kotak berisi 6. Lepas itu pelanggan bayar RM10 untuk bil RM7.50."
   },
   "task": {
-    "en": "Use `//` for full `boxes`, `%` for kuih `left`, and `-` for the `change`.",
-    "ms": "Guna `//` untuk `boxes` penuh, `%` untuk kuih `left`, dan `-` untuk `change`."
+    "en": "Work out three things. `boxes`: the full boxes, use `//`. `left`: the kuih left over, use `%`. `change`: paid minus bill, use `-`. Python shows RM2.50 as 2.5.",
+    "ms": "Kira tiga benda. `boxes`: kotak penuh, guna `//`. `left`: kuih yang berbaki, guna `%`. `change`: bayaran tolak bil, guna `-`. Python tunjuk RM2.50 sebagai 2.5."
   },
   "api": [
     "print"
@@ -84,8 +84,8 @@
       "ms": "`%` beri bakinya: `23 % 6` ialah 5. Baki duit ialah bayaran tolak bil."
     },
     {
-      "en": "Try:\n```\nboxes = kuih // per_box\nleft = kuih % per_box\nchange = paid - bill\n```",
-      "ms": "Cuba:\n```\nboxes = kuih // per_box\nleft = kuih % per_box\nchange = paid - bill\n```"
+      "en": "The whole program:\n```\nkuih = 23\nper_box = 6\nboxes = kuih // per_box\nleft = kuih % per_box\npaid = 10\nbill = 7.50\nchange = paid - bill\nprint(boxes, left, change)\n```",
+      "ms": "Atur cara penuh:\n```\nkuih = 23\nper_box = 6\nboxes = kuih // per_box\nleft = kuih % per_box\npaid = 10\nbill = 7.50\nchange = paid - bill\nprint(boxes, left, change)\n```"
     }
   ],
   "solution": "kuih = 23\nper_box = 6\nboxes = kuih // per_box\nleft = kuih % per_box\npaid = 10\nbill = 7.50\nchange = paid - bill\nprint(boxes, left, change)\n",

@@ -5,8 +5,9 @@ import ms from '../../src/i18n/ms.json';
 import { t, setLang, _resetForTests } from '../../src/i18n/i18n.js';
 import {
   parseLevelId, worldKey, levelContext, initialCode, chipText, hintPanelState, passRows,
-  nextLevelHash, starsText, createTimeTracker, TOTAL_LEVELS,
+  nextLevelHash, starsText, createTimeTracker, TOTAL_LEVELS, chipParts, groupOf, isPreviewOnly,
 } from '../../src/screens/level-view.js';
+import { showStuckLine, announceText } from '../../src/screens/level-logic.js';
 
 const level = {
   id: 12,
@@ -175,5 +176,59 @@ describe('createTimeTracker', () => {
     now = 1000;
     expect(tr.take()).toBe(0);
     expect(tr.elapsed()).toBe(0);
+  });
+});
+
+describe('createTimeTracker visibility', () => {
+  it('counts nothing while hidden', () => {
+    let now = 0;
+    const tr = createTimeTracker(() => now);
+    now += 10_000;
+    tr.setVisible(false);
+    now += 3_600_000; // a lunch break
+    expect(tr.take()).toBe(10);
+    tr.setVisible(true);
+    now += 5_000;
+    expect(tr.elapsed()).toBe(15);
+  });
+});
+
+describe('chipParts', () => {
+  it('splits the decorative mark from the words', () => {
+    const c = { index: 1, label: level.scenarios[0].label, state: 'passed' };
+    expect(chipParts(c, 'en', t)).toEqual({ mark: '✓', text: 'Test 1 · Mixed row: passed' });
+    expect(chipParts({ ...c, state: 'notrun' }, 'en', t).mark).toBe('');
+  });
+});
+
+describe('groupOf and levelContext', () => {
+  const loaded = { worlds: [{ id: 'dusun', levelIds: [12] }, { id: 'pasar', levelIds: [14] }] };
+  it('uses the map group, falling back to the scene world', () => {
+    expect(groupOf(loaded, { id: 14, world: 'dusun' })).toBe('pasar');
+    expect(groupOf(loaded, { id: 99, world: 'gerai' })).toBe('gerai');
+    expect(groupOf(null, level)).toBe('dusun');
+  });
+  it('names the map group in the header', () => {
+    expect(levelContext({ id: 14, world: 'dusun' }, t, 'pasar')).toBe('Hari Pasar · Level 14 of 16');
+  });
+});
+
+describe('isPreviewOnly', () => {
+  it('is a preview unless the level is unlocked', () => {
+    expect(isPreviewOnly(false)).toBe(true);
+    expect(isPreviewOnly(true)).toBe(false);
+  });
+});
+
+describe('showStuckLine and announceText', () => {
+  it('shows the stuck line from the fifth failed run', () => {
+    expect(showStuckLine(4)).toBe(false);
+    expect(showStuckLine(5)).toBe(true);
+  });
+  it('announces one short sentence per run', () => {
+    expect(announceText({ kind: 'passed' }, { title: 'Level 3 passed!', message: '' })).toBe('Level 3 passed!');
+    expect(announceText({ kind: 'notyet' }, { title: 'Not quite yet', message: 'Use `pick()` inside the `if`. More text.' }))
+      .toBe('Not quite yet. Use pick() inside the if.');
+    expect(announceText({ kind: 'error' }, { title: 'Robo got confused', message: '' })).toBe('Robo got confused');
   });
 });

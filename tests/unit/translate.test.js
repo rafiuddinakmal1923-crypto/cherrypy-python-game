@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { loadPyodide } from 'pyodide';
 import { prepare, runScenarios } from '../../src/runner/core.js';
 import {
-  translate, format, levenshtein, suggestName, namesFromCode, PY_BUILTINS,
+  translate, format, levenshtein, suggestName, namesFromCode, PY_BUILTINS, GAME_FUNCTIONS,
 } from '../../src/errors/translate.js';
 import { PATTERNS } from '../../src/errors/patterns.js';
 
@@ -42,9 +42,9 @@ const CASES = [
   ['unclosed triple quote', 'x = 1\nprint("""hello)', {}, 'unclosed_quote', 2],
   ['= in if', 'x = 1\nif x = 1:\n    print("a")', {}, 'assign_in_condition', 2],
   ['= in while', 'x = 1\nwhile x = 1:\n    print("a")', {}, 'assign_in_condition', 2],
-  ['Print suggests print', 'Print("x")', {}, 'name_typo', 1, { name: 'Print', suggest: 'print' }],
+  ['Print is a capital slip for print', 'Print("x")', {}, 'name_case', 1, { name: 'Print', suggest: 'print' }],
   [
-    'true suggests True', 'available = true\nprint(available)', {}, 'name_typo', 1,
+    'true is a capital slip for True', 'available = true\nprint(available)', {}, 'name_case', 1,
     { name: 'true', suggest: 'True' },
   ],
   [
@@ -69,9 +69,45 @@ const CASES = [
   ['NotAtTree', 'pick()', { api: ['pick'], setup: { start: -1 } }, 'not_at_tree', 1],
   [
     'ActionLimit', 'for i in range(600):\n    water()',
-    { api: ['water'], setup: { trees: ['raw'], start: 0 } }, 'timeout', 2,
+    { api: ['water'], setup: { trees: ['raw'], start: 0 } }, 'action_limit', 2,
   ],
-  ['unknown error falls back', 'x = [1]\nprint(x[5])', {}, 'generic', 2],
+  ['unknown error falls back', 'x = [1]\nprint(x.foo)', {}, 'generic', 2],
+  ['IndexError', 'x = [1]\nprint(x[5])', {}, 'index_error', 2],
+  ['RecursionError', 'def f():\n    f()\nf()', {}, 'recursion', 2],
+  ['text without quotes', 'print(Nasi Lemak RM3)', {}, 'forgot_comma', 1],
+  ['missing comma', 'print("a" 3)', {}, 'forgot_comma', 1],
+  ['print without brackets', 'print "x"', {}, 'print_no_brackets', 1],
+  ['curly quotes', 'print(\u201chi\u201d)', {}, 'bad_char', 1, { char: '\u201c' }],
+  ['full-width bracket', 'x = 1\nprint\uff08"hi"\uff09', {}, 'bad_char', 2, { char: '\uff08' }],
+  ['non-breaking space', 'print("a")\n\u00a0print("b")', {}, 'bad_hidden_char', 2],
+  ['unmatched )', 'print("a"))', {}, 'unmatched_bracket', 1, { char: ')' }],
+  [
+    'mismatched bracket', 'print("a"]', {}, 'mismatched_bracket', 1,
+    { close: ']', open: '(', expect: ')' },
+  ],
+  [
+    'else not lined up', 'x = 1\nif x == 1:\n    print("a")\n    else:\n    print("b")', {},
+    'else_alignment', 4,
+  ],
+  ['elif without if', 'x = 1\nelif x == 2:\n    pass', {}, 'else_alignment', 2],
+  ['empty block at the end', 'x = 1\nif x == 1:', {}, 'need_block', 2],
+  ['capital-letter slip on a variable', 'Price = 3\nprint(price)', {}, 'name_case', 2, { name: 'price', suggest: 'Price' }, 'student'],
+  ['true is a capital slip', 'x = true', {}, 'name_case', 1, { name: 'true', suggest: 'True' }],
+  ['Tru is not a guess at True', 'x = Tru', {}, 'name_undefined', 1, { name: 'Tru' }],
+  ['Non is not a guess at None', 'print(Non)', {}, 'name_undefined', 1, { name: 'Non' }],
+  ['passs is not a guess at pass', 'print(nasi)', {}, 'name_undefined', 1, { name: 'nasi' }],
+  ['game command of another level', 'move()', {}, 'name_other_level', 1, { name: 'move' }],
+  [
+    'game command of another level (typo of student name ignored)', 'pick()', { api: ['move'] },
+    'name_other_level', 1, { name: 'pick' }, 'api',
+  ],
+  [
+    'bare game command', 'pick', { api: ['pick'] }, 'bare_function', 1, { name: 'pick' }, 'api',
+  ],
+  [
+    'game command in an if', 'if is_ripe:\n    pick()', { api: ['is_ripe', 'pick'] },
+    'bare_function', 1, { name: 'is_ripe' }, 'api',
+  ],
 ];
 
 describe('translate: real Pyodide errors, EN and BM', () => {
@@ -112,6 +148,20 @@ describe('translate: hand-built errors', () => {
       const r = translate({ type: 'Timeout' }, { lang });
       expect(r).toMatchObject({ key: 'timeout', line: null });
       expect(r.message).toBe(expected(lang, 'timeout'));
+      expect(r.message).not.toContain('tank');
+    });
+
+    it(`Timeout on a while level gets the while example (${lang})`, () => {
+      const r = translate({ type: 'Timeout' }, { lang, concept: 'while' });
+      expect(r.key).toBe('timeout_while');
+      expect(r.message).toContain('tank = tank - 2');
+      expect(translate({ type: 'Timeout' }, { lang, concept: 'for' }).key).toBe('timeout');
+    });
+
+    it(`ActionLimit keeps its line and has its own message (${lang})`, () => {
+      const r = translate({ type: 'ActionLimit', message: 'x', line: 6 }, { lang, concept: 'while' });
+      expect(r).toMatchObject({ key: 'action_limit', line: 6 });
+      expect(r.message).toContain('500');
     });
 
     it(`InternalError without a line is generic_noline (${lang})`, () => {
@@ -159,6 +209,38 @@ describe('translate: hand-built errors', () => {
       const r = translate(j, { levelApi: 'nope', studentNames: null });
       expect(r === null || typeof r.message === 'string').toBe(true);
     }
+  });
+});
+
+describe('translate: need_block / need_indent use the right line (QA-9)', () => {
+  it('a missing block at the end names the opener line; a mis-indented body keeps its own line', () => {
+    expect(translate(realError('if True:'), {})).toMatchObject({ key: 'need_block', line: 1 });
+    expect(translate(realError('x = 1\nif x == 1:\nprint(x)'), {})).toMatchObject({
+      key: 'need_indent', line: 3, params: { opener: 2 },
+    });
+  });
+});
+
+describe('translate: suggestions never offer keywords or constants', () => {
+  it('no keyword, None, pass or True/False appears as a spelling guess', () => {
+    for (const bad of ['Non', 'Fals', 'pas', 'whil', 'els', 'retrn', 'brea', 'Tru', 'elf']) {
+      const r = translate({ type: 'NameError', message: `name '${bad}' is not defined`, line: 1 }, {});
+      expect(r.key, bad).toBe('name_undefined');
+    }
+  });
+
+  it('a game command of this level is still a spelling suggestion', () => {
+    const r = translate(
+      { type: 'NameError', message: "name 'mvoe' is not defined", line: 1 },
+      { levelApi: ['move'] },
+    );
+    expect(r).toMatchObject({ key: 'name_typo', params: { suggest: 'move' } });
+  });
+
+  it('GAME_FUNCTIONS matches robo.py', () => {
+    const src = readFileSync(new URL('../../src/runner/robo.py', import.meta.url), 'utf8');
+    const block = /GAME_FUNCTIONS = \(([^)]*)\)/.exec(src)[1];
+    expect([...block.matchAll(/"(\w+)"/g)].map((m) => m[1]).sort()).toEqual([...GAME_FUNCTIONS].sort());
   });
 });
 
@@ -285,7 +367,10 @@ describe('i18n err.* keys', () => {
   });
 
   it('every key the translator can produce exists in both languages', () => {
-    const used = new Set(['name_typo', 'name_undefined', 'generic', 'generic_noline']);
+    const used = new Set([
+      'name_typo', 'name_undefined', 'name_case', 'name_other_level', 'timeout_while',
+      'generic', 'generic_noline',
+    ]);
     for (const c of CASES) used.add(c[3]);
     for (const p of PATTERNS) if (p.key !== 'name') used.add(p.key);
     for (const key of used) {

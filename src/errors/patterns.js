@@ -8,8 +8,17 @@
 
 const CLOSERS = { '(': ')', '[': ']', '{': '}' };
 
-/** @param {string} type @returns {(e: {type: string}) => boolean} */
-const isType = (...types) => (e) => types.includes(e.type);
+/**
+ * The offending source line of a SyntaxError, read from its traceback text
+ * (the line printed under `File "main.py", line N`). '' when not available.
+ * @param {{raw?: string}} e
+ * @returns {string}
+ */
+function sourceLine(e) {
+  const lines = String(e.raw ?? '').split('\n');
+  const i = lines.findIndex((l) => /^\s*File ".*", line \d+/.test(l));
+  return i >= 0 && lines[i + 1] != null ? lines[i + 1] : '';
+}
 
 /**
  * Ordered patterns. test() returns a params object (possibly empty) or null.
@@ -20,12 +29,28 @@ export const PATTERNS = [
   { key: 'input_not_supported', test: (e) => (e.type === 'InputNotSupported' ? {} : null) },
   { key: 'row_end', test: (e) => (e.type === 'RowEnd' ? {} : null) },
   { key: 'not_at_tree', test: (e) => (e.type === 'NotAtTree' ? {} : null) },
-  { key: 'timeout', test: (e) => (isType('Timeout', 'ActionLimit')(e) ? {} : null) },
+  // Timeout: translate.js turns it into timeout_while on levels whose concept is `while`.
+  { key: 'timeout', test: (e) => (e.type === 'Timeout' ? {} : null) },
+  { key: 'action_limit', test: (e) => (e.type === 'ActionLimit' ? {} : null) },
+  // A game command used without brackets (found before the code runs, harness.py).
+  {
+    key: 'bare_function',
+    test: (e) => (e.type === 'BareFunction' && e.message ? { name: e.message } : null),
+  },
 
   // Indentation.
   {
     key: 'unexpected_indent',
     test: (e) => (/unexpected indent/.test(e.message) ? {} : null),
+  },
+  {
+    // The block is missing altogether (e.g. `if x:` is the last line): Python
+    // then reports the opener's own line, so name that line as the one to fix.
+    key: 'need_block',
+    test: (e) => {
+      const m = /expected an indented block after .* on line (\d+)/.exec(e.message);
+      return m && Number(m[1]) === e.line ? {} : null;
+    },
   },
   {
     key: 'need_indent',
@@ -49,6 +74,37 @@ export const PATTERNS = [
     },
   },
   {
+    key: 'print_no_brackets',
+    test: (e) => (/Missing parentheses in call to 'print'/.test(e.message) ? {} : null),
+  },
+  {
+    // Curly quotes, full-width brackets and similar look-alikes.
+    key: 'bad_char',
+    test: (e) => {
+      const m = /invalid character '(.+?)' \(U\+[0-9A-Fa-f]+\)/u.exec(e.message);
+      return m ? { char: m[1] } : null;
+    },
+  },
+  {
+    // Non-breaking spaces and other invisible characters.
+    key: 'bad_hidden_char',
+    test: (e) => (/invalid non-printable character/.test(e.message) ? {} : null),
+  },
+  {
+    key: 'unmatched_bracket',
+    test: (e) => {
+      const m = /unmatched '([)\]}])'/.exec(e.message);
+      return m ? { char: m[1] } : null;
+    },
+  },
+  {
+    key: 'mismatched_bracket',
+    test: (e) => {
+      const m = /closing parenthesis '(.)' does not match opening parenthesis '(.)'/.exec(e.message);
+      return m ? { close: m[1], open: m[2], expect: CLOSERS[m[2]] ?? m[1] } : null;
+    },
+  },
+  {
     key: 'unclosed_quote',
     test: (e) =>
       /unterminated (?:triple-quoted )?string literal/.test(e.message) ? {} : null,
@@ -56,6 +112,19 @@ export const PATTERNS = [
   {
     key: 'assign_in_condition',
     test: (e) => (/Maybe you meant '==' /.test(e.message) ? {} : null),
+  },
+  {
+    // `print(Nasi Lemak)`, `print("a" 3)`: words without quotes or a missing comma.
+    key: 'forgot_comma',
+    test: (e) => (/Perhaps you forgot a comma/.test(e.message) ? {} : null),
+  },
+  {
+    // `else:` / `elif` that does not line up with its `if` just says "invalid syntax".
+    key: 'else_alignment',
+    test: (e) =>
+      e.type === 'SyntaxError' && e.message === 'invalid syntax' && /^\s*(?:else|elif)\b/.test(sourceLine(e))
+        ? {}
+        : null,
   },
   {
     key: 'missing_colon',
@@ -82,5 +151,7 @@ export const PATTERNS = [
       return m && (m[1] === 'str' || m[2] === 'str') ? {} : null;
     },
   },
+  { key: 'index_error', test: (e) => (e.type === 'IndexError' ? {} : null) },
+  { key: 'recursion', test: (e) => (e.type === 'RecursionError' ? {} : null) },
   { key: 'zero_division', test: (e) => (e.type === 'ZeroDivisionError' ? {} : null) },
 ];

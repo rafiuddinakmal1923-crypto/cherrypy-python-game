@@ -33,5 +33,13 @@ and HEAD, sends the right `Content-Type` (including `application/wasm`),
 refuses paths that escape the `app` folder (403), and stops with Ctrl+C or by
 closing its window.
 
+`start.bat` first checks ports 8080-8082 for a Robo Pak Abu that is already running and
+just opens it (same port, so the browser's saved progress is found). After starting a
+server it waits up to 15 s for it to answer before opening the browser.
+
+Cache headers: hashed files in `assets/` are cached for a year (`immutable`), `pyodide/`
+and other assets for a day, `index.html`, `config.json` and everything else are always
+re-checked (`no-cache`). Send timeout is 10 s.
+
 The bundle script copies `serve.ps1` (and `miniserve.exe` when present) into
 `release/RoboPakAbu-offline/server/`.

@@ -31,13 +31,26 @@ export function worldKey(world) {
 }
 
 /**
- * Top bar context text, e.g. "Dusun · Level 12 of 16".
+ * The map group (index.json world) a level belongs to, falling back to the
+ * level's own scene world.
+ * @param {{worlds?: Array<{id: string, levelIds: number[]}>}|null|undefined} loaded from loadLevels
+ * @param {{id: number, world: string}} level
+ * @returns {string} 'gerai' | 'dusun' | 'pasar'
+ */
+export function groupOf(loaded, level) {
+  return loaded?.worlds?.find((w) => w.levelIds?.includes(level.id))?.id ?? level.world;
+}
+
+/**
+ * Top bar context text, e.g. "Hari Pasar · Level 14 of 16". `group` is the map
+ * group so the header matches the map (levels 14 and 15 are Hari Pasar).
  * @param {{id: number, world: string}} level
  * @param {(key: string, params?: object) => string} t
+ * @param {string} [group] map group id; defaults to the level's world
  * @returns {string}
  */
-export function levelContext(level, t) {
-  return t('level.context', { world: t(worldKey(level.world)), n: level.id, total: TOTAL_LEVELS });
+export function levelContext(level, t, group = level.world) {
+  return t('level.context', { world: t(worldKey(group)), n: level.id, total: TOTAL_LEVELS });
 }
 
 /**
@@ -57,6 +70,18 @@ const CHIP_STATE = {
   failed: { key: 'test.failed', mark: '✕ ' },
   error: { key: 'test.error', mark: '✕ ' },
 };
+
+/**
+ * The two parts of a test chip: the mark (✓ / ✕, decorative) and the words.
+ * @param {{index: number, label: {en?: string, ms?: string}, state: string}} chip from scenarioChips
+ * @param {string} lang
+ * @param {(key: string, params?: object) => string} t
+ * @returns {{mark: string, text: string}} text is "Test 1 · Mixed row: passed"
+ */
+export function chipParts(chip, lang, t) {
+  const s = CHIP_STATE[chip.state] ?? CHIP_STATE.notrun;
+  return { mark: s.mark.trim(), text: t('test.chip', { n: chip.index, label: pickText(chip.label, lang), state: t(s.key) }) };
+}
 
 /**
  * Text for one test chip, e.g. "Test 1 · Mixed row: ✓ passed". The mark
@@ -132,24 +157,49 @@ export function starsText(stars) {
 }
 
 /**
- * Counts whole seconds spent on a screen. take() returns the seconds since
- * the last take (the part of a second left over is kept for next time).
+ * Counts whole seconds spent on a screen, only while it is visible (a hidden
+ * tab or a lunch break adds nothing). take() returns the seconds since the
+ * last take (the part of a second left over is kept for next time).
  * @param {() => number} [now] milliseconds clock (tests pass a fake)
- * @returns {{ take: () => number, elapsed: () => number }}
- *   elapsed: whole seconds since the tracker was created
+ * @param {boolean} [visible] whether counting starts on
+ * @returns {{ take: () => number, elapsed: () => number, setVisible: (v: boolean) => void }}
+ *   elapsed: whole seconds counted since the tracker was created;
+ *   setVisible: call when document.visibilityState changes
  */
-export function createTimeTracker(now = () => Date.now()) {
-  const start = now();
-  let last = start;
+export function createTimeTracker(now = () => Date.now(), visible = true) {
+  let total = 0; // ms counted
+  let mark = now();
+  let taken = 0; // whole seconds already handed out by take()
+  let on = Boolean(visible);
+  const sync = () => {
+    const n = now();
+    if (on && n > mark) total += n - mark;
+    mark = n;
+  };
   return {
     take() {
-      const t = now();
-      const secs = Math.max(0, Math.floor((t - last) / 1000));
-      last += secs * 1000;
+      sync();
+      const secs = Math.floor(total / 1000) - taken;
+      taken += secs;
       return secs;
     },
     elapsed() {
-      return Math.max(0, Math.floor((now() - start) / 1000));
+      sync();
+      return Math.floor(total / 1000);
+    },
+    setVisible(v) {
+      sync();
+      on = Boolean(v);
     },
   };
+}
+
+/**
+ * Whether the screen only previews the level: presenter mode on a level the
+ * student has not unlocked. A preview never writes to the student's record.
+ * @param {boolean} unlocked canOpenLevel(progress, id)
+ * @returns {boolean}
+ */
+export function isPreviewOnly(unlocked) {
+  return unlocked !== true;
 }

@@ -27,9 +27,11 @@ function failedResults(scenarios, error, durationMs = 0) {
  * @param {(text: string) => void} [options.onStatus] Status text from the active worker.
  * @param {(p: {stage: string, pct: number}) => void} [options.onProgress] Loading progress of the active worker.
  * @param {number} [options.timeoutMs=5000] Time limit for one run (all scenarios together).
+ * @param {number} [options.initTimeoutMs=60000] How long a worker may take to load Python before it is
+ *   stopped and `ready` rejects (a later run then starts a fresh worker).
  * @param {() => Worker} [options.workerFactory] Makes a worker (tests pass a fake).
  * @param {string} [options.pyodideUrl] Folder with pyodide.mjs; defaults to ./pyodide/ next to the page.
- * @returns {{ ready: Promise<{version: string}>, run: (code: string, level: {id?: number, api: string[], scenarios: {id: string, setup?: object}[]}) => Promise<object[]>, restart: () => Promise<{version: string}>, dispose: () => void }}
+ * @returns {{ ready: Promise<{version: string}>, compileCheck: (codes: string[]) => Promise<boolean[]>, run: (code: string, level: {id?: number, api: string[], scenarios: {id: string, setup?: object}[]}) => Promise<object[]>, restart: () => Promise<{version: string}>, dispose: () => void }}
  *   `ready` resolves when the first active worker can run code and rejects if
  *   Python could not start (call restart() to try again). `run` resolves with
  *   one Run result per scenario; runs are answered one at a time, in order.
@@ -38,6 +40,7 @@ export function createRunner({
   onStatus,
   onProgress,
   timeoutMs = 5000,
+  initTimeoutMs = 60000,
   workerFactory = defaultWorkerFactory,
   pyodideUrl,
 } = {}) {
@@ -76,6 +79,13 @@ export function createRunner({
         retire(slot, err);
       };
     });
+    // A worker that never finishes loading must not leave the Run button waiting for ever.
+    const initTimer = setTimeout(() => {
+      const err = new Error('Python took too long to start');
+      err.initTimeout = true;
+      kill(slot, err);
+    }, initTimeoutMs);
+    slot.ready.then(() => clearTimeout(initTimer), () => clearTimeout(initTimer));
     slot.ready.catch(() => {}); // a standby's failure is handled when it is promoted
     slot.worker.postMessage({ type: 'init', pyodideUrl: url });
     return slot;
@@ -106,7 +116,7 @@ export function createRunner({
     kill(slot, err);
     if (disposed) return;
     if (slot === active) {
-      active = standby ?? spawn();
+      active = standby && !standby.dead ? standby : spawn();
       standby = null;
       ensureStandby();
     } else if (slot === standby) {
@@ -131,22 +141,26 @@ export function createRunner({
         if (slot === active && !slot.dead) return slot;
       } catch (err) {
         if (disposed) throw new Error('The runner was closed');
-        if (attempt === 2) throw err;
         if (slot === active) retire(slot, err);
+        if (attempt === 2 || err?.initTimeout) throw err;
       }
     }
     throw new Error('Python could not start');
   }
 
-  async function execute(code, level) {
+  /**
+   * Sends one request to the ready worker and waits for its answer.
+   * @param {(runId: number) => object} makeMessage Builds the message for the worker.
+   * @param {(error: object, durationMs?: number) => any} failWith Result to give when the worker cannot answer.
+   */
+  async function request(makeMessage, failWith) {
     if (disposed) throw new Error('The runner was closed');
-    const scenarios = (level?.scenarios ?? []).map((s) => ({ id: s.id, setup: s.setup ?? {} }));
     let slot;
     try {
       slot = await readySlot();
     } catch (err) {
       if (disposed) throw err;
-      return failedResults(scenarios, { type: 'InternalError', message: err.message });
+      return failWith({ type: 'InternalError', message: err.message });
     }
     const runId = nextRunId++;
     return new Promise((resolve) => {
@@ -162,26 +176,42 @@ export function createRunner({
           done(msg.results);
           if (msg.fatal) retire(slot); // Python is broken in that worker: swap it out
         },
-        fail: (err) => done(failedResults(scenarios, { type: 'InternalError', message: err.message })),
+        fail: (err) => done(failWith({ type: 'InternalError', message: err.message })),
       };
       timer = setTimeout(() => {
-        done(failedResults(scenarios, { type: 'Timeout' }, timeoutMs));
+        done(failWith({ type: 'Timeout' }, timeoutMs));
         retire(slot, new Error('Timeout'));
       }, timeoutMs);
       slot.pending = p;
       try {
-        slot.worker.postMessage({
-          type: 'run',
-          runId,
-          levelId: level?.id,
-          code: String(code ?? ''),
-          api: [...(level?.api ?? [])],
-          scenarios,
-        });
+        slot.worker.postMessage(makeMessage(runId));
       } catch (err) {
         p.fail(err);
       }
     });
+  }
+
+  function execute(code, level) {
+    const scenarios = (level?.scenarios ?? []).map((s) => ({ id: s.id, setup: s.setup ?? {} }));
+    return request(
+      (runId) => ({
+        type: 'run',
+        runId,
+        levelId: level?.id,
+        code: String(code ?? ''),
+        api: [...(level?.api ?? [])],
+        scenarios,
+      }),
+      (error, durationMs) => failedResults(scenarios, error, durationMs),
+    );
+  }
+
+  function executeCompile(codes) {
+    const list = codes.map((c) => String(c ?? ''));
+    return request(
+      (runId) => ({ type: 'compile', runId, codes: list }),
+      () => list.map(() => false),
+    );
   }
 
   start();
@@ -199,6 +229,18 @@ export function createRunner({
      */
     run(code, level) {
       const job = queue.then(() => execute(code, level));
+      queue = job.catch(() => {});
+      return job;
+    },
+
+    /**
+     * Checks whether each piece of code is valid Python WITHOUT running it (Python's compile()).
+     * Used by the code download, so no student code is executed and nothing can loop.
+     * @param {string[]} codes Student code, one string per level.
+     * @returns {Promise<boolean[]>} true where the code compiles; all false if Python cannot answer.
+     */
+    compileCheck(codes) {
+      const job = queue.then(() => executeCompile(codes));
       queue = job.catch(() => {});
       return job;
     },

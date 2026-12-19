@@ -4,6 +4,7 @@
   --color-pandan: #1F7A4D;
   --color-pandan-dark: #145A38;
   --color-turmeric: #F2B33D;
+  --color-turmeric-dark: #DB9B1C; /* accent button hover: clearly darker, not pale like a disabled button */
   --color-turmeric-soft: #FDF1D6;
   --color-turmeric-ink: #7A5410;
   --color-ground: #F4F7F1;

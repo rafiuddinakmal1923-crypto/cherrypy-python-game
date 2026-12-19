@@ -121,6 +121,7 @@ export function describeOutcome(outcome, level, { lang, code, t }) {
       lang,
       levelApi: level.api,
       studentNames: namesFromCode(code),
+      concept: level.concept,
     });
     out.line = tr.line;
     out.title = tr.line != null ? t('level.confused', { n: tr.line }) : t('level.confusedNoLine');
@@ -135,6 +136,32 @@ export function describeOutcome(outcome, level, { lang, code, t }) {
     out.title = t('pass.title', { n: level.id });
   }
   return out;
+}
+
+/** Failed runs on a level after which the gentle "Stuck?" line shows. */
+export const STUCK_AFTER_RUNS = 5;
+
+/**
+ * Whether to show the "Stuck? Try a hint, or wave to a facilitator." line.
+ * @param {number} failedRuns failed runs on this level this visit
+ * @returns {boolean}
+ */
+export function showStuckLine(failedRuns) {
+  return Number(failedRuns) >= STUCK_AFTER_RUNS;
+}
+
+/**
+ * One short plain sentence for a screen reader after a run: the title plus the
+ * first sentence of the friendly message (no markdown marks).
+ * @param {object} outcome from runOutcome
+ * @param {{title: string, message: string}} desc from describeOutcome
+ * @returns {string}
+ */
+export function announceText(outcome, desc) {
+  if (outcome?.kind === 'passed') return desc.title;
+  const plain = String(desc.message ?? '').replace(/[`*]/g, '').replace(/\s+/g, ' ').trim();
+  const first = plain.match(/^.*?[.!?](?=\s|$)/)?.[0] ?? plain;
+  return first ? `${desc.title}. ${first}` : desc.title;
 }
 
 /**

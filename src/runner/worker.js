@@ -2,9 +2,10 @@
 // Protocol (SDD §7.1):
 //   page -> worker  { type: 'init', pyodideUrl }
 //                   { type: 'run', runId, levelId, code, api, scenarios: [{ id, setup }] }
+//                   { type: 'compile', runId, codes: [string] }   (syntax check only, nothing runs)
 //   worker -> page  { type: 'progress', stage, pct }  { type: 'status', text }
 //                   { type: 'ready', version }  { type: 'init-error', error }
-//                   { type: 'result', runId, results, fatal? }
+//                   { type: 'result', runId, results, fatal? }   (compile: results = [boolean])
 import { prepare, runScenarios, failedResults } from './core.js';
 
 let pyodide = null;
@@ -36,6 +37,34 @@ function run(msg) {
   }
 }
 
+// Compile-only check: the code is passed as a Python global (JSON text), never pasted into source.
+const COMPILE_CHECK = `
+import json
+def _compiles(src):
+    try:
+        compile(src, "main.py", "exec")
+        return True
+    except BaseException:
+        return False
+json.dumps([_compiles(c) for c in json.loads(_codes_json)])
+`;
+
+function compileCodes(msg) {
+  const codes = Array.isArray(msg.codes) ? msg.codes.map((c) => String(c ?? '')) : [];
+  try {
+    const ns = pyodide.toPy({});
+    try {
+      ns.set('_codes_json', JSON.stringify(codes));
+      const results = JSON.parse(pyodide.runPython(COMPILE_CHECK, { globals: ns }));
+      post({ type: 'result', runId: msg.runId, results });
+    } finally {
+      ns.destroy();
+    }
+  } catch (err) {
+    post({ type: 'result', runId: msg.runId, results: codes.map(() => false), fatal: true });
+  }
+}
+
 self.onmessage = async (event) => {
   const msg = event.data;
 
@@ -50,17 +79,21 @@ self.onmessage = async (event) => {
     return;
   }
 
-  if (msg.type === 'run') {
+  if (msg.type === 'run' || msg.type === 'compile') {
     if (!pyodide) {
       try {
         if (!starting) throw new Error('Python was not started');
         await starting;
       } catch (err) {
         const error = { type: 'InternalError', message: String(err?.message || err) };
-        post({ type: 'result', runId: msg.runId, results: failedResults(msg.scenarios, error), fatal: true });
+        const results = msg.type === 'compile'
+          ? (msg.codes ?? []).map(() => false)
+          : failedResults(msg.scenarios, error);
+        post({ type: 'result', runId: msg.runId, results, fatal: true });
         return;
       }
     }
-    run(msg);
+    if (msg.type === 'compile') compileCodes(msg);
+    else run(msg);
   }
 };

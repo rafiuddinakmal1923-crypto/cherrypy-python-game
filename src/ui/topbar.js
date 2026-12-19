@@ -2,6 +2,10 @@
 // EN/BM toggle, and "Switch student" (map) or a Map link (level screen).
 import { t, onLangChange } from '../i18n/i18n.js';
 import { createLangToggle } from './lang-toggle.js';
+import { DEFAULT_IDS } from '../store/unlock.js';
+
+/** Stars on offer: three per level (Passed, Short code, Bonus). */
+export const TOTAL_STARS = DEFAULT_IDS.length * 3;
 
 /**
  * Total stars earned across all levels of a progress object.
@@ -24,10 +28,10 @@ export function starTotal(progress) {
  * @param {() => string} [opts.context] text after the brand, re-read on every refresh
  * @param {boolean} [opts.showSwitch] show "Switch student" (default true)
  * @param {boolean} [opts.showMap] show a Map link to '#/map' (default false)
- * @param {number} [opts.starsTotal] stars on offer; shows "<n> / <total> stars" (map)
+ * @param {number} [opts.starsTotal] stars on offer (default: all levels); always shows "<n> / <total> stars"
  * @returns {{ el: HTMLElement, refresh: () => void, destroy: () => void }}
  */
-export function createTopbar(ctx, { context = () => '', showSwitch = true, showMap = false, starsTotal } = {}) {
+export function createTopbar(ctx, { context = () => '', showSwitch = true, showMap = false, starsTotal = TOTAL_STARS } = {}) {
   const el = document.createElement('header');
   el.className = 'topbar';
   el.innerHTML = `
@@ -57,7 +61,7 @@ export function createTopbar(ctx, { context = () => '', showSwitch = true, showM
     if (mapLink) mapLink.textContent = t('topbar.map');
     ctxEl.textContent = context();
     const n = starTotal(ctx.store.progress);
-    starsEl.textContent = starsTotal ? t('topbar.starsOf', { n, total: starsTotal }) : t('topbar.stars', { n });
+    starsEl.textContent = t('topbar.starsOf', { n, total: starsTotal });
   }
 
   refresh();

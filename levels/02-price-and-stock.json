@@ -32,16 +32,33 @@
   ],
   "checks": [
     {
+      "rule": "var_type",
+      "name": "price",
+      "type": "int",
+      "reason": "price_not_number"
+    },
+    {
       "rule": "var_equals",
       "name": "price",
       "value": 3,
       "reason": "price_wrong"
     },
     {
+      "rule": "var_type",
+      "name": "stock",
+      "type": "int",
+      "reason": "stock_not_number"
+    },
+    {
       "rule": "var_equals",
       "name": "stock",
       "value": 20,
       "reason": "stock_wrong"
+    },
+    {
+      "rule": "stdout_contains",
+      "text": "3",
+      "reason": "print_price"
     },
     {
       "rule": "stdout_contains",
@@ -87,6 +104,26 @@
     {
       "code": "price = 3\nstock = 2\nprint(price)\nprint(stock)\n",
       "expectFail": "stock_wrong"
+    },
+    {
+      "code": "price = \"3\"\nstock = 20\nprint(price)\nprint(stock)\n",
+      "expectFail": "price_not_number"
+    },
+    {
+      "code": "price = 3\nstock = \"20\"\nprint(price)\nprint(stock)\n",
+      "expectFail": "stock_not_number"
+    },
+    {
+      "code": "price = 3\nstock = 20\nprint(\"price\")\nprint(\"stock\")\n",
+      "expectFail": "print_price"
+    },
+    {
+      "code": "price = 3\nstock = 20\nprint(price)\nprint(\"stock\")\n",
+      "expectFail": "print_both"
+    },
+    {
+      "code": "price = 3\nstock = 20\nprint(price)\n",
+      "expectFail": "print_both"
     }
   ],
   "reasons": {
@@ -99,12 +136,24 @@
       "ms": "`stock` sepatutnya 20."
     },
     "print_both": {
-      "en": "Print `stock` too, so Pak Abu can see it.",
-      "ms": "Print `stock` juga supaya Pak Abu boleh nampak."
+      "en": "Robo did not show the number 20. Print `stock` without quotes: `print(stock)`.",
+      "ms": "Robo tak tunjuk nombor 20. Print `stock` tanpa tanda petik: `print(stock)`."
     },
     "bonus_owner": {
       "en": "Make `owner = \"Pak Abu\"` (text needs quotes).",
       "ms": "Buat `owner = \"Pak Abu\"` (teks perlu tanda petik)."
+    },
+    "price_not_number": {
+      "en": "`price` should be the number 3. A number inside quotes is text, so write 3 without quotes.",
+      "ms": "`price` sepatutnya nombor 3. Nombor dalam tanda petik jadi teks, jadi tulis 3 tanpa tanda petik."
+    },
+    "stock_not_number": {
+      "en": "`stock` should be the number 20. A number inside quotes is text, so write 20 without quotes.",
+      "ms": "`stock` sepatutnya nombor 20. Nombor dalam tanda petik jadi teks, jadi tulis 20 tanpa tanda petik."
+    },
+    "print_price": {
+      "en": "Robo did not show the number 3. `print(\"price\")` shows the word. Take the quotes off to show what `price` holds: `print(price)`.",
+      "ms": "Robo tak tunjuk nombor 3. `print(\"price\")` tunjuk perkataan. Buang tanda petik untuk tunjuk isi `price`: `print(price)`."
     }
   }
 }

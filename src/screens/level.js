@@ -15,23 +15,23 @@ import {
   pakAbuAvatar, roboConfused, roboHappy, roboCelebrates, starBig, iconCheck, iconClock, iconChevronDown, iconMedal,
 } from '../ui/art.js';
 import { awardBadges } from '../store/badges.js';
+import { canOpenLevel } from '../store/unlock.js';
+import { MAX_CODE } from '../store/store.js';
 import { downloadText } from '../store/download.js';
 import { badgeLine, needsCheckpoint } from './map-view.js';
 import {
-  pickText, scenarioChips, runOutcome, describeOutcome, applyRun,
+  pickText, scenarioChips, runOutcome, describeOutcome, applyRun, showStuckLine, announceText,
 } from './level-logic.js';
 import { createGameView } from '../game/renderer.js';
 import {
-  parseLevelId, levelContext, initialCode, chipText, hintPanelState, passRows, nextLevelHash,
-  createTimeTracker, worldKey,
+  parseLevelId, levelContext, initialCode, chipParts, hintPanelState, passRows, nextLevelHash,
+  createTimeTracker, worldKey, isPreviewOnly, groupOf,
 } from './level-view.js';
 
 /** How often time on the level is added to the store while the screen is open. */
 const TIME_SAVE_MS = 30_000;
 /** Longest wait for the replay before the Level passed dialog opens anyway. */
 const PASS_WAIT_MS = 6_000;
-/** How long the Checkpoint dialog shows "saved" before moving on. */
-const SAVED_PAUSE_MS = 1_200;
 
 let current = null; // the live screen instance: { alive, cleanups }
 let speed = 1; // replay speed (1 or 2); kept across levels
@@ -43,6 +43,11 @@ function setKey(el, key, params) {
   if (params) el.setAttribute('data-i18n-params', JSON.stringify(params));
   else el.removeAttribute('data-i18n-params');
   el.textContent = t(key, params);
+}
+
+/** Python code is English even when the interface is BM (screen readers pronounce it right). */
+function markEnglish(container) {
+  for (const el of container.querySelectorAll('code, pre')) el.setAttribute('lang', 'en');
 }
 
 /** Friendly screen when the level file could not be loaded. */
@@ -90,21 +95,36 @@ export async function render(root, ctx, params = {}) {
 
   const key = String(level.id);
   const sid = store.progress.student.id;
-  const sameStudent = () => store.progress?.student?.id === sid;
+  // Presenter mode on a level the student has not unlocked: a read-only preview.
+  // Nothing (code, runs, hints, time, passes) is written to the student's record.
+  const readOnly = isPreviewOnly(canOpenLevel(store.progress, level.id));
+  const sameStudent = () => !readOnly && store.progress?.student?.id === sid;
   /** The stored entry, read fresh each time (a run replaces the object). */
   const entry = () => (sameStudent() ? store.progress.levels?.[key] ?? null : null);
+  let previewHints = 0; // hints opened in a preview (kept in memory only)
 
   // Create the entry on first open and note when it was first opened.
-  store.level(level.id);
-  if (!entry()?.firstOpenedAt) {
-    const nowIso = new Date().toISOString();
-    store.update((p) => {
-      if (p.levels[key]) p.levels[key].firstOpenedAt = nowIso;
-    });
+  if (!readOnly) {
+    store.level(level.id);
+    if (!entry()?.firstOpenedAt) {
+      const nowIso = new Date().toISOString();
+      store.update((p) => {
+        if (p.levels[key]) p.levels[key].firstOpenedAt = nowIso;
+      });
+    }
   }
 
   // State for this visit.
-  const clock = createTimeTracker();
+  const clock = createTimeTracker(undefined, document.visibilityState !== 'hidden');
+  const onVisibility = () => clock.setVisible(document.visibilityState !== 'hidden');
+  document.addEventListener('visibilitychange', onVisibility);
+  inst.cleanups.push(() => document.removeEventListener('visibilitychange', onVisibility));
+  // Whether the last save worked (the pass dialog tells the truth about it).
+  let saveOk = typeof store.saveOk === 'function' ? store.saveOk() : true;
+  inst.cleanups.push(store.onSaveState(({ ok }) => {
+    saveOk = ok;
+    passDialog?.fill();
+  }));
   let failedRuns = 0;
   let running = false;
   let last = null; // { outcome, code, newly, results } of the last run, or { internal: true }
@@ -118,7 +138,7 @@ export async function render(root, ctx, params = {}) {
   screen.className = 'screen level';
   screen.dataset.world = level.world;
 
-  const topbar = createTopbar(ctx, { context: () => levelContext(level, t), showSwitch: false, showMap: true });
+  const topbar = createTopbar(ctx, { context: () => levelContext(level, t, groupOf(loaded, level)), showSwitch: false, showMap: true });
   inst.cleanups.push(topbar.destroy);
 
   const api = Array.isArray(level.api) ? level.api : [];
@@ -136,6 +156,8 @@ export async function render(root, ctx, params = {}) {
         <div class="story__more" id="story-more">
           <p class="story__story"></p>
           <p class="story__task"></p>
+          <p class="story__bonus" hidden></p>
+          <p class="story__preview" hidden data-i18n="level.previewNote"></p>
         </div>
       </div>
       <button type="button" class="btn btn-secondary story__hint" aria-expanded="false" aria-controls="hints-panel"></button>
@@ -144,13 +166,13 @@ export async function render(root, ctx, params = {}) {
     <section class="hints" id="hints-panel" aria-labelledby="hints-title" hidden>
       <div class="hints__head">
         <h2 class="hints__title" id="hints-title" data-i18n="hints.title"></h2>
+        <div class="hints__foot">
+          <button type="button" class="btn btn-secondary hints__next" data-i18n="hints.next"></button>
+          <p class="hints__note"></p>
+        </div>
         <button type="button" class="link-button hints__close" data-i18n="hints.close"></button>
       </div>
       <ol class="hints__list"></ol>
-      <div class="hints__foot">
-        <button type="button" class="btn btn-secondary hints__next" data-i18n="hints.next"></button>
-        <p class="hints__note"></p>
-      </div>
     </section>
     <div class="workspace">
       <section class="editor-panel">
@@ -158,10 +180,11 @@ export async function render(root, ctx, params = {}) {
           <span class="editor-panel__file code">main.py</span>
           <span class="editor-panel__spacer"></span>
           <button type="button" class="btn btn-code editor-panel__reset" data-i18n="level.reset"></button>
-          <button type="button" class="btn btn-accent editor-panel__run"></button>
+          <button type="button" class="btn btn-accent editor-panel__run" aria-keyshortcuts="Control+Enter Meta+Enter"></button>
         </div>
         <div class="editor-panel__code"></div>
         <p class="sr-only" id="editor-keys" data-i18n="level.editorKeys"></p>
+        <p class="editor-panel__keys" aria-hidden="true" data-i18n="level.keysHint"></p>
         <p class="editor-panel__foot">
           <span class="editor-panel__knows" data-i18n="level.robotKnows"></span>
           ${api.map((name) => `<code class="editor-panel__fn">${escapeHtml(name)}()</code>`).join(' ')}
@@ -182,7 +205,7 @@ export async function render(root, ctx, params = {}) {
             <canvas class="game-card__canvas" width="660" height="203"></canvas>
           </div>
         </section>
-        <section class="card output-card" aria-labelledby="output-title" aria-live="polite">
+        <section class="card output-card" aria-labelledby="output-title">
           <h2 class="output-card__label" id="output-title" data-i18n="level.output"></h2>
           <div class="output-card__scroll">
             <p class="output-card__empty"></p>
@@ -201,10 +224,12 @@ export async function render(root, ctx, params = {}) {
               </div>
             </div>
             <ul class="chips" data-i18n-aria="level.tests"></ul>
+            <p class="output-card__stuck" hidden></p>
           </div>
         </section>
       </div>
-    </div>`;
+    </div>
+    <p class="sr-only" role="status" id="run-status"></p>`;
   screen.append(topbar.el, body);
   root.append(screen);
 
@@ -234,6 +259,9 @@ export async function render(root, ctx, params = {}) {
   const msgToggle = $('.message__toggle');
   const msgRaw = $('.message__raw');
   const chipsEl = $('.chips');
+  const stuckEl = $('.output-card__stuck');
+  const bonusEl = $('.story__bonus');
+  const runStatus = $('#run-status');
   const speedBtns = [...body.querySelectorAll('.speed__btn')];
 
   // ---------- Editor ----------
@@ -247,6 +275,10 @@ export async function render(root, ctx, params = {}) {
     doc: initialCode(entry(), level),
     onChange: saveCode,
     label: t('level.editorLabel'),
+    maxLength: MAX_CODE,
+    onTooLong: () => {
+      ctx.toast?.('level.codeTooLong', { n: MAX_CODE.toLocaleString('en') });
+    },
   });
   inst.cleanups.push(() => editor.destroy());
   // Ctrl+Enter runs (captured before CodeMirror's own Mod-Enter).
@@ -255,8 +287,23 @@ export async function render(root, ctx, params = {}) {
       e.preventDefault();
       e.stopPropagation();
       run();
+      return;
     }
+    // Esc leaves Tab free to move focus until the next other key (no 2 s timer).
+    if (e.key === 'Escape') editor.view.setTabFocusMode(true);
+    else if (e.key !== 'Tab' && e.key !== 'Shift') editor.view.setTabFocusMode(false);
   }, true);
+  codeHost.addEventListener('focusout', () => editor.view.setTabFocusMode(false));
+  // Ctrl+Enter also works from anywhere on the screen outside the editor and dialogs.
+  const onGlobalRun = (e) => {
+    if (!((e.ctrlKey || e.metaKey) && e.key === 'Enter')) return;
+    if (codeHost.contains(e.target) || document.querySelector('.modal-scrim')) return;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName ?? '')) return;
+    e.preventDefault();
+    run();
+  };
+  document.addEventListener('keydown', onGlobalRun);
+  inst.cleanups.push(() => document.removeEventListener('keydown', onGlobalRun));
 
   resetBtn.addEventListener('click', () => {
     if (!window.confirm(t('level.resetConfirm'))) return;
@@ -271,6 +318,14 @@ export async function render(root, ctx, params = {}) {
     $('.story__title').textContent = pickText(level.title, lang);
     $('.story__story').textContent = pickText(level.story, lang);
     $('.story__task').innerHTML = renderInline(pickText(level.task, lang));
+    // Once passed, the bonus task stays in view until its star is earned (D10).
+    const stars = entry()?.stars ?? {};
+    const bonusTask = pickText(level.bonus?.task, lang);
+    const showBonus = Boolean(stars.passed && !stars.bonus && bonusTask);
+    bonusEl.hidden = !showBonus;
+    bonusEl.innerHTML = showBonus ? `<strong>${escapeHtml(t('level.bonusLine'))}</strong> ${renderInline(bonusTask)}` : '';
+    $('.story__preview').hidden = !readOnly;
+    markEnglish(strip);
     strip.dataset.collapsed = String(storyCollapsed);
     foldBtn.setAttribute('aria-expanded', String(!storyCollapsed));
     foldBtn.setAttribute('aria-label', t(storyCollapsed ? 'level.storyShow' : 'level.storyHide'));
@@ -284,7 +339,7 @@ export async function render(root, ctx, params = {}) {
   });
 
   // ---------- Hints (FR-22) ----------
-  const hintState = () => hintPanelState({ hintsUsed: entry()?.hintsUsed ?? 0, failedRuns, secondsOpen: clock.elapsed() });
+  const hintState = () => hintPanelState({ hintsUsed: readOnly ? previewHints : entry()?.hintsUsed ?? 0, failedRuns, secondsOpen: clock.elapsed() });
 
   function renderHintFoot() {
     const s = hintState();
@@ -306,17 +361,21 @@ export async function render(root, ctx, params = {}) {
         <div class="hint__text">${renderMini(pickText(h, lang))}</div>
       </li>`).join('');
     hintsList.scrollTop = scroll;
+    markEnglish(hintsList);
     hintBtn.setAttribute('aria-expanded', String(!hintsPanel.hidden));
     renderHintFoot();
   }
 
   function openNextHint() {
     const s = hintState();
-    if (!s.canOpenNext || !sameStudent()) return;
-    store.update((p) => {
-      const e = p.levels[key];
-      if (e) e.hintsUsed = Math.min(3, (e.hintsUsed ?? 0) + 1);
-    });
+    if (!s.canOpenNext || (!readOnly && !sameStudent())) return;
+    if (readOnly) previewHints = Math.min(3, previewHints + 1);
+    else {
+      store.update((p) => {
+        const e = p.levels[key];
+        if (e) e.hintsUsed = Math.min(3, (e.hintsUsed ?? 0) + 1);
+      });
+    }
     renderHints();
     const items = hintsList.querySelectorAll('.hint');
     const newest = items[items.length - 1];
@@ -406,6 +465,13 @@ export async function render(root, ctx, params = {}) {
     msgToggle.textContent = t(rawOpen ? 'level.hidePython' : 'level.showPython');
     msgRaw.textContent = raw;
     msgRaw.hidden = !(rawOpen && raw !== '');
+    markEnglish(msg);
+  }
+
+  /** Chip content: the ✓/✕ mark is decorative, the words carry the state. */
+  function chipHtml(c, lang) {
+    const { mark, text } = chipParts(c, lang, t);
+    return `${mark ? `<span class="chip__mark" aria-hidden="true">${mark}</span> ` : ''}${escapeHtml(text)}`;
   }
 
   function renderOutput() {
@@ -417,6 +483,7 @@ export async function render(root, ctx, params = {}) {
     const stdout = outcome?.stdout ?? '';
     stdoutBox.hidden = stdout.trim() === '';
     stdoutText.textContent = stdout.replace(/\n$/, '');
+    stdoutText.setAttribute('lang', 'en');
 
     msg.hidden = true;
     if (last?.internal) {
@@ -426,7 +493,8 @@ export async function render(root, ctx, params = {}) {
       if (outcome.kind === 'error') {
         showMessage('alert', { title: d.title, html: renderInline(d.message), raw: d.raw ?? '' });
       } else if (outcome.kind === 'notyet') {
-        showMessage('alert', { title: d.title, html: renderInline(d.message), scenario: d.scenarioLabel });
+        // The test chip below names the test, so the card doesn't repeat it.
+        showMessage('alert', { title: d.title, html: renderInline(d.message) });
       } else {
         showMessage('ok', { title: d.title, html: escapeHtml(t('pass.summary')) });
       }
@@ -440,7 +508,9 @@ export async function render(root, ctx, params = {}) {
     const chips = outcome?.chips ?? scenarioChips(level, '', null);
     const focusedId = document.activeElement?.closest?.('.chip')?.dataset.id;
     chipsEl.innerHTML = chips.map((c) => `
-      <li class="chips__item"><button type="button" class="chip" data-id="${escapeHtml(c.id)}" data-state="${c.state}" aria-pressed="false" title="${escapeHtml(t('game.showTest'))}">${escapeHtml(chipText(c, lang, t))}</button></li>`).join('');
+      <li class="chips__item"><button type="button" class="chip" data-id="${escapeHtml(c.id)}" data-state="${c.state}" aria-pressed="false">${chipHtml(c, lang)}</button></li>`).join('');
+    stuckEl.hidden = !(showStuckLine(failedRuns) && outcome && outcome.kind !== 'passed');
+    stuckEl.textContent = stuckEl.hidden ? '' : t('level.stuck');
     syncChips();
     if (focusedId) [...chipsEl.querySelectorAll('.chip')].find((b) => b.dataset.id === focusedId)?.focus({ preventScroll: true });
     outScroll.scrollTop = scroll;
@@ -503,9 +573,19 @@ export async function render(root, ctx, params = {}) {
     cancelPendingPass();
     const openNow = () => {
       cancelPendingPass();
-      if (inst.alive && !passDialog && last?.outcome?.kind === 'passed') openPassDialog();
+      // Not if the student has started editing since Run: the dialog would grab their keys.
+      if (inst.alive && !passDialog && last?.outcome?.kind === 'passed' && editor.getCode() === last.code) openPassDialog();
     };
     pendingPass = { timer: setTimeout(openNow, PASS_WAIT_MS), off: game.onDone(openNow) };
+  }
+
+  /** One short sentence for screen readers per run (the Output card is not a live region). */
+  function announce(desc, outcome) {
+    const text = desc ? announceText(outcome, desc) : t('level.runFailed');
+    runStatus.textContent = '';
+    setTimeout(() => {
+      if (inst.alive) runStatus.textContent = text;
+    }, 50);
   }
 
   async function run() {
@@ -548,8 +628,10 @@ export async function render(root, ctx, params = {}) {
     }
     syncRun();
     renderOutput();
+    renderStory();
     showScenario(outcome?.shownScenarioId ?? shownId);
     renderHintFoot();
+    announce(outcome ? describeOutcome(outcome, level, { lang: getLang(), code, t }) : null, outcome);
 
     if (outcome?.kind === 'error') {
       const d = describeOutcome(outcome, level, { lang: getLang(), code, t });
@@ -607,7 +689,11 @@ export async function render(root, ctx, params = {}) {
       bonusBtn.textContent = t('pass.tryBonus');
       bonusBtn.hidden = Boolean(stars.bonus);
       dialog.querySelector('.pass-modal__next-text').textContent = t(level.id >= 16 ? 'pass.toMap' : 'pass.next');
-      dialog.querySelector('.pass-modal__saved span').textContent = t('pass.saved');
+      const savedEl = dialog.querySelector('.pass-modal__saved');
+      const ok = readOnly ? false : typeof store.saveOk === 'function' ? store.saveOk() : saveOk;
+      savedEl.querySelector('span').textContent = readOnly ? t('level.previewNote') : t(ok ? 'pass.saved' : 'pass.saveFailed');
+      savedEl.dataset.ok = String(ok);
+      savedEl.querySelector('.icon')?.toggleAttribute('hidden', !ok);
     }
     fill();
 
@@ -628,7 +714,7 @@ export async function render(root, ctx, params = {}) {
     });
     nextBtn.addEventListener('click', () => {
       handle.close('action', null);
-      if (needsCheckpoint(level)) openCheckpointDialog();
+      if (needsCheckpoint(level) && !readOnly) openCheckpointDialog();
       else ctx.go(nextLevelHash(level.id));
     });
   }
@@ -657,7 +743,7 @@ export async function render(root, ctx, params = {}) {
       dialog.querySelector('.small-dialog__title').textContent = t('checkpoint.title');
       dialog.querySelector('.checkpoint-dialog__body').textContent = t('checkpoint.body');
       saveBtn.textContent = t('checkpoint.save');
-      laterBtn.textContent = t('checkpoint.later');
+      laterBtn.textContent = t(saved ? 'checkpoint.continue' : 'checkpoint.later');
       savedEl.innerHTML = saved ? `${iconCheck(18)}<span>${escapeHtml(t('backup.saved'))}</span>` : '';
       savedEl.classList.toggle('checkpoint-dialog__saved--shown', saved);
     }
@@ -666,7 +752,6 @@ export async function render(root, ctx, params = {}) {
     /** Move on to the next level (or the map after the last one). */
     function proceed() {
       if (!checkpointDialog) return;
-      clearTimeout(checkpointDialog.timer);
       checkpointDialog.handle.close('action', null);
       ctx.go(nextLevelHash(level.id));
     }
@@ -676,15 +761,12 @@ export async function render(root, ctx, params = {}) {
       labelledBy: 'checkpoint-title',
       initialFocus: saveBtn,
       returnFocus: () => runBtn,
-      onClose: (reason) => {
-        const wasOpen = checkpointDialog;
-        if (wasOpen) clearTimeout(wasOpen.timer);
+      onClose: () => {
+        // Esc just closes the dialog: the student stays on the level (no auto-advance).
         checkpointDialog = null;
-        // Esc means Later: carry on to the next level.
-        if (reason === 'escape' && wasOpen && inst.alive) ctx.go(nextLevelHash(level.id));
       },
     });
-    checkpointDialog = { handle, fill, timer: null };
+    checkpointDialog = { handle, fill };
 
     laterBtn.addEventListener('click', proceed);
     saveBtn.addEventListener('click', () => {
@@ -692,16 +774,15 @@ export async function render(root, ctx, params = {}) {
       store.flush();
       const backup = store.exportBackup();
       if (backup) downloadText(backup.fileName, backup.text);
+      if (typeof store.markBackupSaved === 'function') store.markBackupSaved();
       saved = true;
       saveBtn.disabled = true;
       fill();
       laterBtn.focus();
-      if (checkpointDialog) checkpointDialog.timer = setTimeout(proceed, SAVED_PAUSE_MS);
     });
   }
   inst.cleanups.push(() => {
     if (!checkpointDialog) return;
-    clearTimeout(checkpointDialog.timer);
     const h = checkpointDialog.handle;
     checkpointDialog = null;
     h.close('action', null);

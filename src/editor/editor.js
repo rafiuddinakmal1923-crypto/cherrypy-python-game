@@ -189,11 +189,18 @@ const theme = EditorView.theme(
 
 /**
  * Every extension the editor uses. Pure state (no DOM), so it can be tested in Node.
- * @param {{ onChange?: (code: string) => void, label?: string }} [options]
+ * @param {{ onChange?: (code: string) => void, label?: string, maxLength?: number, onTooLong?: () => void }} [options]
  * @returns {import('@codemirror/state').Extension[]}
  */
-export function editorExtensions({ onChange, label = 'Python code' } = {}) {
+export function editorExtensions({ onChange, label = 'Python code', maxLength, onTooLong } = {}) {
   return [
+    // Refuse input that would make the code longer than maxLength (pastes included).
+    ...(maxLength > 0 ? [EditorState.transactionFilter.of((tr) => {
+      if (!tr.docChanged || tr.newDoc.length <= maxLength) return tr;
+      if (tr.newDoc.length <= tr.startState.doc.length) return tr; // shrinking is always fine
+      onTooLong?.();
+      return [];
+    })] : []),
     lineNumbers(),
     history(),
     drawSelection(),
@@ -209,6 +216,7 @@ export function editorExtensions({ onChange, label = 'Python code' } = {}) {
     theme,
     EditorView.contentAttributes.of({
       'aria-label': label,
+      lang: 'en', // Python code is English even when the interface is BM
       spellcheck: 'false',
       autocorrect: 'off',
       autocapitalize: 'off',
@@ -224,7 +232,7 @@ export function editorExtensions({ onChange, label = 'Python code' } = {}) {
 /**
  * Create the Python editor inside `parent`.
  * @param {HTMLElement} parent
- * @param {{ doc?: string, onChange?: (code: string) => void, label?: string }} [options]
+ * @param {{ doc?: string, onChange?: (code: string) => void, label?: string, maxLength?: number, onTooLong?: () => void }} [options]
  * @returns {{
  *   view: EditorView,
  *   getCode: () => string,
@@ -234,10 +242,10 @@ export function editorExtensions({ onChange, label = 'Python code' } = {}) {
  *   destroy: () => void
  * }}
  */
-export function createEditor(parent, { doc = '', onChange, label = 'Python code' } = {}) {
+export function createEditor(parent, { doc = '', onChange, label = 'Python code', maxLength, onTooLong } = {}) {
   const view = new EditorView({
     parent,
-    state: EditorState.create({ doc, extensions: editorExtensions({ onChange, label }) }),
+    state: EditorState.create({ doc, extensions: editorExtensions({ onChange, label, maxLength, onTooLong }) }),
   });
 
   return {

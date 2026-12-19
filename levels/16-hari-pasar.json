@@ -14,8 +14,8 @@
     "ms": "Hari pasar! Mula-mula Robo tuai hasil dusun. Kemudian dia jual durian di gerai RM15 sebiji, tapi hanya kepada pelanggan yang cukup duit."
   },
   "task": {
-    "en": "Part 1: walk 10 trees and count the ripe durian you pick in `durian`. Part 2: while you still have durian, serve each customer who can pay, and add RM15 to `takings`.",
-    "ms": "Bahagian 1: jalan 10 pokok dan kira durian masak yang dipetik dalam `durian`. Bahagian 2: selagi masih ada durian, layan pelanggan yang mampu bayar, dan tambah RM15 kepada `takings`."
+    "en": "Part 1: walk 10 trees. Pick the ripe durian and count them in `durian`. Part 2: while you still have durian, call `next_customer()`. Serve each customer who can pay. Add RM15 to `takings` for each sale.",
+    "ms": "Bahagian 1: jalan 10 pokok. Petik durian masak dan kira dalam `durian`. Bahagian 2: selagi masih ada durian, panggil `next_customer()`. Layan pelanggan yang mampu bayar. Tambah RM15 kepada `takings` bagi setiap jualan."
   },
   "api": [
     "print",
@@ -173,8 +173,8 @@
       "ms": "Dalam Bahagian 2: `if money >= 15:` kemudian `serve(\"durian\", 1)`, tolak 1 daripada `durian`, dan tambah 15 kepada `takings`."
     },
     {
-      "en": "Part 2:\n```\nwhile durian > 0:\n    money = next_customer()\n    if money >= 15:\n        serve(\"durian\", 1)\n        durian = durian - 1\n        takings = takings + 15\n```",
-      "ms": "Bahagian 2:\n```\nwhile durian > 0:\n    money = next_customer()\n    if money >= 15:\n        serve(\"durian\", 1)\n        durian = durian - 1\n        takings = takings + 15\n```"
+      "en": "Part 2 only. Keep Part 1, `takings = 0` and the last `print`. Replace the old `while` block with:\n```\nwhile durian > 0:\n    money = next_customer()\n    if money >= 15:\n        serve(\"durian\", 1)\n        durian = durian - 1\n        takings = takings + 15\n```",
+      "ms": "Bahagian 2 sahaja. Biarkan Bahagian 1, `takings = 0` dan `print` terakhir. Ganti blok `while` lama dengan:\n```\nwhile durian > 0:\n    money = next_customer()\n    if money >= 15:\n        serve(\"durian\", 1)\n        durian = durian - 1\n        takings = takings + 15\n```"
     }
   ],
   "solution": "# Part 1: harvest the dusun\ndurian = 0\nfor i in range(10):\n    move()\n    if is_ripe():\n        pick()\n        durian = durian + 1\n\n# Part 2: sell at the gerai (RM15 each)\ntakings = 0\nwhile durian > 0:\n    money = next_customer()\n    if money >= 15:\n        serve(\"durian\", 1)\n        durian = durian - 1\n        takings = takings + 15\n\nprint(\"Takings: RM\", takings)\n",

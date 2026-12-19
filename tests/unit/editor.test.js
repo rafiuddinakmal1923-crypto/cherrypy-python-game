@@ -156,3 +156,14 @@ describe('editing behaviour', () => {
     expect(next.doc.toString()).toBe('for i in range(3):\n    if i:\n        ');
   });
 });
+
+describe('maxLength', () => {
+  it('refuses input that would pass the limit, and reports it', () => {
+    let told = 0;
+    const st = EditorState.create({ doc: 'abc', extensions: editorExtensions({ maxLength: 5, onTooLong: () => told++ }) });
+    const refused = st.update({ changes: { from: 3, insert: 'defg' } });
+    expect(refused.state.doc.toString()).toBe('abc');
+    expect(told).toBe(1);
+    expect(st.update({ changes: { from: 3, insert: 'de' } }).state.doc.toString()).toBe('abcde');
+  });
+});

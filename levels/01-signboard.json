@@ -13,8 +13,8 @@
     "ms": "Pak Abu nak buka gerai nasi lemak pagi ini, tapi papan tandanya masih kosong!"
   },
   "task": {
-    "en": "Use `print()` to show the sign: Nasi Lemak RM3",
-    "ms": "Guna `print()` untuk paparkan papan tanda: Nasi Lemak RM3"
+    "en": "Use `print()` to show this sign exactly: Nasi Lemak RM3. Copy the spaces too: there is no space in RM3. Capital letters don't matter.",
+    "ms": "Guna `print()` untuk paparkan papan tanda ini tepat-tepat: Nasi Lemak RM3. Jarak (space) mesti sama: tiada jarak dalam RM3. Huruf besar atau kecil tak mengapa."
   },
   "api": [
     "print"
@@ -80,12 +80,16 @@
     {
       "code": "print(\"\")\n",
       "expectFail": "sign_missing"
+    },
+    {
+      "code": "print(\"Nasi Lemak RM 3\")\n",
+      "expectFail": "sign_missing"
     }
   ],
   "reasons": {
     "sign_missing": {
-      "en": "The sign doesn't say Nasi Lemak RM3 yet. Check the spelling inside the quotes.",
-      "ms": "Papan tanda belum tulis Nasi Lemak RM3. Semak ejaan dalam tanda petik."
+      "en": "The sign doesn't say Nasi Lemak RM3 yet. Check the spelling and the spaces: RM3 has no space in it.",
+      "ms": "Papan tanda belum tulis Nasi Lemak RM3. Semak ejaan dan jarak: RM3 tiada jarak di tengah."
     },
     "bonus_open": {
       "en": "Add another print line for: Open now!",

@@ -6,6 +6,7 @@ student's code once per scenario and returns a JSON string with one Run
 result per scenario. Everything the student's code does stays in here; the
 page only ever sees plain data.
 """
+import ast
 import builtins
 import contextlib
 import json
@@ -158,6 +159,50 @@ def _last_line(e):
     return "".join(traceback.format_exception_only(type(e), e))
 
 
+def _bare_function(code, api):
+    """A game command used without its brackets, e.g. `pick` or `if is_ripe:`.
+
+    Python accepts that silently (the name is just looked at, nothing runs),
+    so the student gets no error at all. Returns an error dict for the first
+    one found, or None. Names the student assigns, defines or takes as an
+    argument are their own variables and are left alone.
+    """
+    wanted = set(api) & set(getattr(robo, "GAME_FUNCTIONS", ()))
+    if not wanted:
+        return None
+    try:
+        tree = ast.parse(code, FILENAME)
+    except (SyntaxError, ValueError):
+        return None
+    called, own, hits = set(), set(), []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+            called.add(id(node.func))
+        elif isinstance(node, ast.Name):
+            if isinstance(node.ctx, ast.Load):
+                if node.id in wanted:
+                    hits.append(node)
+            else:
+                own.add(node.id)
+        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            own.add(node.name)
+        elif isinstance(node, ast.arg):
+            own.add(node.arg)
+        elif isinstance(node, (ast.Import, ast.ImportFrom)):
+            own.update((a.asname or a.name).partition(".")[0] for a in node.names)
+    hits = [n for n in hits if id(n) not in called and n.id not in own]
+    if not hits:
+        return None
+    first = min(hits, key=lambda n: (n.lineno, n.col_offset))
+    return {
+        "type": "BareFunction",
+        "message": first.id,
+        "line": first.lineno,
+        "col": first.col_offset + 1,
+        "raw": f"BareFunction: {first.id} is used without brackets; write {first.id}()",
+    }
+
+
 def _runtime_error(e):
     frames = [f for f in traceback.extract_tb(e.__traceback__) if f.filename == FILENAME]
     last = frames[-1] if frames else None
@@ -202,8 +247,10 @@ def _run_one(code, api, scenario):
                 except SyntaxError as e:
                     error = _syntax_error(e)
                 else:
+                    error = _bare_function(code, api)
                     try:
-                        exec(compiled, g)
+                        if error is None:
+                            exec(compiled, g)
                     except BaseException as e:   # SystemExit from exit() too
                         error = _runtime_error(e)
                         e.__traceback__ = None

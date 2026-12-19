@@ -132,6 +132,22 @@
   margin: auto;
 }
 
+.continue-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.continue-list--many .continue-card {
+  padding: 8px 14px;
+}
+
+.continue-list--many .continue-card__avatar {
+  width: 36px;
+  height: 36px;
+  font-size: 18px;
+}
+
 .continue-card {
   display: flex;
   align-items: center;

@@ -296,4 +296,70 @@ describe('createRunner', () => {
     expect(workers[1].terminated).toBe(true);
     await expect(runner.run('x', level)).rejects.toThrow();
   });
+
+  it('compileCheck sends one compile request and resolves with the booleans', async () => {
+    const runner = await readyRunner();
+    const p = runner.compileCheck(['print(1)', 'print(']);
+    await tick();
+    const msg = workers[0].posted.find((m) => m.type === 'compile');
+    expect(msg.codes).toEqual(['print(1)', 'print(']);
+    workers[0].emit({ type: 'result', runId: msg.runId, results: [true, false] });
+    await expect(p).resolves.toEqual([true, false]);
+    expect(workers[0].runs()).toHaveLength(0); // nothing was executed
+  });
+
+  it('compileCheck answers all false when Python cannot start', async () => {
+    const runner = make({ initTimeoutMs: 1000 });
+    runner.ready.catch(() => {});
+    const p = runner.compileCheck(['a', 'b']);
+    await vi.advanceTimersByTimeAsync(1000);
+    await expect(p).resolves.toEqual([false, false]);
+  });
+
+  describe('init timeout', () => {
+    it('stops a worker that never becomes ready and rejects ready', async () => {
+      const runner = make({ initTimeoutMs: 60000 });
+      const rejected = expect(runner.ready).rejects.toThrow('took too long');
+      await vi.advanceTimersByTimeAsync(59999);
+      expect(workers[0].terminated).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      await rejected;
+      expect(workers[0].terminated).toBe(true);
+    });
+
+    it('a run while Python never loads ends with InternalError, not "Running..." for ever', async () => {
+      const runner = make({ initTimeoutMs: 1000 });
+      runner.ready.catch(() => {});
+      const p = runner.run('print(1)', level);
+      await vi.advanceTimersByTimeAsync(1000);
+      const rs = await p;
+      expect(rs).toHaveLength(2);
+      expect(rs[0].ok).toBe(false);
+      expect(rs[0].error.type).toBe('InternalError');
+      expect(rs[0].error.message).toMatch(/too long/);
+    });
+
+    it('the next run after a timed-out start gets a fresh worker', async () => {
+      const runner = make({ initTimeoutMs: 1000 });
+      runner.ready.catch(() => {});
+      const first = runner.run('x', level);
+      await vi.advanceTimersByTimeAsync(1000);
+      await first;
+      const second = runner.run('y', level);
+      await tick();
+      const fresh = workers.filter((w) => !w.terminated).at(-1);
+      fresh.emit({ type: 'ready', version: 'v' });
+      await tick();
+      fresh.answer();
+      expect((await second)[0].ok).toBe(true);
+    });
+
+    it('a worker that becomes ready in time is left alone', async () => {
+      const runner = make({ initTimeoutMs: 1000 });
+      workers[0].emit({ type: 'ready', version: 'v' });
+      await runner.ready;
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(workers[0].terminated).toBe(false);
+    });
+  });
 });

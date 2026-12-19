@@ -49,11 +49,11 @@ $MimeTypes = @{
 
 $Ascii = [System.Text.Encoding]::ASCII
 
-function Send-Response($stream, [int]$code, [string]$reason, [string]$type, [long]$length, [bool]$headOnly, [byte[]]$body) {
+function Send-Response($stream, [int]$code, [string]$reason, [string]$type, [long]$length, [bool]$headOnly, [byte[]]$body, [string]$cache = 'no-cache') {
   $h = "HTTP/1.1 $code $reason`r`n" +
        "Content-Type: $type`r`n" +
        "Content-Length: $length`r`n" +
-       "Cache-Control: no-cache`r`n" +
+       "Cache-Control: $cache`r`n" +
        "X-Content-Type-Options: nosniff`r`n" +
        "Connection: close`r`n`r`n"
   $hb = $Ascii.GetBytes($h)
@@ -88,11 +88,21 @@ function Resolve-RequestPath([string]$rawPath) {
   return $full
 }
 
+# Cache-Control for a file path below the app folder (relative, forward slashes, no leading slash).
+#  - assets/<name>-<hash>.js|css|mjs : Vite names these after their content, so they never change
+#  - pyodide/* and the other assets  : large, rarely changed: one day
+#  - everything else (index.html, config.json): always check again
+function Get-CacheControl([string]$rel) {
+  if ($rel -match '^assets/[^/]+-[A-Za-z0-9_-]{8}\.(js|css|mjs)$') { return 'public, max-age=31536000, immutable' }
+  if ($rel.StartsWith('pyodide/') -or $rel.StartsWith('assets/')) { return 'public, max-age=86400' }
+  return 'no-cache'
+}
+
 # Reads the request head (up to the blank line). Returns the request line, or $null.
 function Read-RequestLine($client) {
   $stream = $client.GetStream()
   $client.ReceiveTimeout = 5000
-  $client.SendTimeout = 30000
+  $client.SendTimeout = 10000
   $buf = New-Object byte[] 8192
   $total = 0
   $text = ''
@@ -131,7 +141,8 @@ function Handle-Client($client) {
 
   $fs = [System.IO.File]::Open($full, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite)
   try {
-    Send-Response $stream 200 'OK' $type $fs.Length $headOnly $null
+    $rel = $full.Substring($RootPrefix.Length).Replace('\', '/')
+    Send-Response $stream 200 'OK' $type $fs.Length $headOnly $null (Get-CacheControl $rel)
     if (-not $headOnly) {
       $chunk = New-Object byte[] 65536
       while (($n = $fs.Read($chunk, 0, $chunk.Length)) -gt 0) {

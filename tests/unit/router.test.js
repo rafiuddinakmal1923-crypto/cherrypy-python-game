@@ -228,6 +228,58 @@ describe('createRouter', () => {
     expect(log).toEqual(['render login {}']);
   });
 
+  it('shows the error panel when a lazy screen fails to load, and keeps navigation working', async () => {
+    const log = [];
+    const renderError = vi.fn((root) => root.children.push('error'));
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const good = fakeScreen('good', log);
+    const routes = [
+      { path: '#/good', screen: good },
+      { path: '#/bad', load: async () => { throw new Error('chunk 404'); } },
+    ];
+    const root = fakeRoot();
+    const win = fakeWin('#/good');
+    const router = createRouter(root, routes, {}, { win, renderError });
+    await router.start();
+    await router.go('#/bad');
+    expect(renderError).toHaveBeenCalledTimes(1);
+    expect(renderError.mock.calls[0][1].message).toBe('chunk 404');
+    expect(root.children).toEqual(['error']);
+    expect(good.destroy).toHaveBeenCalled();
+    await router.go('#/good');
+    expect(root.children).toEqual(['good']);
+    err.mockRestore();
+  });
+
+  it('shows the error panel when a screen throws while rendering', async () => {
+    const renderError = vi.fn((root) => root.children.push('error'));
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const screen = {
+      render: vi.fn(async (root) => {
+        root.children.push('half');
+        throw new Error('boom');
+      }),
+      destroy: vi.fn(),
+    };
+    const root = fakeRoot();
+    const router = createRouter(root, [{ path: '#/x', screen }], {}, { win: fakeWin('#/x'), renderError });
+    await expect(router.start()).resolves.toBeUndefined();
+    expect(root.children).toEqual(['error']);
+    expect(screen.destroy).toHaveBeenCalled();
+    expect(router.current).toBeNull();
+    err.mockRestore();
+  });
+
+  it('does not throw when there is no renderError or it fails', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const routes = [{ path: '#/bad', load: async () => { throw new Error('x'); } }];
+    const a = createRouter(fakeRoot(), routes, {}, { win: fakeWin('#/bad') });
+    await expect(a.start()).resolves.toBeUndefined();
+    const b = createRouter(fakeRoot(), routes, {}, { win: fakeWin('#/bad'), renderError: () => { throw new Error('y'); } });
+    await expect(b.start()).resolves.toBeUndefined();
+    err.mockRestore();
+  });
+
   it('destroy() stops listening and destroys the screen', async () => {
     const { log, win, router } = setup('#/login');
     await router.start();

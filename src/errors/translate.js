@@ -14,6 +14,20 @@ export const PY_BUILTINS = [
   'break', 'continue', 'pass',
 ];
 
+/** Built-ins a student has met; the only ones "Did you mean" may suggest. */
+const SUGGESTABLE_BUILTINS = [
+  'print', 'len', 'range', 'int', 'float', 'str', 'bool', 'round', 'abs', 'min', 'max', 'sum', 'type', 'list',
+];
+
+/** Constants suggested only for a capital-letter slip (`true` -> `True`), never as a spelling guess. */
+const CASE_ONLY = ['True', 'False'];
+
+/** Every command robo.py can provide (robo.GAME_FUNCTIONS); a level only offers some of them. */
+export const GAME_FUNCTIONS = [
+  'move', 'check', 'is_ripe', 'pick', 'wait', 'throw', 'water',
+  'tank_level', 'next_customer', 'serve', 'give_change',
+];
+
 /**
  * Levenshtein edit distance between two strings.
  * @param {string} a
@@ -108,12 +122,13 @@ export function format(lang, key, params = {}) {
 /**
  * Translate a run result's error into a friendly message.
  * @param {{type?: string, message?: string, line?: number|null, raw?: string}|null|undefined} error
- * @param {{lang?: string, levelApi?: string[], studentNames?: string[]}} [opts]
+ * @param {{lang?: string, levelApi?: string[], studentNames?: string[], concept?: string}} [opts]
+ *   concept is the level's `concept` (e.g. 'while'); it picks the loop example in the timeout message.
  * @returns {{key: string, line: number|null, params: object, message: string, raw: string}|null}
  */
 export function translate(error, options) {
   if (error == null) return null;
-  const { lang = 'en', levelApi = [], studentNames = [] } = options ?? {};
+  const { lang = 'en', levelApi = [], studentNames = [], concept = '' } = options ?? {};
   const e = typeof error === 'object' ? error : { message: String(error) };
   const norm = {
     type: typeof e.type === 'string' ? e.type : '',
@@ -121,6 +136,8 @@ export function translate(error, options) {
   };
   const line = typeof e.line === 'number' && Number.isFinite(e.line) ? e.line : null;
   const raw = typeof e.raw === 'string' ? e.raw : norm.message;
+  norm.raw = raw;
+  norm.line = line;
 
   let key = null;
   let params = {};
@@ -138,14 +155,32 @@ export function translate(error, options) {
   }
 
   if (key === 'name') {
-    const candidates = [...new Set([...asList(studentNames), ...asList(levelApi), ...PY_BUILTINS])];
-    const suggest = suggestName(params.name, candidates);
-    if (suggest) {
-      key = 'name_typo';
-      params.suggest = suggest;
+    const api = asList(levelApi);
+    const mine = asList(studentNames);
+    if (GAME_FUNCTIONS.includes(params.name) && !api.includes(params.name) && !mine.includes(params.name)) {
+      key = 'name_other_level';
     } else {
-      key = 'name_undefined';
+      // Never keywords or None/pass: a novice has not met them. A capital-letter
+      // slip is found first (`true` is `True`, not a typo of `str`); built-ins
+      // are only a spelling guess when they start with the same letter.
+      const first = params.name[0].toLowerCase();
+      const builtins = SUGGESTABLE_BUILTINS.filter((b) => b[0] === first);
+      const names = [...new Set([...mine, ...api, ...SUGGESTABLE_BUILTINS, ...CASE_ONLY])];
+      const sameLetters = names.find((c) => c !== params.name && c.toLowerCase() === params.name.toLowerCase());
+      const suggest =
+        sameLetters ?? suggestName(params.name, [...new Set([...mine, ...api, ...builtins])]);
+      if (suggest) {
+        key = suggest.toLowerCase() === params.name.toLowerCase() ? 'name_case' : 'name_typo';
+        params.suggest = suggest;
+      } else {
+        key = 'name_undefined';
+      }
     }
+  }
+  if (key === 'timeout' && concept === 'while') key = 'timeout_while';
+  if (key === 'need_block' || key === 'need_indent') {
+    const m = /on line (\d+)/.exec(norm.message);
+    if (m) params.opener = Number(m[1]);
   }
   if (!key) key = 'generic';
   params.n = line;

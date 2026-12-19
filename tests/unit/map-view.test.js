@@ -185,6 +185,11 @@ describe('welcomeView', () => {
     const w = welcomeView(withPassed(fresh(), upTo(16)), loaded, 'en', t);
     expect(w.line).toBe('You passed all 16 levels! Replay any level to earn more stars.');
     expect(w.next).toBe(16);
+    expect(w).toMatchObject({ allDone: true, button: 'See my report card', href: '#/report' });
+  });
+
+  it('not finished: the button continues the next level', () => {
+    expect(welcomeView(withPassed(fresh(), upTo(5)), loaded, 'en', t).allDone).toBe(false);
   });
 });
 

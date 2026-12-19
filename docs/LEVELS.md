@@ -36,6 +36,8 @@ These are used by the levels below and must be implemented by `robo.py` and the 
 
 ## Overview
 
+**World vs map group.** The `world` field of a level file chooses the scene that is drawn (Gerai stall, Dusun orchard or Pasar), so levels 14 and 15 are `dusun`: Robo waters and picks in the orchard. The world map groups levels by `levels/index.json`, where 14-16 sit together under "Hari Pasar". The two are deliberately different; the level header shows the scene name (Dusun) and the map shows the group.
+
 | # | Title | World | Concept | Min | Line target | Scenarios |
 |---|---|---|---|---|---|---|
 | 1 | The signboard | gerai | print | 4 | 1 | 1 |
@@ -66,8 +68,8 @@ World **gerai** · concept **print** · 4 min · line target 1 · API: `print()`
 **Story.** Pak Abu is opening his nasi lemak stall this morning, but the signboard is blank!  
 *BM:* Pak Abu nak buka gerai nasi lemak pagi ini, tapi papan tandanya masih kosong!
 
-**Task.** Use `print()` to show the sign: Nasi Lemak RM3  
-*BM:* Guna `print()` untuk paparkan papan tanda: Nasi Lemak RM3
+**Task.** Use `print()` to show this sign exactly: Nasi Lemak RM3. Copy the spaces too: there is no space in RM3. Capital letters don't matter.  
+*BM:* Guna `print()` untuk paparkan papan tanda ini tepat-tepat: Nasi Lemak RM3. Jarak (space) mesti sama: tiada jarak dalam RM3. Huruf besar atau kecil tak mengapa.
 
 **Starter code**
 
@@ -141,7 +143,7 @@ print("Open now!")
 
 | Key | English | BM |
 |---|---|---|
-| `sign_missing` | The sign doesn't say Nasi Lemak RM3 yet. Check the spelling inside the quotes. | Papan tanda belum tulis Nasi Lemak RM3. Semak ejaan dalam tanda petik. |
+| `sign_missing` | The sign doesn't say Nasi Lemak RM3 yet. Check the spelling and the spaces: RM3 has no space in it. | Papan tanda belum tulis Nasi Lemak RM3. Semak ejaan dan jarak: RM3 tiada jarak di tengah. |
 | `bonus_open` | Add another print line for: Open now! | Tambah satu lagi baris print untuk: Open now! |
 
 ### Level 2 · Price and stock / Harga dan stok
@@ -183,8 +185,11 @@ print(stock)
 
 | Check | Scenario | Reason key |
 |---|---|---|
+| `var_type(name="price", type="int")` | all | `price_not_number` |
 | `var_equals(name="price", value=3)` | all | `price_wrong` |
+| `var_type(name="stock", type="int")` | all | `stock_not_number` |
 | `var_equals(name="stock", value=20)` | all | `stock_wrong` |
+| `stdout_contains(text="3")` | all | `print_price` |
 | `stdout_contains(text="20")` | all | `print_both` |
 
 **Bonus.** Add a variable `owner` that holds the text "Pak Abu" and print it.  
@@ -244,13 +249,21 @@ print(owner)
   print(stock)
   ```
 
+- Expect **price_not_number** (a number in quotes is text): `price = "3"`, then the rest of the solution.
+- Expect **stock_not_number**: `stock = "20"`, then the rest of the solution.
+- Expect **print_price** (the word is printed, not the variable): `print("price")` and `print("stock")` after the two assignments.
+- Expect **print_both**: `print(price)` then `print("stock")`; or only `print(price)`.
+
 **Reason messages**
 
 | Key | English | BM |
 |---|---|---|
+| `price_not_number` | `price` should be the number 3. A number inside quotes is text, so write 3 without quotes. | `price` sepatutnya nombor 3. Nombor dalam tanda petik jadi teks, jadi tulis 3 tanpa tanda petik. |
 | `price_wrong` | `price` should be 3. | `price` sepatutnya 3. |
+| `stock_not_number` | `stock` should be the number 20. A number inside quotes is text, so write 20 without quotes. | `stock` sepatutnya nombor 20. Nombor dalam tanda petik jadi teks, jadi tulis 20 tanpa tanda petik. |
+| `print_price` | Robo did not show the number 3. `print("price")` shows the word. Take the quotes off to show what `price` holds: `print(price)`. | Robo tak tunjuk nombor 3. `print("price")` tunjuk perkataan. Buang tanda petik untuk tunjuk isi `price`: `print(price)`. |
 | `stock_wrong` | `stock` should be 20. | `stock` sepatutnya 20. |
-| `print_both` | Print `stock` too, so Pak Abu can see it. | Print `stock` juga supaya Pak Abu boleh nampak. |
+| `print_both` | Robo did not show the number 20. Print `stock` without quotes: `print(stock)`. | Robo tak tunjuk nombor 20. Print `stock` tanpa tanda petik: `print(stock)`. |
 | `bonus_owner` | Make `owner = "Pak Abu"` (text needs quotes). | Buat `owner = "Pak Abu"` (teks perlu tanda petik). |
 
 ### Level 3 · The menu card / Kad menu
@@ -260,8 +273,8 @@ World **gerai** · concept **datatypes** · 6 min · line target 4 · API: `prin
 **Story.** The menu card needs three kinds of values: a name, a price with cents, and whether it is available today.  
 *BM:* Kad menu perlukan tiga jenis nilai: nama, harga dengan sen, dan sama ada ada hari ini.
 
-**Task.** Fill the card for teh tarik: `dish` is the text "Teh Tarik", `price` is the decimal 1.50, `available` is `True`.  
-*BM:* Isi kad untuk teh tarik: `dish` ialah teks "Teh Tarik", `price` ialah perpuluhan 1.50, `available` ialah `True`.
+**Task.** Fill the card for teh tarik: `dish` is the text "Teh Tarik", `price` is the decimal 1.50, `available` is `True`. (Python shows 1.50 as 1.5. That is fine.)  
+*BM:* Isi kad untuk teh tarik: `dish` ialah teks "Teh Tarik", `price` ialah perpuluhan 1.50, `available` ialah `True`. (Python tunjuk 1.50 sebagai 1.5. Itu tak mengapa.)
 
 **Starter code**
 
@@ -360,7 +373,7 @@ print(type(price))
 |---|---|---|
 | `dish_not_text` | `dish` should be text, so put it in quotes. | `dish` sepatutnya teks, jadi letak dalam tanda petik. |
 | `dish_wrong` | `dish` should be "Teh Tarik". | `dish` sepatutnya "Teh Tarik". |
-| `price_not_decimal` | `price` should be a number with a dot, like 1.50, with no quotes. | `price` sepatutnya nombor bertitik seperti 1.50, tanpa tanda petik. |
+| `price_not_decimal` | `price` should be a number with a dot, like 1.50. Use a dot, not a comma, and no quotes. | `price` sepatutnya nombor bertitik seperti 1.50. Guna titik, bukan koma, dan tanpa tanda petik. |
 | `price_wrong` | `price` should be 1.50. | `price` sepatutnya 1.50. |
 | `available_not_bool` | `available` should be `True` or `False`, with no quotes. | `available` sepatutnya `True` atau `False`, tanpa tanda petik. |
 | `available_wrong` | Teh tarik is available today, so `available` should be `True`. | Teh tarik ada hari ini, jadi `available` sepatutnya `True`. |
@@ -373,8 +386,8 @@ World **gerai** · concept **arithmetic** · 6 min · line target 4 · API: `pri
 **Story.** A customer orders 2 nasi lemak and 1 teh tarik. How much is the bill?  
 *BM:* Seorang pelanggan pesan 2 nasi lemak dan 1 teh tarik. Berapa bilnya?
 
-**Task.** Work out `total` using the prices and `*` and `+`, then print it.  
-*BM:* Kira `total` guna harga serta `*` dan `+`, kemudian print.
+**Task.** Work out `total` using the prices and `*` and `+`, then print it. Python shows RM7.50 as 7.5. That is fine.  
+*BM:* Kira `total` guna harga serta `*` dan `+`, kemudian print. Python tunjuk RM7.50 sebagai 7.5. Itu tak mengapa.
 
 **Starter code**
 
@@ -431,8 +444,20 @@ print(total, discount_total)
    *BM:* `*` bermaksud darab dan `+` bermaksud tambah.
 2. 2 plates of nasi lemak is `nasi_lemak * 2`.
    *BM:* 2 pinggan nasi lemak ialah `nasi_lemak * 2`.
-3. Try: `total = nasi_lemak * 2 + teh_tarik`
-   *BM:* Cuba: `total = nasi_lemak * 2 + teh_tarik`
+3. The whole program:
+   ```
+   nasi_lemak = 3.00
+   teh_tarik = 1.50
+   total = nasi_lemak * 2 + teh_tarik
+   print(total)
+   ```
+   *BM:* Atur cara penuh:
+   ```
+   nasi_lemak = 3.00
+   teh_tarik = 1.50
+   total = nasi_lemak * 2 + teh_tarik
+   print(total)
+   ```
 
 **Wrong samples** (must fail as shown)
 
@@ -459,7 +484,7 @@ print(total, discount_total)
 |---|---|---|
 | `total_wrong` | The bill should be RM7.50. Did you count 2 plates of nasi lemak? | Bil sepatutnya RM7.50. Sudah kira 2 pinggan nasi lemak? |
 | `use_times` | Use `*` to work out 2 plates, instead of typing the answer. | Guna `*` untuk kira 2 pinggan, jangan taip jawapan terus. |
-| `print_total` | Print `total` so the customer can see it. | Print `total` supaya pelanggan boleh nampak. |
+| `print_total` | Robo did not show 7.5. Print `total` without quotes: `print(total)`. | Robo tak tunjuk 7.5. Print `total` tanpa tanda petik: `print(total)`. |
 | `bonus_discount` | 90% of total is `total * 0.9`. | 90% daripada total ialah `total * 0.9`. |
 
 ### Level 5 · Boxes and change / Kotak dan baki
@@ -469,8 +494,8 @@ World **gerai** · concept **arithmetic** · 8 min · line target 8 · API: `pri
 **Story.** Pak Abu packs 23 kuih into boxes of 6. Then a customer pays RM10 for a RM7.50 bill.  
 *BM:* Pak Abu bungkus 23 kuih dalam kotak berisi 6. Lepas itu pelanggan bayar RM10 untuk bil RM7.50.
 
-**Task.** Use `//` for full `boxes`, `%` for kuih `left`, and `-` for the `change`.  
-*BM:* Guna `//` untuk `boxes` penuh, `%` untuk kuih `left`, dan `-` untuk `change`.
+**Task.** Work out three things. `boxes`: the full boxes, use `//`. `left`: the kuih left over, use `%`. `change`: paid minus bill, use `-`. Python shows RM2.50 as 2.5.  
+*BM:* Kira tiga benda. `boxes`: kotak penuh, guna `//`. `left`: kuih yang berbaki, guna `%`. `change`: bayaran tolak bil, guna `-`. Python tunjuk RM2.50 sebagai 2.5.
 
 **Starter code**
 
@@ -541,17 +566,27 @@ print(boxes, left, change, need)
    *BM:* `//` bahagi dan simpan nombor bulat sahaja: `23 // 6` ialah 3.
 2. `%` gives what is left over: `23 % 6` is 5. Change is what was paid minus the bill.
    *BM:* `%` beri bakinya: `23 % 6` ialah 5. Baki duit ialah bayaran tolak bil.
-3. Try:
+3. The whole program:
    ```
+   kuih = 23
+   per_box = 6
    boxes = kuih // per_box
    left = kuih % per_box
+   paid = 10
+   bill = 7.50
    change = paid - bill
+   print(boxes, left, change)
    ```
-   *BM:* Cuba:
+   *BM:* Atur cara penuh:
    ```
+   kuih = 23
+   per_box = 6
    boxes = kuih // per_box
    left = kuih % per_box
+   paid = 10
+   bill = 7.50
    change = paid - bill
+   print(boxes, left, change)
    ```
 
 **Wrong samples** (must fail as shown)
@@ -658,8 +693,8 @@ print(enough, same)
    *BM:* Perbandingan beri `True` atau `False`. `>=` bermaksud "lebih atau sama dengan".
 2. A customer with exactly RM7.50 has enough too.
    *BM:* Pelanggan dengan tepat RM7.50 pun cukup.
-3. Try: `enough = money >= bill`
-   *BM:* Cuba: `enough = money >= bill`
+3. Change the line `enough = False` to `enough = money >= bill`. Keep the other lines.
+   *BM:* Tukar baris `enough = False` kepada `enough = money >= bill`. Biarkan baris lain.
 
 **Wrong samples** (must fail as shown)
 
@@ -839,13 +874,19 @@ World **dusun** · concept **if** · 6 min · line target 2 · API: `print()`, `
 **Story.** Pak Abu says: "Only pick a durian when it is ripe. Unripe durian is no good!"  
 *BM:* Pak Abu berkata: "Petik durian bila dah masak sahaja. Durian mentah tak sedap!"
 
-**Task.** Use `if is_ripe():` so Robo only calls `pick()` when the fruit is ripe.  
-*BM:* Guna `if is_ripe():` supaya Robo hanya panggil `pick()` bila buah masak.
+**Task.** Use `if is_ripe():` so Robo only calls `pick()` when the fruit is ripe. An `if` asks a yes/no question. The indented line under it runs only when the answer is yes.  
+*BM:* Guna `if is_ripe():` supaya Robo hanya panggil `pick()` bila buah masak. `if` tanya soalan ya/tidak. Baris berinden di bawahnya hanya jalan bila jawapannya ya.
 
 **Starter code**
 
 ```python
-# Pick the durian only if it is ripe
+# Pick the durian only if it is ripe.
+# An if line ends with a colon : and the line under it starts with 4 spaces:
+#
+# if something():
+#     do_this()
+#
+# Now write your own if below:
 ```
 
 **Solution**
@@ -889,10 +930,10 @@ if not is_ripe():
 
 **Hints**
 
-1. An `if` line ends with a colon `:`.
-   *BM:* Baris `if` berakhir dengan titik bertindih `:`.
-2. The line under the `if` must start with 4 spaces.
-   *BM:* Baris di bawah `if` mesti mula dengan 4 ruang.
+1. Start with `if is_ripe():`. It asks: is this durian ripe? End the line with a colon `:`.
+   *BM:* Mula dengan `if is_ripe():`. Ia tanya: durian ini masak? Hujung baris letak titik bertindih `:`.
+2. The line under the `if` must start with 4 spaces (press Space 4 times). Put `pick()` there.
+   *BM:* Baris di bawah `if` mesti mula dengan 4 ruang (tekan Space 4 kali). Letak `pick()` di situ.
 3. Try:
    ```
    if is_ripe():
@@ -1309,7 +1350,10 @@ World **dusun** · concept **for** · 9 min · line target 4 · API: `print()`, 
 ```python
 for i in range(6):
     move()
-    # pick only if ripe
+    # Add an if inside the loop, like this:
+    # if is_ripe():
+    #     pick()
+    # The if has 4 spaces. The line under it has 8 spaces.
 ```
 
 **Solution**
@@ -1415,8 +1459,8 @@ World **dusun** · concept **checkpoint** · 9 min · line target 8 · **checkpo
 **Story.** Pak Abu sells each durian for RM15. He wants to know how many Robo picked and how much they're worth.  
 *BM:* Pak Abu jual sebiji durian RM15. Dia nak tahu berapa biji Robo petik dan berapa nilainya.
 
-**Task.** Walk 8 trees, pick the ripe ones, add 1 to `count` for each, then work out `earnings = count * 15` and print both.  
-*BM:* Jalan 8 pokok, petik yang masak, tambah 1 kepada `count` setiap kali, kemudian kira `earnings = count * 15` dan print kedua-duanya.
+**Task.** Walk 8 trees and pick the ripe ones. Add 1 to `count` for each one you pick. After the loop, work out `earnings = count * 15`. Then print both.  
+*BM:* Jalan 8 pokok dan petik yang masak. Tambah 1 kepada `count` untuk setiap yang dipetik. Selepas gelung, kira `earnings = count * 15`. Kemudian print kedua-duanya.
 
 **Starter code**
 
@@ -1424,7 +1468,9 @@ World **dusun** · concept **checkpoint** · 9 min · line target 8 · **checkpo
 count = 0
 for i in range(8):
     move()
-    # pick if ripe, and add 1 to count
+    # Add an if here (4 spaces), like this:
+    # if is_ripe():
+    #     (pick it and add 1 to count: 8 spaces)
 
 print(count)
 ```
@@ -1824,8 +1870,8 @@ World **pasar** · concept **capstone** · 25 min · line target 14 · **checkpo
 **Story.** It's market day! First Robo harvests the dusun. Then he sells the durian at the gerai for RM15 each, but only to customers who have enough money.  
 *BM:* Hari pasar! Mula-mula Robo tuai hasil dusun. Kemudian dia jual durian di gerai RM15 sebiji, tapi hanya kepada pelanggan yang cukup duit.
 
-**Task.** Part 1: walk 10 trees and count the ripe durian you pick in `durian`. Part 2: while you still have durian, serve each customer who can pay, and add RM15 to `takings`.  
-*BM:* Bahagian 1: jalan 10 pokok dan kira durian masak yang dipetik dalam `durian`. Bahagian 2: selagi masih ada durian, layan pelanggan yang mampu bayar, dan tambah RM15 kepada `takings`.
+**Task.** Part 1: walk 10 trees. Pick the ripe durian and count them in `durian`. Part 2: while you still have durian, call `next_customer()`. Serve each customer who can pay. Add RM15 to `takings` for each sale.  
+*BM:* Bahagian 1: jalan 10 pokok. Petik durian masak dan kira dalam `durian`. Bahagian 2: selagi masih ada durian, panggil `next_customer()`. Layan pelanggan yang mampu bayar. Tambah RM15 kepada `takings` bagi setiap jualan.
 
 **Starter code**
 
@@ -1922,7 +1968,7 @@ print("Takings: RM", takings)
    *BM:* Bahagian 1 macam level 13. Bahagian 2 gabungan level 6 dan 14.
 2. In Part 2: `if money >= 15:` then `serve("durian", 1)`, take 1 from `durian`, and add 15 to `takings`.
    *BM:* Dalam Bahagian 2: `if money >= 15:` kemudian `serve("durian", 1)`, tolak 1 daripada `durian`, dan tambah 15 kepada `takings`.
-3. Part 2:
+3. Part 2 only. Keep Part 1, `takings = 0` and the last `print`. Replace the old `while` block with:
    ```
    while durian > 0:
        money = next_customer()
@@ -1931,7 +1977,7 @@ print("Takings: RM", takings)
            durian = durian - 1
            takings = takings + 15
    ```
-   *BM:* Bahagian 2:
+   *BM:* Bahagian 2 sahaja. Biarkan Bahagian 1, `takings = 0` dan `print` terakhir. Ganti blok `while` lama dengan:
    ```
    while durian > 0:
        money = next_customer()

@@ -119,8 +119,8 @@
       "ms": "Pelanggan dengan tepat RM7.50 pun cukup."
     },
     {
-      "en": "Try: `enough = money >= bill`",
-      "ms": "Cuba: `enough = money >= bill`"
+      "en": "Change the line `enough = False` to `enough = money >= bill`. Keep the other lines.",
+      "ms": "Tukar baris `enough = False` kepada `enough = money >= bill`. Biarkan baris lain."
     }
   ],
   "solution": "money = next_customer()\nbill = 7.50\nenough = money >= bill\nprint(enough)\n",

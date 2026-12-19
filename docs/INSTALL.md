@@ -18,7 +18,7 @@ No installation, no admin rights and no internet are needed. Nothing leaves the 
 ## Set up each PC (about 1 minute)
 
 1. Copy `RoboPakAbu-offline.zip` to the PC and unzip it, for example to the Desktop. Use **Extract All** first: don't run it from inside the zip.
-2. Double-click `start.bat`. A small minimised window called **Robo Pak Abu server** opens, then the game opens in the browser (Chrome or Edge) at `http://localhost:8080`. If 8080 is taken it uses 8081 or 8082.
+2. Double-click `start.bat`. A small minimised window called **Robo Pak Abu server** opens, then the game opens in the browser (Chrome or Edge) at `http://localhost:8080`. If 8080 is taken it uses 8081 or 8082. Running `start.bat` again while the game is already running just reopens it at the same address (progress is saved per address, so a different port would look like lost progress). If the server does not answer within about 15 seconds, the window says what to try.
 3. Wait for **Python is ready** on the start screen (10–30 s the first time).
 4. Leave the **Robo Pak Abu server** window open until the session ends. Closing it stops the game.
 
@@ -26,11 +26,13 @@ If Windows asks about the firewall, choose **Cancel** or **Don't allow**: the ga
 
 ## Before the session
 
-- **Facilitator PIN:** set in `app/config.json` (`"facilitatorPin"`). Change it in that file on every PC if you don't want the default; students never see it.
+- **Facilitator PIN:** set in `app/config.json` (`"facilitatorPin"`). The default is the same in every copy, and any student who opens that file (or the game's address plus `/config.json`) can read it, so **change the PIN on every PC for each session** and don't announce it. It only protects unlocking and solutions from casual use, not from a determined student.
 - **Presenter mode** (projector PC): press `Ctrl+Shift+P` on any screen and enter the PIN. It scales the game up, shows the solution of each level and can unlock levels for the logged-in student. Log in as a separate student called "Facilitator" on that PC.
 - **Unlocking for a stuck student:** on the map, press a locked level's padlock and enter the PIN.
 
 ## During and after the session
+
+The facilitator's full guide (run sheet, presenter mode, common student problems, collecting files) is in [FACILITATOR.md](FACILITATOR.md).
 
 - Progress is saved in the browser on that PC. Lab PCs may wipe it at logout, so students press **Save backup** at each checkpoint (levels 7, 13, 16). The file `*.cherrypy.json` goes to the Downloads folder.
 - To continue on another PC: start screen → **Load a backup file**.

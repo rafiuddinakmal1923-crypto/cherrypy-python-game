@@ -20,14 +20,31 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* The app frame never scrolls: each screen fits; panels may scroll inside. */
+/* A screen fills the window and is built to fit from 1100 x 600 CSS px up (that
+   covers 1366 x 768 and 1280 x 720 screens with browser chrome). Below that, for
+   example at 125-200% browser zoom, the app frame scrolls instead of clipping. */
 #app {
-  overflow: hidden;
+  overflow: auto;
+}
+
+html.has-banner #app {
+  /* room for the save-failed banner, which is fixed at the very top */
+  padding-top: var(--banner-h, 52px);
 }
 
 .screen {
   height: 100%;
-  min-height: 0;
+  min-height: 600px;
+  min-width: 1100px;
+}
+
+/* Presenter mode scales #app and moves the banner; keep the banner at the top and the room in step. */
+html.has-banner.presenter .banner {
+  top: 0;
+}
+
+html.has-banner.presenter #app {
+  padding-top: calc(var(--banner-h, 52px) / var(--presenter-scale, 1));
 }
 
 [hidden] {
@@ -103,7 +120,6 @@ samp,
 
 .btn:disabled {
   cursor: not-allowed;
-  opacity: 0.5;
 }
 
 .btn-primary {
@@ -131,8 +147,8 @@ samp,
 }
 
 .btn-accent:hover:not(:disabled) {
-  background: var(--color-turmeric-soft);
-  border-color: var(--color-turmeric);
+  background: var(--color-turmeric-dark);
+  border-color: var(--color-turmeric-dark);
 }
 
 /* Outline button for use on the pandan top bar. */
@@ -152,6 +168,14 @@ samp,
 .btn-on-pandan:focus-visible,
 .lang-toggle--pandan .lang-toggle__pill:focus-visible {
   outline-color: var(--color-surface);
+}
+
+/* Disabled buttons: flat grey with readable text (A11Y-6); wins over every variant. */
+.btn:disabled,
+.btn:disabled:hover {
+  background: var(--color-locked);
+  border-color: var(--color-locked);
+  color: var(--color-muted);
 }
 
 /* A real button that looks like a link. */
@@ -360,10 +384,10 @@ samp,
 /* ---------- Banner and toast (UI.md §4.7) ---------- */
 .banner {
   position: fixed;
-  top: var(--topbar-h);
+  top: 0;
   left: 0;
   right: 0;
-  z-index: 20;
+  z-index: 60;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -385,11 +409,12 @@ samp,
   border-color: var(--color-alert-ink);
 }
 
+/* Top centre, just under the top bar, so it never covers the map footer or the level's Run bar. */
 .toast {
   position: fixed;
   left: 50%;
-  bottom: var(--page-pad);
-  z-index: 30;
+  top: calc(var(--topbar-h) + var(--space-1));
+  z-index: 70;
   max-width: min(560px, calc(100% - 2 * var(--page-pad)));
   padding: 12px 20px;
   border-radius: var(--radius-card);
@@ -397,7 +422,7 @@ samp,
   color: var(--color-surface);
   font: var(--type-body-16-bold);
   text-align: center;
-  transform: translate(-50%, 12px);
+  transform: translate(-50%, -12px);
   opacity: 0; /* not visibility: hidden, so screen readers still hear it */
   pointer-events: none;
   transition: opacity 0.2s ease, transform 0.2s ease;
@@ -406,6 +431,42 @@ samp,
 .toast--show {
   opacity: 1;
   transform: translate(-50%, 0);
+}
+
+/* ---------- Field errors (login) and the "something went wrong" panel ---------- */
+.field__input[aria-invalid='true'] {
+  border-color: var(--color-alert-ink);
+}
+
+.field__error {
+  font: var(--type-body-14);
+  color: var(--color-alert-ink);
+}
+
+.error-panel {
+  display: grid;
+  place-items: center;
+  padding: var(--page-pad);
+  background: var(--color-ground);
+}
+
+.error-panel__card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  width: min(520px, 100%);
+  padding: 32px;
+}
+
+.error-panel__title {
+  font: var(--type-heading-28);
+  color: var(--color-alert-ink);
+}
+
+.error-panel__body {
+  font: var(--type-body-18);
+  color: var(--color-ink-soft);
 }
 
 @media (prefers-reduced-motion: reduce) {

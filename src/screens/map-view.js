@@ -128,7 +128,7 @@ export function worldCards(loaded, progress, t, ids = DEFAULT_IDS) {
  * @param {string} lang
  * @param {(key: string, params?: object) => string} t
  * @param {number[]} [ids]
- * @returns {{ title: string, line: string, next: number, button: string, href: string }}
+ * @returns {{ title: string, line: string, next: number, allDone: boolean, button: string, href: string }}
  */
 export function welcomeView(progress, loaded, lang, t, ids = DEFAULT_IDS) {
   const isNew = Object.keys(progress?.levels ?? {}).length === 0;
@@ -136,15 +136,18 @@ export function welcomeView(progress, loaded, lang, t, ids = DEFAULT_IDS) {
   const next = nextLevelToPlay(progress, ids);
   const level = (loaded?.levels ?? []).find((l) => l.id === next);
   const title = pickText(level?.title, lang);
+  const allDone = currentLevel(progress, ids) === null;
   let line;
-  if (currentLevel(progress, ids) === null) line = t('map.allDone', { total: ids.length });
+  if (allDone) line = t('map.allDone', { total: ids.length });
   else line = t(isNew ? 'map.firstUp' : 'map.nextUp', { n: next, title });
   return {
     title: t(isNew ? 'map.welcomeNew' : 'map.welcome', { name }),
     line,
     next,
-    button: t('map.continue', { n: next }),
-    href: `#/level/${next}`,
+    allDone,
+    // Everything passed: the main call to action is the report card (UX-8).
+    button: allDone ? t('map.reportCta') : t('map.continue', { n: next }),
+    href: allDone ? '#/report' : `#/level/${next}`,
   };
 }
 
