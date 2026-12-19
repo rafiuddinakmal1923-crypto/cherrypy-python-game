@@ -213,4 +213,4 @@ Five cycles of review and fixes, which is the maximum, with independent re-revie
   - The print preview on another PC (AC-06).
 - **GitHub Pages:** in GitHub Settings → Pages, set Source to "GitHub Actions" if you want the online copy.
 - **Screen reader check:** a short check with NVDA or Narrator.
-- **Uncommitted files:** the graphify setup from the other session (`.gitattributes`, `.gitignore`, `CLAUDE.md`, `.claude/settings.json`) is still uncommitted, as you asked. This report (`docs/REVIEW-REPORT.md`) is uncommitted too.
+- **Uncommitted files:** the graphify setup from the other session (`.gitattributes`, `.gitignore`, `CLAUDE.md`, `.claude/settings.json`) is still uncommitted, as you asked.
