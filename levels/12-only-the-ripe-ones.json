@@ -24,7 +24,7 @@
     "pick",
     "throw"
   ],
-  "starterCode": "for i in range(6):\n    move()\n    # Add an if inside the loop, like this:\n    # if is_ripe():\n    #     pick()\n    # The if has 4 spaces. The line under it has 8 spaces.\n",
+  "starterCode": "for i in range(6):\n    move()\n    # Add an if inside the loop, like this:\n    # if is_ripe():\n    #     pick()\n    # The line under the if has 8 spaces.\n",
   "scenarios": [
     {
       "id": "mixed",

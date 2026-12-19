@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { loadPyodide } from 'pyodide';
 import { loadLevels } from '../../src/levels/loader.js';
-import { buildPy, toPyLiteral, commentOut, pyFileName } from '../../src/report/pyexport.js';
+import { buildPy, toPyLiteral, commentOut, pyFileName, exportCode } from '../../src/report/pyexport.js';
 
 const student = { name: 'Aiman bin Ali', school: 'MRSM Taiping', class: '4 Amanah' };
 const ALL_IDS = [...Array(16)].map((_, i) => i + 1);
@@ -223,5 +223,23 @@ describe('broken code stays as comments', () => {
     const text = build({ 1: 'print("hello")\n' }, [1]);
     expect(text).toMatch(/^print\("hello"\)$/m);
     expect(text).not.toContain('kept as comments');
+  });
+});
+
+describe('exportCode: the code that passed wins (QA2-2)', () => {
+  it('uses passedCode for a passed level', () => {
+    expect(exportCode({ status: 'passed', code: 'while True: pass', passedCode: 'print("ok")' })).toBe('print("ok")');
+  });
+  it('falls back to the current code without passedCode, or when not passed', () => {
+    expect(exportCode({ status: 'passed', code: 'print(1)' })).toBe('print(1)');
+    expect(exportCode({ status: 'passed', code: 'print(1)', passedCode: '  ' })).toBe('print(1)');
+    expect(exportCode({ status: 'started', code: 'print(2)', passedCode: 'print(1)' })).toBe('print(2)');
+    expect(exportCode(undefined)).toBe('');
+  });
+  it('buildPy writes the passed code, not the half-finished edit', () => {
+    const progress = { levels: { 1: { status: 'passed', code: 'print(undefined_name)\n', passedCode: 'print("hello")\n' } } };
+    const text = buildPy({ student, levels, progress, okIds: [1], dateText: 'x', fileName: 'a.py' });
+    expect(text).toMatch(/^print\("hello"\)$/m);
+    expect(text).not.toContain('undefined_name');
   });
 });

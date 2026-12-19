@@ -27,7 +27,7 @@
     "next_customer",
     "serve"
   ],
-  "starterCode": "# Part 1: harvest the dusun\ndurian = 0\nfor i in range(10):\n    move()\n    # pick ripe durian and count them\n\n# Part 2: sell at the gerai (RM15 each)\ntakings = 0\nwhile durian > 0:\n    money = next_customer()\n    # sell 1 durian only if the customer has enough money\n\nprint(\"Takings: RM\", takings)\n",
+  "starterCode": "# Part 1: harvest the dusun\ndurian = 0\nfor i in range(10):\n    move()\n    # pick ripe durian and count them\n\n# Part 2: sell at the gerai (RM15 each)\ntakings = 0\nwhile durian > 0:\n    money = next_customer()\n    # sell 1 only if money is enough\n\nprint(\"Takings: RM\", takings)\n",
   "scenarios": [
     {
       "id": "dayA",

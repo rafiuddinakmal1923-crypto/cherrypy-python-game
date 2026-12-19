@@ -69,6 +69,28 @@ describe('basic rules', () => {
   });
 });
 
+describe('E2: Continue after a facilitator unlock', () => {
+  it('stuck on 5, unlocked up to 6: current and next are 6, level 5 stays open', () => {
+    const p = withPassed(fresh(), 1, 2, 3, 4);
+    expect(currentLevel(p)).toBe(5);
+    const { progress } = facilitatorUnlock(p, 6);
+    expect(currentLevel(progress)).toBe(6);
+    expect(nextLevelToPlay(progress)).toBe(6);
+    expect(levelState(progress, 5)).toBe('open');
+    expect(canOpenLevel(progress, 5)).toBe(true);
+    expect(levelState(progress, 7)).toBe('locked');
+  });
+
+  it('passing the unlocked level moves current on; passing 6 then makes 7 current', () => {
+    const { progress } = facilitatorUnlock(withPassed(fresh(), 1, 2, 3, 4), 6);
+    expect(currentLevel(withPassed(progress, 6))).toBe(7);
+  });
+
+  it('without an unlock current is still the first level not passed', () => {
+    expect(currentLevel(withPassed(fresh(), 1, 2, 3))).toBe(4);
+  });
+});
+
 describe('facilitatorUnlock', () => {
   it('unlocks 2..14 from fresh and leaves 15, 16 locked', () => {
     const p = fresh();
@@ -81,7 +103,9 @@ describe('facilitatorUnlock', () => {
     }
     expect(isUnlocked(progress, 15)).toBe(false);
     expect(isUnlocked(progress, 16)).toBe(false);
-    expect(currentLevel(progress)).toBe(1);
+    expect(currentLevel(progress)).toBe(14); // highest unlocked, not passed
+    expect(levelState(progress, 14)).toBe('current');
+    expect(levelState(progress, 1)).toBe('open'); // the stuck level stays reachable
     expect(levelState(progress, 5)).toBe('open');
     expect(progress.updatedAt).toBe('2027-01-16T00:00:00.000Z');
   });

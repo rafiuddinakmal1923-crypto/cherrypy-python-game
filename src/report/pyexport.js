@@ -95,6 +95,21 @@ export function pyFileName(student) {
   return `CherryPy_${fileNamePart(student?.name, 'Student')}_${fileNamePart(student?.class, 'Class')}.py`;
 }
 
+/**
+ * The code that goes into the file for one level entry. A passed level exports the code
+ * that passed (`passedCode`, saved by the store when the level was passed), so a later
+ * half-finished bonus try cannot break the file. Without `passedCode` (older saves) it
+ * falls back to the current code.
+ * @param {{ status?: string, code?: string, passedCode?: string } | null | undefined} entry
+ * @returns {string}
+ */
+export function exportCode(entry) {
+  if (entry?.status === 'passed' && typeof entry.passedCode === 'string' && entry.passedCode.trim() !== '') {
+    return entry.passedCode;
+  }
+  return typeof entry?.code === 'string' ? entry.code : '';
+}
+
 function toIdSet(ids) {
   const set = new Set();
   if (ids == null) return set;
@@ -118,7 +133,7 @@ function levelHeader(level) {
  * @param {object} args
  * @param {{ name?: string, school?: string, class?: string }} args.student
  * @param {object[]} args.levels level objects (id, title, concept, scenarios, api)
- * @param {{ levels?: Record<string, { code?: string }> }} args.progress the student's progress object
+ * @param {{ levels?: Record<string, { code?: string, passedCode?: string, status?: string }> }} args.progress the student's progress object
  * @param {Iterable<number>} [args.okIds] ids of levels whose current code ran without a Python
  *   error in the game; any other level with code is written as comments (none given: all commented)
  * @param {string} [args.dateText] text for the "Exported:" line
@@ -153,7 +168,7 @@ export function buildPy({ student, levels, progress, okIds, dateText, fileName }
   const sorted = [...(levels || [])].sort((a, b) => a.id - b.id);
   for (const level of sorted) {
     const entry = progress?.levels?.[level.id] ?? progress?.levels?.[String(level.id)];
-    const raw = typeof entry?.code === 'string' ? entry.code : '';
+    const raw = exportCode(entry);
     if (raw.trim() === '') {
       out.push(`# Level ${level.id}: not started yet`, '');
       continue;

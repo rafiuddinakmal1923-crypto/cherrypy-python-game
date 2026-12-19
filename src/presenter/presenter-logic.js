@@ -17,14 +17,17 @@ export const MIN_APP_WIDTH = 1100;
 export const MIN_APP_HEIGHT = 760; // above the 720 / 740 px short-screen media queries
 
 /**
- * True for Ctrl+Shift+P (Cmd+Shift+P on a Mac). Uses `code` so it works with
- * the BM or any other keyboard layout; falls back to `key` when `code` is missing.
+ * True for Ctrl+Shift+P (Cmd+Shift+P on a Mac) and the fallback Ctrl+Alt+P
+ * (Cmd+Option+P): Edge opens an InPrivate window on Ctrl+Shift+P, so the page
+ * may never see it. Uses `code` so it works with the BM or any other keyboard
+ * layout; falls back to `key` when `code` is missing.
  * @param {{ ctrlKey?: boolean, metaKey?: boolean, shiftKey?: boolean, altKey?: boolean, code?: string, key?: string }} e
  * @returns {boolean}
  */
 export function isPresenterShortcut(e) {
-  if (!e || !e.shiftKey || e.altKey) return false;
+  if (!e) return false;
   if (!e.ctrlKey && !e.metaKey) return false;
+  if (!!e.shiftKey === !!e.altKey) return false; // exactly one of Shift / Alt
   if (e.code) return e.code === 'KeyP';
   return String(e.key ?? '').toLowerCase() === 'p';
 }

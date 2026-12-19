@@ -27,7 +27,7 @@ function failedResults(scenarios, error, durationMs = 0) {
  * @param {(text: string) => void} [options.onStatus] Status text from the active worker.
  * @param {(p: {stage: string, pct: number}) => void} [options.onProgress] Loading progress of the active worker.
  * @param {number} [options.timeoutMs=5000] Time limit for one run (all scenarios together).
- * @param {number} [options.initTimeoutMs=60000] How long a worker may take to load Python before it is
+ * @param {number} [options.initTimeoutMs=90000] How long a worker may take to load Python before it is
  *   stopped and `ready` rejects (a later run then starts a fresh worker).
  * @param {() => Worker} [options.workerFactory] Makes a worker (tests pass a fake).
  * @param {string} [options.pyodideUrl] Folder with pyodide.mjs; defaults to ./pyodide/ next to the page.
@@ -40,7 +40,7 @@ export function createRunner({
   onStatus,
   onProgress,
   timeoutMs = 5000,
-  initTimeoutMs = 60000,
+  initTimeoutMs = 90000,
   workerFactory = defaultWorkerFactory,
   pyodideUrl,
 } = {}) {
@@ -51,6 +51,7 @@ export function createRunner({
   let disposed = false;
   let nextRunId = 1;
   let queue = Promise.resolve();
+  let standbyTimeouts = 0; // hung standbys so far: after two we stop respawning (the PC is too slow)
 
   /** Starts one worker and sends it init. */
   function spawn() {
@@ -83,7 +84,11 @@ export function createRunner({
     const initTimer = setTimeout(() => {
       const err = new Error('Python took too long to start');
       err.initTimeout = true;
-      kill(slot, err);
+      // A hung standby is replaced (twice at most) so the next timeout still has a warm worker.
+      // A hung ACTIVE worker is only stopped here: the next Run or "Try again" starts a fresh one,
+      // so a PC that can never load Python does not respawn workers for ever.
+      if (slot === standby && ++standbyTimeouts <= 2) retire(slot, err);
+      else kill(slot, err);
     }, initTimeoutMs);
     slot.ready.then(() => clearTimeout(initTimer), () => clearTimeout(initTimer));
     slot.ready.catch(() => {}); // a standby's failure is handled when it is promoted
@@ -254,6 +259,7 @@ export function createRunner({
       const err = new Error('Python was restarted');
       kill(active, err);
       kill(standby, err);
+      standbyTimeouts = 0;
       start();
       return readyPromise;
     },

@@ -354,6 +354,31 @@ describe('createRunner', () => {
       expect((await second)[0].ok).toBe(true);
     });
 
+    it('defaults to 90 seconds', async () => {
+      const runner = make();
+      runner.ready.catch(() => {});
+      await vi.advanceTimersByTimeAsync(89999);
+      expect(workers[0].terminated).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(workers[0].terminated).toBe(true);
+    });
+
+    it('a hung standby is retired and replaced, at most twice', async () => {
+      const runner = make({ initTimeoutMs: 1000 });
+      workers[0].emit({ type: 'ready', version: 'v' });
+      await runner.ready;
+      await tick();
+      expect(workers).toHaveLength(2); // standby spawned
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(workers[1].terminated).toBe(true);
+      expect(workers).toHaveLength(3); // replacement standby
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(workers).toHaveLength(4);
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(workers).toHaveLength(4); // gave up respawning
+      expect(workers[0].terminated).toBe(false); // the active worker is untouched
+    });
+
     it('a worker that becomes ready in time is left alone', async () => {
       const runner = make({ initTimeoutMs: 1000 });
       workers[0].emit({ type: 'ready', version: 'v' });

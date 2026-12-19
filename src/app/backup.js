@@ -22,12 +22,13 @@ export const BACKUP_PROMPT_AFTER = 2;
 /**
  * What the map shows next to "Save backup".
  * @param {{ lastBackupAt: string|null, passedSinceBackup: number }|null|undefined} status from store.backupStatus()
- * @returns {{ prompt: boolean, key: string|null, params: object }}
- *   prompt: use the accent style; key: i18n key of the short line (null = no line)
+ * @returns {{ prompt: boolean, key: string|null, reasonKey: string|null, params: object }}
+ *   prompt: use the nudge style; key: i18n key of the short line (null = no line);
+ *   reasonKey: i18n key of the line that says why a backup matters (null = none)
  */
 export function backupPrompt(status) {
   const passed = Number(status?.passedSinceBackup) || 0;
-  if (!status || passed < BACKUP_PROMPT_AFTER) return { prompt: false, key: null, params: {} };
-  if (!status.lastBackupAt) return { prompt: true, key: 'map.backupNever', params: { n: passed } };
-  return { prompt: true, key: 'map.backupSince', params: { n: passed } };
+  if (!status || passed < BACKUP_PROMPT_AFTER) return { prompt: false, key: null, reasonKey: null, params: {} };
+  if (!status.lastBackupAt) return { prompt: true, key: 'map.backupNever', reasonKey: 'map.backupWhy', params: { n: passed } };
+  return { prompt: true, key: 'map.backupSince', reasonKey: 'map.backupWhy', params: { n: passed } };
 }

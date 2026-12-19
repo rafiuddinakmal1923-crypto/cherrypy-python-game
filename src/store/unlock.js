@@ -36,13 +36,17 @@ export function isUnlocked(progress, id, ids = DEFAULT_IDS) {
 }
 
 /**
- * The lowest unlocked level that is not passed, or null if all are passed.
+ * The level to continue with: the highest unlocked level that is not passed, or
+ * null if all are passed. Normally that is the first level not yet passed; after a
+ * facilitator unlock it is the newest unlocked level, so Continue no longer points
+ * back at the level the student was stuck on (which stays open on the map).
  * @param {object} progress
  * @param {number[]} [ids]
  * @returns {number|null}
  */
 export function currentLevel(progress, ids = DEFAULT_IDS) {
-  for (const id of ids) {
+  for (let i = ids.length - 1; i >= 0; i -= 1) {
+    const id = ids[i];
     if (isUnlocked(progress, id, ids) && !isPassed(progress, id)) return id;
   }
   return null;

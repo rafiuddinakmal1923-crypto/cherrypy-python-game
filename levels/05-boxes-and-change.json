@@ -85,7 +85,7 @@
     },
     {
       "en": "The whole program:\n```\nkuih = 23\nper_box = 6\nboxes = kuih // per_box\nleft = kuih % per_box\npaid = 10\nbill = 7.50\nchange = paid - bill\nprint(boxes, left, change)\n```",
-      "ms": "Atur cara penuh:\n```\nkuih = 23\nper_box = 6\nboxes = kuih // per_box\nleft = kuih % per_box\npaid = 10\nbill = 7.50\nchange = paid - bill\nprint(boxes, left, change)\n```"
+      "ms": "Kod penuh:\n```\nkuih = 23\nper_box = 6\nboxes = kuih // per_box\nleft = kuih % per_box\npaid = 10\nbill = 7.50\nchange = paid - bill\nprint(boxes, left, change)\n```"
     }
   ],
   "solution": "kuih = 23\nper_box = 6\nboxes = kuih // per_box\nleft = kuih % per_box\npaid = 10\nbill = 7.50\nchange = paid - bill\nprint(boxes, left, change)\n",

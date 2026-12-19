@@ -1,7 +1,7 @@
 // Saved students list and the near-match check at login (src/app/students.js).
 import { describe, it, expect } from 'vitest';
 import { newProgress, emptyLevel } from '../../src/store/store.js';
-import { listSavedStudents, isNearMatch, findNearMatch, findExact, editDistance } from '../../src/app/students.js';
+import { listSavedStudents, isNearMatch, findNearMatch, findExact, editDistance, nearDistanceLimit, visibleSavedCount } from '../../src/app/students.js';
 
 function fakeStorage(entries) {
   const keys = Object.keys(entries);
@@ -78,5 +78,44 @@ describe('isNearMatch', () => {
     expect(findNearMatch(typed('Somebody Else'), list)).toBeNull();
     expect(findExact(typed(' nur   AISYAH '), list)).toBe(list[0]);
     expect(findExact(typed('Nur Aisya'), list)).toBeNull();
+  });
+});
+
+describe('QA2-3 / AP2-11: short names need edit distance 1', () => {
+  const ex = (name) => ({ id: `${name.toLowerCase()}|s|c`, name, school: 'S', class: 'C' });
+  const typed = (name) => ({ name, school: 'S', class: 'C' });
+  it('limit is 1 for 5 letters or fewer (spaces ignored), else 2', () => {
+    expect(nearDistanceLimit('aina', 'alia')).toBe(1);
+    expect(nearDistanceLimit('aisha', 'aishah')).toBe(1);
+    expect(nearDistanceLimit('nuraisyah', 'nuraisya')).toBe(2);
+  });
+  it('Aina / Alia (2 edits) are different students; Aina / Ainaa is a typo', () => {
+    expect(isNearMatch(typed('Alia'), ex('Aina'))).toBe(false);
+    expect(isNearMatch(typed('Ainaa'), ex('Aina'))).toBe(true);
+    expect(isNearMatch(typed('Abu'), ex('Ali'))).toBe(false);
+  });
+  it('longer names still allow 2 edits', () => {
+    expect(isNearMatch(typed('Nur Aisy'), ex('Nur Aisyah'))).toBe(true);
+  });
+});
+
+describe('summarizeProgress passed count', () => {
+  it('counts passed levels', () => {
+    const e = {};
+    const p = rec('Hafiz', 'MRSM Taiping', '4 Bestari', '2027-01-15T10:00:00.000Z');
+    for (const id of ['1', '2', '3']) p.levels[id] = { ...emptyLevel(), status: 'passed', stars: { passed: true, short: false, bonus: false } };
+    p.levels['4'] = { ...emptyLevel(), status: 'open' };
+    put(e, p);
+    expect(listSavedStudents(fakeStorage(e))[0].passed).toBe(3);
+  });
+});
+
+describe('QA2-4: visibleSavedCount', () => {
+  it('shows at most 3 cards until expanded', () => {
+    expect(visibleSavedCount(2, false)).toEqual({ visible: 2, hidden: 0 });
+    expect(visibleSavedCount(3, false)).toEqual({ visible: 3, hidden: 0 });
+    expect(visibleSavedCount(6, false)).toEqual({ visible: 3, hidden: 3 });
+    expect(visibleSavedCount(6, true)).toEqual({ visible: 6, hidden: 0 });
+    expect(visibleSavedCount(0, false)).toEqual({ visible: 0, hidden: 0 });
   });
 });

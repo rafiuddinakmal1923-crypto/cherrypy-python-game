@@ -13,8 +13,8 @@
     "ms": "Pak Abu nak buka gerai nasi lemak pagi ini, tapi papan tandanya masih kosong!"
   },
   "task": {
-    "en": "Use `print()` to show this sign exactly: Nasi Lemak RM3. Copy the spaces too: there is no space in RM3. Capital letters don't matter.",
-    "ms": "Guna `print()` untuk paparkan papan tanda ini tepat-tepat: Nasi Lemak RM3. Jarak (space) mesti sama: tiada jarak dalam RM3. Huruf besar atau kecil tak mengapa."
+    "en": "Use `print()` to show this sign, copied exactly: Nasi Lemak RM3 (no space in RM3).",
+    "ms": "Guna `print()` untuk paparkan papan tanda ini, disalin tepat-tepat: Nasi Lemak RM3 (tiada jarak dalam RM3)."
   },
   "api": [
     "print"
@@ -31,6 +31,10 @@
     }
   ],
   "checks": [
+    {
+      "rule": "stdout_not_empty",
+      "reason": "sign_empty"
+    },
     {
       "rule": "stdout_contains",
       "text": "Nasi Lemak RM3",
@@ -78,15 +82,19 @@
       "expectFail": "NameError"
     },
     {
-      "code": "print(\"\")\n",
+      "code": "print(\"Nasi Lemak RM 3\")\n",
       "expectFail": "sign_missing"
     },
     {
-      "code": "print(\"Nasi Lemak RM 3\")\n",
-      "expectFail": "sign_missing"
+      "code": "print(\"\")\n",
+      "expectFail": "sign_empty"
     }
   ],
   "reasons": {
+    "sign_empty": {
+      "en": "Robo printed nothing. Put the sign between the quotes: print(\"...\").",
+      "ms": "Robo tak print apa-apa. Letak teks papan tanda di antara tanda petik: print(\"...\")."
+    },
     "sign_missing": {
       "en": "The sign doesn't say Nasi Lemak RM3 yet. Check the spelling and the spaces: RM3 has no space in it.",
       "ms": "Papan tanda belum tulis Nasi Lemak RM3. Semak ejaan dan jarak: RM3 tiada jarak di tengah."

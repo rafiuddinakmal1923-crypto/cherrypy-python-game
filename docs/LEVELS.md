@@ -24,6 +24,7 @@ These are used by the levels below and must be implemented by `robo.py` and the 
 | Game function | `tank_level()` | Returns the scenario's `tank` (levels 14) |
 | Game function | `serve(item, qty)` | Item `"durian"` (RM15) added; a serve is "bad" if the last customer's money < price × qty |
 | Check rule | `changes_equal(values)` | The amounts passed to `give_change()` equal `values`, in order (±0.001) |
+| Check rule | `stdout_not_empty` | Anything other than whitespace was printed (level 1: empty `print("")` gets its own reason) |
 | Check rule | `no_bad_sales` | No `serve` to a customer who could not pay |
 | Check option | `var_equals(..., ignoreCase)` | Case-insensitive, trimmed text comparison |
 | Level field | `reasons` | Per-level reason messages `{key: {en, ms}}` shown when a check fails |
@@ -68,8 +69,8 @@ World **gerai** · concept **print** · 4 min · line target 1 · API: `print()`
 **Story.** Pak Abu is opening his nasi lemak stall this morning, but the signboard is blank!  
 *BM:* Pak Abu nak buka gerai nasi lemak pagi ini, tapi papan tandanya masih kosong!
 
-**Task.** Use `print()` to show this sign exactly: Nasi Lemak RM3. Copy the spaces too: there is no space in RM3. Capital letters don't matter.  
-*BM:* Guna `print()` untuk paparkan papan tanda ini tepat-tepat: Nasi Lemak RM3. Jarak (space) mesti sama: tiada jarak dalam RM3. Huruf besar atau kecil tak mengapa.
+**Task.** Use `print()` to show this sign, copied exactly: Nasi Lemak RM3 (no space in RM3).  
+*BM:* Guna `print()` untuk paparkan papan tanda ini tepat-tepat: Nasi Lemak RM3. Salin tepat-tepat: Nasi Lemak RM3 (tiada jarak dalam RM3).
 
 **Starter code**
 
@@ -94,6 +95,7 @@ print("Nasi Lemak RM3")
 
 | Check | Scenario | Reason key |
 |---|---|---|
+| `stdout_not_empty` | all | `sign_empty` |
 | `stdout_contains(text="Nasi Lemak RM3", ignoreCase=true)` | all | `sign_missing` |
 
 **Bonus.** Add a second line that says: Open now!  
@@ -136,6 +138,12 @@ print("Open now!")
 - Expect **sign_missing**:
 
   ```python
+  print("Nasi Lemak RM 3")
+  ```
+
+- Expect **sign_empty**:
+
+  ```python
   print("")
   ```
 
@@ -143,6 +151,7 @@ print("Open now!")
 
 | Key | English | BM |
 |---|---|---|
+| `sign_empty` | Robo printed nothing. Put the sign between the quotes: print("..."). | Robo tak print apa-apa. Letak teks papan tanda di antara tanda petik: print("..."). |
 | `sign_missing` | The sign doesn't say Nasi Lemak RM3 yet. Check the spelling and the spaces: RM3 has no space in it. | Papan tanda belum tulis Nasi Lemak RM3. Semak ejaan dan jarak: RM3 tiada jarak di tengah. |
 | `bonus_open` | Add another print line for: Open now! | Tambah satu lagi baris print untuk: Open now! |
 
@@ -420,6 +429,7 @@ print(total)
 | `var_equals(name="total", value=7.5)` | all | `total_wrong` |
 | `code_contains(pattern="\\*")` | all | `use_times` |
 | `stdout_contains(text="7.5")` | all | `print_total` |
+| `code_contains("nasi_lemak =" and "teh_tarik =")` | all | `keep_prices` |
 
 **Bonus.** Pak Abu gives 10% off. Make `discount_total` equal to 90% of `total`.  
 *BM:* Pak Abu beri diskaun 10%. Buat `discount_total` sama dengan 90% daripada `total`.
@@ -451,7 +461,7 @@ print(total, discount_total)
    total = nasi_lemak * 2 + teh_tarik
    print(total)
    ```
-   *BM:* Atur cara penuh:
+   *BM:* Kod penuh:
    ```
    nasi_lemak = 3.00
    teh_tarik = 1.50
@@ -484,6 +494,7 @@ print(total, discount_total)
 |---|---|---|
 | `total_wrong` | The bill should be RM7.50. Did you count 2 plates of nasi lemak? | Bil sepatutnya RM7.50. Sudah kira 2 pinggan nasi lemak? |
 | `use_times` | Use `*` to work out 2 plates, instead of typing the answer. | Guna `*` untuk kira 2 pinggan, jangan taip jawapan terus. |
+| `keep_prices` | Keep the two price lines from the starter: `nasi_lemak = 3.00` and `teh_tarik = 1.50`. | Kekalkan dua baris harga dari kod permulaan: `nasi_lemak = 3.00` dan `teh_tarik = 1.50`. |
 | `print_total` | Robo did not show 7.5. Print `total` without quotes: `print(total)`. | Robo tak tunjuk 7.5. Print `total` tanpa tanda petik: `print(total)`. |
 | `bonus_discount` | 90% of total is `total * 0.9`. | 90% daripada total ialah `total * 0.9`. |
 
@@ -577,7 +588,7 @@ print(boxes, left, change, need)
    change = paid - bill
    print(boxes, left, change)
    ```
-   *BM:* Atur cara penuh:
+   *BM:* Kod penuh:
    ```
    kuih = 23
    per_box = 6
@@ -881,7 +892,8 @@ World **dusun** · concept **if** · 6 min · line target 2 · API: `print()`, `
 
 ```python
 # Pick the durian only if it is ripe.
-# An if line ends with a colon : and the line under it starts with 4 spaces:
+# An if line ends with a colon :
+# The line under it starts with 4 spaces:
 #
 # if something():
 #     do_this()
@@ -932,8 +944,8 @@ if not is_ripe():
 
 1. Start with `if is_ripe():`. It asks: is this durian ripe? End the line with a colon `:`.
    *BM:* Mula dengan `if is_ripe():`. Ia tanya: durian ini masak? Hujung baris letak titik bertindih `:`.
-2. The line under the `if` must start with 4 spaces (press Space 4 times). Put `pick()` there.
-   *BM:* Baris di bawah `if` mesti mula dengan 4 ruang (tekan Space 4 kali). Letak `pick()` di situ.
+2. The line under the `if` must start with 4 spaces (press Tab). Put `pick()` there.
+   *BM:* Baris di bawah `if` mesti mula dengan 4 ruang (tekan Tab). Letak `pick()` di situ.
 3. Try:
    ```
    if is_ripe():
@@ -1353,7 +1365,7 @@ for i in range(6):
     # Add an if inside the loop, like this:
     # if is_ripe():
     #     pick()
-    # The if has 4 spaces. The line under it has 8 spaces.
+    # The line under the if has 8 spaces.
 ```
 
 **Solution**
@@ -1468,9 +1480,9 @@ World **dusun** · concept **checkpoint** · 9 min · line target 8 · **checkpo
 count = 0
 for i in range(8):
     move()
-    # Add an if here (4 spaces), like this:
+    # Add an if here, like this:
     # if is_ripe():
-    #     (pick it and add 1 to count: 8 spaces)
+    #     (pick it, then count + 1)
 
 print(count)
 ```
@@ -1505,6 +1517,8 @@ print(count, earnings)
 | `var_equals(name="count", value=6)` | rowB | `count_wrong` |
 | `var_equals(name="earnings", value=60)` | rowA | `earnings_wrong` |
 | `var_equals(name="earnings", value=90)` | rowB | `earnings_wrong` |
+| `stdout_contains(text="60")` | rowA | `earnings_not_printed` |
+| `stdout_contains(text="90")` | rowB | `earnings_not_printed` |
 
 **Bonus.** Also count rotten durian in `rotten` (and throw them away).  
 *BM:* Kira juga durian busuk dalam `rotten` (dan buang).
@@ -1586,6 +1600,8 @@ print(count, earnings, rotten)
   earnings = 4 * 15
   ```
 
+- Expect **earnings_not_printed**: the solution, but ending with `print(count)` only.
+
 **Reason messages**
 
 | Key | English | BM |
@@ -1593,6 +1609,7 @@ print(count, earnings, rotten)
 | `missed_ripe` | Some ripe durian are still on the trees. | Masih ada durian masak di pokok. |
 | `bad_pick` | Robo tried to pick a durian that isn't ripe. | Robo cuba petik durian yang belum masak. |
 | `count_wrong` | `count` doesn't match the durian picked. Start `count = 0` before the loop, and add 1 inside the `if`. | `count` tak sama dengan durian dipetik. Mula `count = 0` sebelum gelung, dan tambah 1 dalam `if`. |
+| `earnings_not_printed` | Print `earnings` too: `print(count, earnings)`. | Print `earnings` juga: `print(count, earnings)`. |
 | `earnings_wrong` | `earnings` should be `count * 15`, worked out from `count`. | `earnings` sepatutnya `count * 15`, dikira daripada `count`. |
 | `bonus_rotten` | Start `rotten = 0`, and add 1 when `check()` says "rotten". | Mula `rotten = 0`, dan tambah 1 bila `check()` kata "rotten". |
 
@@ -1886,7 +1903,7 @@ for i in range(10):
 takings = 0
 while durian > 0:
     money = next_customer()
-    # sell 1 durian only if the customer has enough money
+    # sell 1 only if money is enough
 
 print("Takings: RM", takings)
 ```

@@ -7,6 +7,7 @@ import { t, getLang, setLang, onLangChange } from './i18n/i18n.js';
 import { createStore, progressIdFromKey } from './store/store.js';
 import { triggerBackup } from './app/backup.js';
 import { renderErrorPanel } from './app/error-panel.js';
+import { createStrayErrorHandler } from './app/stray-errors.js';
 import { documentTitle } from './app/titles.js';
 import { createRunner } from './runner/runner.js';
 import { createPythonStatus } from './app/python-status.js';
@@ -141,14 +142,9 @@ async function boot() {
   const toast = createToast();
   const banner = createBanner(store, toast);
 
-  // A stray error is logged and the student is told once; the page keeps working (ARCH-3).
-  let errorToasted = false;
-  const onStray = (err) => {
-    console.error('Unexpected error', err);
-    if (errorToasted) return;
-    errorToasted = true;
-    toast('error.toast');
-  };
+  // A stray error is logged and the student is told (at most every 30 s); the page keeps working (ARCH-3).
+  // If saving is failing, the toast says so instead of claiming progress is saved (AP2-9).
+  const onStray = createStrayErrorHandler({ toast, saveOk: () => store.saveOk() });
   window.addEventListener('error', (e) => {
     // Browsers report this harmless layout notice as an error event.
     if (/ResizeObserver loop/.test(String(e.message ?? ''))) return;
@@ -194,7 +190,8 @@ async function boot() {
         // A locked level (FR-06) goes back to the map; the PIN dialog there can unlock it.
         // Presenter mode (this tab only, FR-37) may open any level without unlocking it.
         if (!canEnterLevel(c.store.progress, id, c.presenter?.active === true)) {
-          c.toast('map.lockedToast');
+          // Same friendly lead as the map's locked-level dialog (A2-9).
+          c.toast('map.lockedLead', { n: id, prev: Math.max(1, id - 1) });
           return '#/map';
         }
         return null;
@@ -222,7 +219,12 @@ async function boot() {
     go: (hash) => router.go(hash),
   };
   const router = createRouter(document.querySelector('#app'), routes, ctx, {
-    renderError: (root, err) => renderErrorPanel(root, err),
+    renderError: (root, err) => renderErrorPanel(root, err, {
+      saveOk: store.saveOk(),
+      onBackup: () => {
+        if (triggerBackup(store)) toast('backup.saved');
+      },
+    }),
   });
   ctx.router = router;
 

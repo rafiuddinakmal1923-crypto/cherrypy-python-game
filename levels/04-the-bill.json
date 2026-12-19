@@ -46,6 +46,11 @@
       "rule": "stdout_contains",
       "text": "7.5",
       "reason": "print_total"
+    },
+    {
+      "rule": "code_contains",
+      "pattern": "^(?=[\\s\\S]*\\bnasi_lemak\\s*=)(?=[\\s\\S]*\\bteh_tarik\\s*=)",
+      "reason": "keep_prices"
     }
   ],
   "bonus": {
@@ -73,7 +78,7 @@
     },
     {
       "en": "The whole program:\n```\nnasi_lemak = 3.00\nteh_tarik = 1.50\ntotal = nasi_lemak * 2 + teh_tarik\nprint(total)\n```",
-      "ms": "Atur cara penuh:\n```\nnasi_lemak = 3.00\nteh_tarik = 1.50\ntotal = nasi_lemak * 2 + teh_tarik\nprint(total)\n```"
+      "ms": "Kod penuh:\n```\nnasi_lemak = 3.00\nteh_tarik = 1.50\ntotal = nasi_lemak * 2 + teh_tarik\nprint(total)\n```"
     }
   ],
   "solution": "nasi_lemak = 3.00\nteh_tarik = 1.50\ntotal = nasi_lemak * 2 + teh_tarik\nprint(total)\n",
@@ -90,6 +95,10 @@
     {
       "code": "nasi_lemak = 3.00\nteh_tarik = 1.50\ntotal = nasi_lemak * 2 + teh_tarik\nprint(\"total\")\n",
       "expectFail": "print_total"
+    },
+    {
+      "code": "total = 3.00 * 2 + 1.50\nprint(total)\n",
+      "expectFail": "keep_prices"
     }
   ],
   "reasons": {
@@ -100,6 +109,10 @@
     "use_times": {
       "en": "Use `*` to work out 2 plates, instead of typing the answer.",
       "ms": "Guna `*` untuk kira 2 pinggan, jangan taip jawapan terus."
+    },
+    "keep_prices": {
+      "en": "Keep the two price lines from the starter: `nasi_lemak = 3.00` and `teh_tarik = 1.50`.",
+      "ms": "Kekalkan dua baris harga dari kod permulaan: `nasi_lemak = 3.00` dan `teh_tarik = 1.50`."
     },
     "print_total": {
       "en": "Robo did not show 7.5. Print `total` without quotes: `print(total)`.",

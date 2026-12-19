@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { loadPyodide } from 'pyodide';
 import { prepare, runScenarios } from '../../src/runner/core.js';
 import {
-  translate, format, levenshtein, suggestName, namesFromCode, PY_BUILTINS, GAME_FUNCTIONS,
+  translate, format, levenshtein, suggestName, namesFromCode, whileVariable, PY_BUILTINS, GAME_FUNCTIONS, whileStep,
 } from '../../src/errors/translate.js';
 import { PATTERNS } from '../../src/errors/patterns.js';
 
@@ -103,6 +103,16 @@ const CASES = [
   ],
   [
     'bare game command', 'pick', { api: ['pick'] }, 'bare_function', 1, { name: 'pick' }, 'api',
+  ],
+  [
+    'x as the times sign', 'nasi_lemak = 5\nteh_tarik = 2\ntotal = nasi_lemak x 2 + teh_tarik', {},
+    'times_sign', 3, { a: 'nasi_lemak', b: '2' },
+  ],
+  ['capital X as the times sign', 'total = 3 X 2', {}, 'times_sign', 1, { a: '3', b: '2' }],
+  ['for over a number', 'for i in 5:\n    print(i)', {}, 'for_number', 1, { var: 'i', what: '5' }],
+  [
+    'for over a whole-number variable', 'n = 3\nfor k in n:\n    print(k)', {}, 'for_number', 2,
+    { var: 'k', what: 'n' },
   ],
   [
     'game command in an if', 'if is_ripe:\n    pick()', { api: ['is_ripe', 'pick'] },
@@ -359,6 +369,110 @@ describe('format', () => {
   });
 });
 
+describe('whileStep', () => {
+  it('steps down for a loop that waits for a value to fall, up otherwise', () => {
+    expect(whileStep('while tank > 0:\n    move()\n', 'tank')).toBe('-');
+    expect(whileStep('while 0 < tank:\n    move()\n', 'tank')).toBe('-');
+    expect(whileStep('while basket < 8:\n    move()\n', 'basket')).toBe('+');
+    expect(whileStep(undefined, 'x')).toBe('+');
+  });
+});
+
+describe('stuck while loops name their variable (E6)', () => {
+  const L14 = 'tank = tank_level()\nwhile tank > 0:\n    move()\n    water()\n';
+  const L15 = 'basket = 0\nwhile basket < 8:\n    move()\n';
+  const trees = { trees: Array(30).fill('raw'), start: 0 };
+  const opts14 = { api: ['move', 'water', 'tank_level'], setup: { ...trees, tank: 10 } };
+  const opts15 = { api: ['move', 'is_ripe', 'pick'], setup: trees };
+
+  for (const lang of ['en', 'ms']) {
+    it(`row_end on level 14 names tank (${lang})`, () => {
+      const error = realError(L14, opts14);
+      expect(error.type).toBe('RowEnd');
+      expect(error.whileVar).toBe('tank');
+      const r = translate(error, { lang, concept: 'while', code: L14 });
+      expect(r.key).toBe('row_end');
+      expect(r.message).toBe(
+        `${expected(lang, 'row_end')} ${expected(lang, 'while_cause', { var: 'tank', op: '-' })}`,
+      );
+      expect(r.message).toContain('`tank`');
+    });
+
+    it(`row_end on level 15 names basket (${lang})`, () => {
+      const error = realError(L15, opts15);
+      expect(error.whileVar).toBe('basket');
+      expect(translate(error, { lang, concept: 'while' }).message).toContain('`basket`');
+    });
+
+    it(`timeout on a while level names the variable from the code (${lang})`, () => {
+      const r = translate({ type: 'Timeout' }, { lang, concept: 'while', code: L14 });
+      expect(r.key).toBe('while_stuck');
+      expect(r.message).toBe(expected(lang, 'while_stuck', { var: 'tank', op: '-' }));
+    });
+
+    it(`level 15's example counts basket up (${lang})`, () => {
+      const r = translate({ type: 'Timeout' }, { lang, concept: 'while', code: L15 });
+      expect(r.message).toContain('`basket = basket + 1`');
+    });
+
+    it(`action_limit on a while level names the variable (${lang})`, () => {
+      const r = translate(
+        { type: 'ActionLimit', message: 'x', line: 3, whileVar: 'basket' }, { lang, concept: 'while' },
+      );
+      expect(r.key).toBe('action_limit');
+      expect(r.message).toContain('`basket`');
+    });
+  }
+
+  it('no hint on other levels, or when the loop does change the variable', () => {
+    const e = { type: 'RowEnd', message: '', line: 3, whileVar: 'tank' };
+    expect(translate(e, { concept: 'for' }).message).toBe(expected('en', 'row_end'));
+    expect(translate({ type: 'Timeout' }, { concept: 'while', code: L14 + '    tank = tank - 2\n' }).key)
+      .toBe('timeout_while');
+    expect(translate({ type: 'Timeout' }, { concept: 'while', code: 'while True:\n    pass' }).key)
+      .toBe('timeout_while');
+  });
+
+  it('the harness finds no variable when the loop changes it', () => {
+    const error = realError(L14 + '    tank = tank - 0\n', opts14);
+    expect(error.type).toBe('RowEnd');
+    expect(error.whileVar).toBeUndefined();
+  });
+
+  it('whileVariable reads the first while loop, skipping calls and comments', () => {
+    expect(whileVariable('while tank_level() > 0 and n < 3:\n    n = n  # x\n')).toBe(null);
+    expect(whileVariable('while tank_level() > 0 and n < 3:\n    water()\n')).toBe('n');
+    expect(whileVariable('x = 1\nwhile x == 1:\n    if x == 1:\n        x += 1\n')).toBe(null);
+    expect(whileVariable('print("hi")')).toBe(null);
+    expect(whileVariable(null)).toBe(null);
+  });
+});
+
+describe('error text has no "Line N:" prefix (the card header already says the line)', () => {
+  it('no err.* message starts with a Line/Baris prefix and colon', () => {
+    for (const lang of ['en', 'ms']) {
+      for (const [k, v] of Object.entries(DICT[lang])) {
+        if (k.startsWith('err.')) expect(v, `${lang} ${k}`).not.toMatch(/^(Line|Baris) \{n\}:/);
+      }
+    }
+  });
+  it('name_undefined leads with the quotes advice, and avoids "before it has a value"', () => {
+    for (const lang of ['en', 'ms']) {
+      const text = DICT[lang]['err.name_undefined'];
+      expect(text.indexOf('"{name}"')).toBeLessThan(text.indexOf('{name} = 0'));
+      expect(text).not.toMatch(/before it has a value|sebelum ada nilai/);
+    }
+  });
+  it('BM uses "level", not "tahap", and no list/function jargon in index and recursion errors', () => {
+    expect(DICT.ms['err.name_other_level']).toContain('level ini');
+    for (const k of Object.keys(DICT.ms)) if (k.startsWith('err.')) expect(DICT.ms[k]).not.toMatch(/tahap|inden/i);
+    expect(DICT.en['err.index_error']).not.toMatch(/\blist\b/i);
+    expect(DICT.en['err.recursion']).not.toMatch(/function/i);
+    expect(DICT.ms['err.index_error']).not.toMatch(/senarai/i);
+    expect(DICT.ms['err.recursion']).not.toMatch(/fungsi/i);
+  });
+});
+
 describe('i18n err.* keys', () => {
   const errKeys = (d) => Object.keys(d).filter((k) => k.startsWith('err.')).sort();
 
@@ -369,7 +483,7 @@ describe('i18n err.* keys', () => {
   it('every key the translator can produce exists in both languages', () => {
     const used = new Set([
       'name_typo', 'name_undefined', 'name_case', 'name_other_level', 'timeout_while',
-      'generic', 'generic_noline',
+      'generic', 'generic_noline', 'while_stuck', 'while_cause',
     ]);
     for (const c of CASES) used.add(c[3]);
     for (const p of PATTERNS) if (p.key !== 'name') used.add(p.key);

@@ -9,7 +9,7 @@ import { createTopbar } from '../ui/topbar.js';
 import { downloadText } from '../store/download.js';
 import { buildReportModel, renderReportBody, renderReportHtml } from '../report/report.js';
 import { reportFileName, formatDate } from '../report/format.js';
-import { buildPy, pyFileName } from '../report/pyexport.js';
+import { buildPy, pyFileName, exportCode } from '../report/pyexport.js';
 
 /** Longest wait for Python to finish loading before the code is exported as comments. */
 const PYTHON_WAIT_MS = 30000;
@@ -48,7 +48,7 @@ function waitForPython(python, ms) {
 /**
  * Ids of levels whose saved code goes into the .py file as real code. Nothing is
  * executed: a level counts when it was passed in the game AND its saved code is
- * valid Python (one compile-only check in the worker, so no loop can slow it down).
+ * valid Python (the code that passed when the store kept it, else the current code; one compile-only check in the worker, so no loop can slow it down).
  * Everything else is written as comments.
  * @param {object} runner ctx.python.runner
  * @param {object[]} levels
@@ -60,8 +60,8 @@ async function findOkIds(runner, levels, progress, alive) {
   const candidates = [];
   for (const level of levels) {
     const entry = progress?.levels?.[String(level.id)];
-    const code = entry?.code;
-    if (entry?.status !== 'passed' || typeof code !== 'string' || code.trim() === '') continue;
+    const code = exportCode(entry);
+    if (entry?.status !== 'passed' || code.trim() === '') continue;
     candidates.push({ id: level.id, code });
   }
   if (candidates.length === 0 || !alive()) return [];

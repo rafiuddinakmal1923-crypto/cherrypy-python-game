@@ -49,7 +49,7 @@ describe('checkOne', () => {
       [
         'action_count', 'all_ripe_picked', 'changes_equal', 'code_contains', 'code_lines_max',
         'no_bad_picks', 'no_bad_sales', 'picked_count', 'robot_at', 'state_equals',
-        'stdout_contains', 'stdout_equals', 'var_equals', 'var_type',
+        'stdout_contains', 'stdout_equals', 'stdout_not_empty', 'var_equals', 'var_type',
       ].sort(),
     );
   });
@@ -67,6 +67,15 @@ describe('stdout_contains', () => {
   });
   it('missing stdout counts as empty', () => {
     expect(t('stdout_contains', { text: 'x' }, res({ stdout: undefined }))).toBe(false);
+  });
+});
+
+describe('stdout_not_empty', () => {
+  it('fails on empty or blank output, passes on any text', () => {
+    expect(t('stdout_not_empty', {}, res({ stdout: '' }))).toBe(false);
+    expect(t('stdout_not_empty', {}, res({ stdout: '\n' }))).toBe(false);
+    expect(t('stdout_not_empty', {}, res({ stdout: 'x\n' }))).toBe(true);
+    expect(t('stdout_not_empty', {}, res())).toBe(false);
   });
 });
 
@@ -316,6 +325,7 @@ describe('defensive handling of a bare result', () => {
   const cases = [
     ['stdout_contains', { text: 'a' }],
     ['stdout_equals', { text: '' }],
+    ['stdout_not_empty', {}],
     ['var_equals', { name: 'a', value: 1 }],
     ['var_type', { name: 'a', type: 'int' }],
     ['action_count', { action: 'pick', equals: 0 }],

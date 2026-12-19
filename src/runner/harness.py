@@ -203,6 +203,38 @@ def _bare_function(code, api):
     }
 
 
+def _while_var(code, line=None):
+    """The variable a stuck while loop waits on, or None.
+
+    Looks at the while loop that contains `line` (else the first one) and
+    returns the first plain variable in its condition that the loop body never
+    assigns, e.g. `tank` for `while tank > 0:` with no `tank = ...` inside.
+    Game commands such as tank_level() are not variables.
+    """
+    try:
+        tree = ast.parse(code, FILENAME)
+    except (SyntaxError, ValueError):
+        return None
+    loops = [n for n in ast.walk(tree) if isinstance(n, ast.While)]
+    if not loops:
+        return None
+    inside = [n for n in loops if line is not None and n.lineno <= line <= (n.end_lineno or n.lineno)]
+    loop = max(inside, key=lambda n: n.lineno) if inside else min(loops, key=lambda n: n.lineno)
+    called = {id(n.func) for n in ast.walk(loop.test) if isinstance(n, ast.Call)}
+    names = [n for n in ast.walk(loop.test) if isinstance(n, ast.Name) and id(n) not in called
+             and n.id not in ("True", "False", "None")]
+    names.sort(key=lambda n: (n.lineno, n.col_offset))
+    assigned = set()
+    for stmt in loop.body:
+        for n in ast.walk(stmt):
+            if isinstance(n, ast.Name) and isinstance(n.ctx, (ast.Store, ast.Del)):
+                assigned.add(n.id)
+    for n in names:
+        if n.id not in assigned:
+            return n.id
+    return None
+
+
 def _runtime_error(e):
     frames = [f for f in traceback.extract_tb(e.__traceback__) if f.filename == FILENAME]
     last = frames[-1] if frames else None
@@ -253,6 +285,10 @@ def _run_one(code, api, scenario):
                             exec(compiled, g)
                     except BaseException as e:   # SystemExit from exit() too
                         error = _runtime_error(e)
+                        if error["type"] in ("NotAtTree", "RowEnd", "ActionLimit"):
+                            loop_var = _while_var(code, error.get("line"))
+                            if loop_var:
+                                error["whileVar"] = loop_var
                         e.__traceback__ = None
         vars_, var_types = _snapshot(g, api)
         actions = _clean(robo.get_actions())

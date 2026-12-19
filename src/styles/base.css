@@ -22,7 +22,9 @@ body {
 
 /* A screen fills the window and is built to fit from 1100 x 600 CSS px up (that
    covers 1366 x 768 and 1280 x 720 screens with browser chrome). Below that, for
-   example at 125-200% browser zoom, the app frame scrolls instead of clipping. */
+   example at 125-200% browser zoom, the screens reflow (login, map and report
+   stack in one column, the level stacks its panels) and the app frame scrolls
+   vertically; there is no minimum width, so nothing scrolls sideways (A2-1). */
 #app {
   overflow: auto;
 }
@@ -35,7 +37,6 @@ html.has-banner #app {
 .screen {
   height: 100%;
   min-height: 600px;
-  min-width: 1100px;
 }
 
 /* Presenter mode scales #app and moves the banner; keep the banner at the top and the room in step. */
@@ -409,14 +410,16 @@ samp,
   border-color: var(--color-alert-ink);
 }
 
-/* Top centre, just under the top bar, so it never covers the map footer or the level's Run bar. */
+/* In the top bar's empty centre, so it never covers the story title, the Run bar
+   or the map footer (A2-4). The two-line error toast spills only a little below the bar. */
 .toast {
   position: fixed;
   left: 50%;
-  top: calc(var(--topbar-h) + var(--space-1));
+  top: 8px;
   z-index: 70;
-  max-width: min(560px, calc(100% - 2 * var(--page-pad)));
-  padding: 12px 20px;
+  max-width: min(640px, calc(100% - 560px));
+  min-width: min(280px, calc(100% - 2 * var(--page-pad)));
+  padding: 8px 20px;
   border-radius: var(--radius-card);
   background: var(--color-ink);
   color: var(--color-surface);
@@ -426,6 +429,13 @@ samp,
   opacity: 0; /* not visibility: hidden, so screen readers still hear it */
   pointer-events: none;
   transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+/* Narrow windows have no free centre in the top bar: use the width, still at the top. */
+@media (max-width: 1000px) {
+  .toast {
+    max-width: calc(100% - 2 * var(--page-pad));
+  }
 }
 
 .toast--show {
@@ -467,6 +477,50 @@ samp,
 .error-panel__body {
   font: var(--type-body-18);
   color: var(--color-ink-soft);
+}
+
+/* ---------- Narrow windows: 150-200% zoom (A2-1) ---------- */
+@media (max-width: 760px) {
+  .topbar {
+    gap: var(--space-1);
+    padding: 0 12px;
+  }
+
+  .topbar__context {
+    display: none;
+  }
+}
+
+@media (max-width: 1000px) {
+  /* Report card: actions first, then the sheet; the sheet scrolls sideways inside its own box. */
+  .screen.report-screen {
+    height: auto;
+    min-height: max(100%, 600px);
+  }
+
+  .screen.report-screen .report__body {
+    flex: 1 0 auto;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--page-pad);
+  }
+
+  .screen.report-screen .report-actions {
+    flex: none;
+    order: -1;
+    padding-top: 0;
+  }
+
+  .screen.report-screen .report-preview {
+    flex: none;
+    overflow-x: auto;
+    overflow-y: visible;
+  }
+
+  .error-panel {
+    height: auto;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

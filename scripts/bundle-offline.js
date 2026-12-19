@@ -12,6 +12,7 @@ cpSync('dist', `${out}/app`, { recursive: true });
 cpSync('offline/start.bat', `${out}/start.bat`);
 cpSync('offline/README.txt', `${out}/README.txt`);
 cpSync('offline/server/serve.ps1', `${out}/server/serve.ps1`);
+cpSync('offline/server/probe.ps1', `${out}/server/probe.ps1`);
 if (existsSync('offline/server/miniserve.exe')) {
   cpSync('offline/server/miniserve.exe', `${out}/server/miniserve.exe`);
 } else {

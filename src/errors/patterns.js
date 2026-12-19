@@ -127,6 +127,15 @@ export const PATTERNS = [
         : null,
   },
   {
+    // `nasi_lemak x 2`: a letter x used as the times sign.
+    key: 'times_sign',
+    test: (e) => {
+      if (e.type !== 'SyntaxError' || e.message !== 'invalid syntax') return null;
+      const m = /([A-Za-z0-9_.)\]]+)\s+[xX]\s+([A-Za-z0-9_.(\[]+)/.exec(sourceLine(e));
+      return m ? { a: m[1], b: m[2] } : null;
+    },
+  },
+  {
     key: 'missing_colon',
     test: (e) => (e.type === 'SyntaxError' && /expected ':'/.test(e.message) ? {} : null),
   },
@@ -149,6 +158,15 @@ export const PATTERNS = [
       if (/can only concatenate str/.test(e.message)) return {};
       const m = /unsupported operand type\(s\) for \+=?: '(\w+)' and '(\w+)'/.exec(e.message);
       return m && (m[1] === 'str' || m[2] === 'str') ? {} : null;
+    },
+  },
+  {
+    // `for i in 5:` - a number where range(5) is needed.
+    key: 'for_number',
+    test: (e) => {
+      if (e.type !== 'TypeError' || !/'int' object is not iterable/.test(e.message)) return null;
+      const m = /\bfor\s+([A-Za-z_]\w*)\s+in\s+([A-Za-z0-9_]+)\s*:/.exec(sourceLine(e));
+      return m ? { var: m[1], what: m[2] } : null;
     },
   },
   { key: 'index_error', test: (e) => (e.type === 'IndexError' ? {} : null) },

@@ -97,7 +97,7 @@ function openPinDialog(ctx, onSuccess) {
 }
 
 /**
- * Install the Ctrl+Shift+P shortcut. Call once at boot, after ctx.router exists.
+ * Install the Ctrl+Shift+P / Ctrl+Alt+P shortcut. Call once at boot, after ctx.router exists.
  * @param {object} ctx app context: store, config, levels (promise), toast, go, router
  * @returns {{ readonly active: boolean, open: () => void, exit: () => void }}
  *   `active` is read by the level route guard.

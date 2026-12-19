@@ -85,7 +85,8 @@
 
 /* Bonus task, shown once the level is passed and until its star is earned. */
 .story__bonus {
-  font: var(--type-body-14);
+  font: var(--type-body-16);
+  font-weight: 600;
   color: var(--color-turmeric-ink);
 }
 
@@ -95,7 +96,7 @@
 
 .story__preview {
   font: var(--type-body-14);
-  color: var(--color-alert-ink);
+  color: var(--color-turmeric-ink);
   font-weight: 700;
 }
 
@@ -293,7 +294,9 @@
   outline-color: var(--color-turmeric);
 }
 
+/* The bar is after the editor in the DOM (Esc, Tab reaches Run); order shows it on top. */
 .editor-panel__bar {
+  order: -1;
   flex: none;
   display: flex;
   align-items: center;
@@ -309,6 +312,22 @@
 
 .editor-panel__spacer {
   flex: 1;
+}
+
+.editor-panel__reset {
+  order: 1;
+}
+
+.editor-panel__run {
+  order: 2;
+}
+
+.output-card__next {
+  margin-top: 10px;
+}
+
+.output-card__next[hidden] {
+  display: none;
 }
 
 .btn-code {
@@ -953,6 +972,14 @@
   }
 }
 
+/* Hints open on a short browser window (about 657 px): fold the Pak Abu quote so the
+   Output card keeps its test chips in view. */
+@media (max-height: 700px) {
+  .level[data-hints="open"] .story__story {
+    display: none;
+  }
+}
+
 /* ---------- Save-failed banner (fixed under the top bar) ---------- */
 body:has(.banner--alert:not([hidden])) .level__body {
   padding-top: 52px;
@@ -1015,5 +1042,28 @@ body:has(.banner--alert:not([hidden])) .level__body {
 
   .story {
     flex-wrap: wrap;
+  }
+
+  .story__text {
+    flex-basis: 60%;
+  }
+}
+
+/* Very narrow (200% zoom on a 1366 px screen is about 683 px): a plain, vertically scrolling page. */
+@media (max-width: 720px) {
+  .story__avatar {
+    display: none;
+  }
+
+  .story__text {
+    flex-basis: 100%;
+  }
+
+  .editor-panel {
+    min-height: 320px;
+  }
+
+  .game-card__stage {
+    width: 100%;
   }
 }

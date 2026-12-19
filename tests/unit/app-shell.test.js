@@ -32,6 +32,12 @@ describe('backupPrompt', () => {
     expect(backupPrompt({ lastBackupAt: null, passedSinceBackup: 2 })).toMatchObject({ prompt: true, key: 'map.backupNever' });
     expect(backupPrompt({ lastBackupAt: '2027-01-15T00:00:00Z', passedSinceBackup: 3 })).toMatchObject({ prompt: true, key: 'map.backupSince', params: { n: 3 } });
   });
+  it('gives the reason line only while nudging (A2-6, C2-9)', () => {
+    expect(backupPrompt({ lastBackupAt: null, passedSinceBackup: 3 }).reasonKey).toBe('map.backupWhy');
+    expect(backupPrompt({ lastBackupAt: null, passedSinceBackup: 0 }).reasonKey).toBeNull();
+    setLang('en');
+    expect(t('map.backupWhy')).toMatch(/PC is cleared/);
+  });
   it('stays quiet below 2 or without a status', () => {
     expect(backupPrompt({ lastBackupAt: null, passedSinceBackup: 1 })).toMatchObject({ prompt: false, key: null });
     expect(backupPrompt(null).prompt).toBe(false);

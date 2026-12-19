@@ -101,6 +101,9 @@ function validateLevelEntry(key, e, out) {
   if (!STATUSES.includes(e.status)) out.push(`${at}.status is invalid`);
   if (!UNLOCKED_BY.includes(e.unlockedBy)) out.push(`${at}.unlockedBy is invalid`);
   if (typeof e.code !== 'string' || e.code.length > MAX_CODE) out.push(`${at}.code must be a string of at most ${MAX_CODE} characters`);
+  if (e.passedCode !== undefined && (typeof e.passedCode !== 'string' || e.passedCode.length > MAX_CODE)) {
+    out.push(`${at}.passedCode must be a string of at most ${MAX_CODE} characters`);
+  }
   if (!isPlainObject(e.stars)) {
     out.push(`${at}.stars must be an object`);
   } else {
@@ -185,6 +188,7 @@ export function migrate(obj) {
         delete e.bonusPassed;
       }
       if (isPlainObject(e) && typeof e.code === 'string' && e.code.length > MAX_CODE) e.code = e.code.slice(0, MAX_CODE);
+      if (isPlainObject(e) && typeof e.passedCode === 'string' && e.passedCode.length > MAX_CODE) e.passedCode = e.passedCode.slice(0, MAX_CODE);
     }
   }
   return copy;
@@ -240,16 +244,16 @@ function countPassed(p) {
 /**
  * Merge two records of one level without losing anything earned: status
  * passed > open > locked, stars OR, runs/hints/time max, earliest dates.
- * `code` is chosen by the caller.
+ * `code` and `passedCode` are chosen by the caller.
  */
-function mergeLevel(mine, stored, code) {
+function mergeLevel(mine, stored, code, passedCode) {
   const rm = STATUS_RANK[mine.status] ?? 0;
   const rs = STATUS_RANK[stored.status] ?? 0;
   const status = rm >= rs ? mine.status : stored.status;
   let unlockedBy;
   if (rm === rs) unlockedBy = mine.unlockedBy === 'progress' || stored.unlockedBy === 'progress' ? 'progress' : 'facilitator';
   else unlockedBy = rm > rs ? mine.unlockedBy : stored.unlockedBy;
-  return {
+  const merged = {
     status,
     unlockedBy,
     code,
@@ -264,6 +268,18 @@ function mergeLevel(mine, stored, code) {
     passedAt: minDate(mine.passedAt, stored.passedAt),
     timeSpentSec: Math.max(mine.timeSpentSec, stored.timeSpentSec),
   };
+  if (passedCode !== undefined) merged.passedCode = passedCode;
+  return merged;
+}
+
+/** True when two level entries hold the same values (used to tell if a merge changed anything). */
+function sameLevel(a, b) {
+  return (
+    a.status === b.status && a.unlockedBy === b.unlockedBy && a.code === b.code && a.passedCode === b.passedCode &&
+    a.stars.passed === b.stars.passed && a.stars.short === b.stars.short && a.stars.bonus === b.stars.bonus &&
+    a.runs === b.runs && a.hintsUsed === b.hintsUsed && a.firstOpenedAt === b.firstOpenedAt &&
+    a.passedAt === b.passedAt && a.timeSpentSec === b.timeSpentSec
+  );
 }
 
 function defaultStorage() {
@@ -297,6 +313,11 @@ export function createStore({
   // this tab changed itself when merging with a newer stored record (D2).
   let baseCodes = {};
   let baseLang = null;
+  // The exact string this tab last wrote to (or merged from) storage for the
+  // current student: when storage still holds it, nothing needs merging or checking.
+  let lastRaw = null;
+  // Unreadable raw values already copied aside this session, per id (copy once).
+  const quarantined = new Map();
   let timer = null;
   const subscribers = new Set();
   const saveListeners = new Set();
@@ -324,19 +345,27 @@ export function createStore({
     baseCodes = {};
     baseLang = progress ? progress.lang : null;
     if (!progress) return;
-    for (const key of Object.keys(progress.levels)) baseCodes[key] = progress.levels[key].code;
+    for (const key of Object.keys(progress.levels)) {
+      baseCodes[key] = progress.levels[key].code;
+      baseCodes[`p${key}`] = progress.levels[key].passedCode;
+    }
   }
 
   function clampCodes() {
     for (const e of Object.values(progress?.levels ?? {})) {
       if (typeof e.code === 'string' && e.code.length > MAX_CODE) e.code = e.code.slice(0, MAX_CODE);
+      if (typeof e.passedCode === 'string' && e.passedCode.length > MAX_CODE) e.passedCode = e.passedCode.slice(0, MAX_CODE);
     }
   }
 
   /** Valid progress stored for this id, migrated, or null. Never throws. */
   function loadProgress(id) {
     if (typeof id !== 'string' || id === '') return null;
-    const raw = readItem(KEY_PREFIX + id);
+    return parseStored(readItem(KEY_PREFIX + id), id);
+  }
+
+  /** Valid progress parsed from a raw stored string for this id, or null. Never throws. */
+  function parseStored(raw, id) {
     if (raw === null) return null;
     try {
       const p = migrate(JSON.parse(raw));
@@ -351,12 +380,11 @@ export function createStore({
    * If a stored value exists for this id but cannot be read, copy it aside to
    * `<key>.unreadable-<ISO time>` before anything overwrites it.
    */
-  function preserveUnreadable(id) {
-    const key = KEY_PREFIX + id;
-    const raw = readItem(key);
-    if (raw === null || loadProgress(id) !== null) return;
+  function preserveUnreadable(id, raw) {
+    if (raw === null || quarantined.get(id) === raw || parseStored(raw, id) !== null) return;
+    quarantined.set(id, raw); // one copy per distinct unreadable value, even if the main write keeps failing
     try {
-      storage.setItem(`${key}${UNREADABLE_MARK}${nowIso()}`, raw);
+      storage.setItem(`${KEY_PREFIX}${id}${UNREADABLE_MARK}${nowIso()}`, raw);
     } catch {
       // nothing more we can do; the main write reports its own failure
     }
@@ -366,29 +394,47 @@ export function createStore({
    * Merge the stored record into the in-memory one (see mergeLevel). Levels,
    * badges and dates only move forward; `code` and `lang` keep this tab's value
    * only when this tab changed them since it last loaded or saved.
+   * @param {string|null} raw The stored string, read once by the caller.
    * @returns {boolean} True if the in-memory progress changed.
    */
-  function mergeFromStorage() {
-    const stored = loadProgress(progress.student.id);
+  function mergeFromStorage(raw) {
+    const stored = parseStored(raw, progress.student.id);
     if (!stored) return false;
-    const before = JSON.stringify(progress);
+    let changed = false;
     for (const key of Object.keys(stored.levels)) {
       const s = stored.levels[key];
       const m = progress.levels[key];
       if (!m) {
         progress.levels[key] = s;
+        changed = true;
         continue;
       }
       const codeChanged = m.code !== (baseCodes[key] ?? '');
-      progress.levels[key] = mergeLevel(m, s, codeChanged ? m.code : s.code);
+      const passedCodeChanged = m.passedCode !== baseCodes[`p${key}`];
+      const merged = mergeLevel(m, s, codeChanged ? m.code : s.code, passedCodeChanged ? m.passedCode : (s.passedCode ?? m.passedCode));
+      if (!sameLevel(m, merged)) changed = true;
+      progress.levels[key] = merged;
     }
-    if (progress.lang === baseLang) progress.lang = stored.lang;
-    progress.badges = [...progress.badges, ...stored.badges.filter((b) => !progress.badges.includes(b))];
-    progress.createdAt = minDate(progress.createdAt, stored.createdAt);
-    progress.updatedAt = maxDate(progress.updatedAt, stored.updatedAt);
+    if (progress.lang === baseLang && progress.lang !== stored.lang) {
+      progress.lang = stored.lang;
+      changed = true;
+    }
+    const newBadges = stored.badges.filter((b) => !progress.badges.includes(b));
+    if (newBadges.length > 0) {
+      progress.badges = [...progress.badges, ...newBadges];
+      changed = true;
+    }
+    const createdAt = minDate(progress.createdAt, stored.createdAt);
+    const updatedAt = maxDate(progress.updatedAt, stored.updatedAt);
+    if (createdAt !== progress.createdAt || updatedAt !== progress.updatedAt) changed = true;
+    progress.createdAt = createdAt;
+    progress.updatedAt = updatedAt;
     const backedUp = maxDate(progress.lastBackupAt ?? null, stored.lastBackupAt ?? null);
-    if (backedUp) progress.lastBackupAt = backedUp;
-    return JSON.stringify(progress) !== before;
+    if (backedUp && backedUp !== progress.lastBackupAt) {
+      progress.lastBackupAt = backedUp;
+      changed = true;
+    }
+    return changed;
   }
 
   function notify() {
@@ -424,10 +470,14 @@ export function createStore({
     if (!progress) return false;
     clampCodes();
     const id = progress.student.id;
-    preserveUnreadable(id);
-    const merged = merge ? mergeFromStorage() : false;
+    // Skip the read-check-merge work when storage still holds exactly what we wrote.
+    const raw = readItem(KEY_PREFIX + id);
+    const known = raw !== null && raw === lastRaw;
+    if (!known) preserveUnreadable(id, raw);
+    const merged = merge && !known ? mergeFromStorage(raw) : false;
+    const text = JSON.stringify(progress);
     try {
-      storage.setItem(KEY_PREFIX + id, JSON.stringify(progress));
+      storage.setItem(KEY_PREFIX + id, text);
     } catch (error) {
       saveFailed = true;
       notifySave({ ok: false, error });
@@ -435,6 +485,7 @@ export function createStore({
       return false;
     }
     saveFailed = false;
+    lastRaw = text;
     snapshot();
     notifySave({ ok: true });
     if (merged) notify();
@@ -450,6 +501,7 @@ export function createStore({
   function adopt(p) {
     flush();
     progress = p;
+    lastRaw = null;
     snapshot();
   }
 
@@ -483,25 +535,6 @@ export function createStore({
     },
 
     /**
-     * Students with readable progress stored on this PC (`.unreadable-` copies
-     * and the `last` pointer are ignored). Needs a storage with `length` and `key(i)`.
-     * @returns {Array<{ id: string, name: string, school: string, class: string, lang: string }>}
-     */
-    listStudents() {
-      const out = [];
-      try {
-        for (let i = 0; i < storage.length; i += 1) {
-          const id = progressIdFromKey(storage.key(i));
-          const p = id === null ? null : loadProgress(id);
-          if (p) out.push({ id, name: p.student.name, school: p.student.school, class: p.student.class, lang: p.lang });
-        }
-      } catch {
-        // storage without enumeration support: no list
-      }
-      return out;
-    },
-
-    /**
      * Re-read this student's stored record and merge it into memory. Call it
      * from a `storage` event for the student's key (another tab saved):
      * `window.addEventListener('storage', (e) => { if (progressIdFromKey(e.key) === store.progress?.student.id) store.reloadFromStorage(); })`.
@@ -515,7 +548,9 @@ export function createStore({
         saveNow();
         return progress;
       }
-      if (mergeFromStorage()) {
+      const raw = readItem(KEY_PREFIX + progress.student.id);
+      if (raw !== null && raw === lastRaw) return progress;
+      if (mergeFromStorage(raw)) {
         snapshot();
         notify();
       }
@@ -642,6 +677,24 @@ export function createStore({
         });
       }
       return progress.levels[key];
+    },
+
+    /**
+     * Record the code that passed a level: sets `passedCode` (cut to MAX_CODE) on
+     * the level entry. Call it in the same step as the pass, right after the level
+     * entry was updated with the passing run (first pass and every later pass).
+     * @param {number|string} id Level id.
+     * @param {string} code The code that just passed.
+     * @returns {boolean} False when logged out, the id is invalid or code is not a string.
+     */
+    recordPass(id, code) {
+      const key = String(id);
+      if (!progress || !LEVEL_KEY.test(key) || typeof code !== 'string') return false;
+      store.level(id);
+      update((p) => {
+        p.levels[key].passedCode = code.slice(0, MAX_CODE);
+      });
+      return true;
     },
 
     /** @param {'en'|'ms'} lang Ignored if invalid. */

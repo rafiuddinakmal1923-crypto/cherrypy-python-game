@@ -5,7 +5,7 @@ import ms from '../../src/i18n/ms.json';
 import { t, setLang, _resetForTests } from '../../src/i18n/i18n.js';
 import {
   parseLevelId, worldKey, levelContext, initialCode, chipText, hintPanelState, passRows,
-  nextLevelHash, starsText, createTimeTracker, TOTAL_LEVELS, chipParts, groupOf, isPreviewOnly,
+  nextLevelHash, passNextHash, starsText, createTimeTracker, TOTAL_LEVELS, chipParts, groupOf, isPreviewOnly,
 } from '../../src/screens/level-view.js';
 import { showStuckLine, announceText } from '../../src/screens/level-logic.js';
 
@@ -144,6 +144,13 @@ describe('passRows', () => {
   });
 });
 
+describe('passNextHash', () => {
+  it('goes to the next level, and to the report card after level 16', () => {
+    expect(passNextHash(3)).toBe('#/level/4');
+    expect(passNextHash(16)).toBe('#/report');
+  });
+});
+
 describe('nextLevelHash and starsText', () => {
   it('goes to the next level, then the map after level 16', () => {
     expect(nextLevelHash(1)).toBe('#/level/2');
@@ -230,5 +237,10 @@ describe('showStuckLine and announceText', () => {
     expect(announceText({ kind: 'notyet' }, { title: 'Not quite yet', message: 'Use `pick()` inside the `if`. More text.' }))
       .toBe('Not quite yet. Use pick() inside the if.');
     expect(announceText({ kind: 'error' }, { title: 'Robo got confused', message: '' })).toBe('Robo got confused');
+    // The message opening with the title's words is not said twice.
+    expect(announceText({ kind: 'error' }, { title: 'Robo got confused at line 1', message: 'Robo got confused at line 1. Add a colon.' }))
+      .toBe('Robo got confused at line 1. Add a colon.');
+    expect(announceText({ kind: 'error' }, { title: 'Robo got confused at line 1', message: 'Robo got confused at line 1.' }))
+      .toBe('Robo got confused at line 1');
   });
 });

@@ -21,6 +21,13 @@ describe('isPresenterShortcut', () => {
     expect(isPresenterShortcut({ ctrlKey: true, shiftKey: true, key: 'P' })).toBe(true);
     expect(isPresenterShortcut({ ctrlKey: true, shiftKey: true, key: 'x' })).toBe(false);
   });
+  it('accepts the Ctrl+Alt+P fallback (Edge reserves Ctrl+Shift+P)', () => {
+    expect(isPresenterShortcut({ ctrlKey: true, altKey: true, code: 'KeyP', key: 'p' })).toBe(true);
+    expect(isPresenterShortcut({ metaKey: true, altKey: true, code: 'KeyP' })).toBe(true);
+    expect(isPresenterShortcut({ ctrlKey: true, altKey: true, key: 'p' })).toBe(true);
+    expect(isPresenterShortcut({ ctrlKey: true, altKey: true, code: 'KeyO' })).toBe(false);
+    expect(isPresenterShortcut({ altKey: true, code: 'KeyP' })).toBe(false);
+  });
   it('rejects other combinations', () => {
     expect(isPresenterShortcut({ ctrlKey: true, code: 'KeyP' })).toBe(false); // no Shift
     expect(isPresenterShortcut({ shiftKey: true, code: 'KeyP' })).toBe(false); // no Ctrl/Cmd

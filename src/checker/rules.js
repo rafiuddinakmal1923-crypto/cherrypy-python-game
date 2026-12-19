@@ -76,6 +76,10 @@ export const RULES = {
     return a.includes(b);
   },
 
+  stdout_not_empty(c, r) {
+    return stdoutOf(r).trim() !== '';
+  },
+
   stdout_equals(c, r) {
     return stdoutOf(r).trimEnd() === String(c.text ?? '').trimEnd();
   },

@@ -72,6 +72,40 @@ export function namesFromCode(code) {
   return out;
 }
 
+const COND_WORDS = new Set(['True', 'False', 'None', 'and', 'or', 'not', 'in', 'is', 'if', 'else']);
+
+/**
+ * The variable a while loop waits on that the loop body never changes, e.g.
+ * `tank` for `while tank > 0:` with no `tank = ...` inside. Looks at the first
+ * while loop. Game commands such as tank_level() are not variables.
+ * (harness.py does the same with the AST for errors raised while running;
+ * this copy serves the timeout, where the worker is killed.)
+ * @param {string} code
+ * @returns {string|null}
+ */
+export function whileVariable(code) {
+  if (typeof code !== 'string') return null;
+  const lines = code.split(/\r?\n/);
+  const at = lines.findIndex((l) => /^\s*while\b.*:\s*(#.*)?$/.test(l));
+  if (at < 0) return null;
+  const indent = (l) => /^\s*/.exec(l)[0].length;
+  const base = indent(lines[at]);
+  const body = [];
+  for (let i = at + 1; i < lines.length; i++) {
+    if (lines[i].trim() === '') continue;
+    if (indent(lines[i]) <= base) break;
+    body.push(lines[i].replace(/#.*$/, ''));
+  }
+  const cond = lines[at].replace(/^\s*while\b/, '').replace(/:\s*(#.*)?$/, '').replace(/(["']).*?\1/g, '');
+  const names = [...cond.matchAll(/([A-Za-z_][A-Za-z0-9_]*)(\s*\()?/g)]
+    .filter((m) => !m[2] && !COND_WORDS.has(m[1]))
+    .map((m) => m[1]);
+  const text = body.join('\n');
+  return (
+    names.find((n) => !new RegExp(`(^|[^\\w.])${n}\\s*(?://|\\*\\*|[-+*/%])?=(?!=)`, 'm').test(text)) ?? null
+  );
+}
+
 /**
  * Best "did you mean" candidate for an unknown name, or null.
  * A case-insensitive exact match wins; otherwise the closest name within
@@ -122,13 +156,14 @@ export function format(lang, key, params = {}) {
 /**
  * Translate a run result's error into a friendly message.
  * @param {{type?: string, message?: string, line?: number|null, raw?: string}|null|undefined} error
- * @param {{lang?: string, levelApi?: string[], studentNames?: string[], concept?: string}} [opts]
+ * @param {{lang?: string, levelApi?: string[], studentNames?: string[], concept?: string, code?: string}} [opts]
  *   concept is the level's `concept` (e.g. 'while'); it picks the loop example in the timeout message.
+ *   code is the student's code; on a while level it lets the message name the variable the loop never changes.
  * @returns {{key: string, line: number|null, params: object, message: string, raw: string}|null}
  */
 export function translate(error, options) {
   if (error == null) return null;
-  const { lang = 'en', levelApi = [], studentNames = [], concept = '' } = options ?? {};
+  const { lang = 'en', levelApi = [], studentNames = [], concept = '', code = '' } = options ?? {};
   const e = typeof error === 'object' ? error : { message: String(error) };
   const norm = {
     type: typeof e.type === 'string' ? e.type : '',
@@ -178,6 +213,17 @@ export function translate(error, options) {
     }
   }
   if (key === 'timeout' && concept === 'while') key = 'timeout_while';
+  // A loop that never changes its variable: name it (while levels only).
+  let cause = null;
+  if (concept === 'while' && ['timeout_while', 'row_end', 'action_limit'].includes(key)) {
+    const v = (typeof e.whileVar === 'string' && e.whileVar) || whileVariable(code);
+    if (v) {
+      params.var = v;
+      params.op = whileStep(code, v);
+      if (key === 'timeout_while') key = 'while_stuck';
+      else cause = 'while_cause';
+    }
+  }
   if (key === 'need_block' || key === 'need_indent') {
     const m = /on line (\d+)/.exec(norm.message);
     if (m) params.opener = Number(m[1]);
@@ -187,9 +233,26 @@ export function translate(error, options) {
 
   // Without a line number, messages that print "line {n}" would show a raw
   // placeholder, so use the plain fallback instead.
-  if (line == null && (en[`err.${key}`] || '').includes('{n}')) key = 'generic_noline';
+  if (line == null && (key === 'generic' || (en[`err.${key}`] || '').includes('{n}'))) key = 'generic_noline';
 
-  return { key, line, params, message: format(lang, key, params), raw };
+  let message = format(lang, key, params);
+  if (cause) message += ` ${format(lang, cause, params)}`;
+  return { key, line, params, message, raw };
+}
+
+/**
+ * Which way the example line in the while hints should step `v`: "-" when the
+ * loop waits for it to go down (`while tank > 0:`), "+" otherwise
+ * (`while basket < 8:`).
+ * @param {string} code
+ * @param {string} v
+ * @returns {'+'|'-'}
+ */
+export function whileStep(code, v) {
+  const head = typeof code === 'string' ? code.split(/\r?\n/).find((l) => /^\s*while\b/.test(l)) : null;
+  if (!head) return '+';
+  const down = new RegExp(`\\b${v}\\s*>=?|[<]=?\\s*${v}\\b`);
+  return down.test(head) ? '-' : '+';
 }
 
 function asList(x) {

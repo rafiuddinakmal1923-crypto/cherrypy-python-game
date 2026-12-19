@@ -10,14 +10,18 @@ export const MAX_SAVED_STUDENTS = 6;
 /**
  * Summary of one valid progress record, shaped like `store.lastSummary()` plus `updatedAt`.
  * @param {object} p a valid progress object
- * @returns {{ id: string, name: string, school: string, class: string, lang: string, levelReached: number, stars: number, updatedAt: string }}
+ * @returns {{ id: string, name: string, school: string, class: string, lang: string, levelReached: number, passed: number, stars: number, updatedAt: string }}
  */
 export function summarizeProgress(p) {
   let highestPassed = 0;
+  let passed = 0;
   let stars = 0;
   for (const key of Object.keys(p.levels)) {
     const e = p.levels[key];
-    if (e.status === 'passed') highestPassed = Math.max(highestPassed, Number(key));
+    if (e.status === 'passed') {
+      highestPassed = Math.max(highestPassed, Number(key));
+      passed += 1;
+    }
     stars += Object.values(e.stars).filter(Boolean).length;
   }
   const max = DEFAULT_IDS.length;
@@ -28,6 +32,7 @@ export function summarizeProgress(p) {
     class: p.student.class,
     lang: p.lang,
     levelReached: highestPassed === 0 ? 1 : Math.min(highestPassed + 1, max),
+    passed,
     stars,
     updatedAt: p.updatedAt,
   };
@@ -91,10 +96,24 @@ function squash(v) {
   return String(v ?? '').toLowerCase().replace(/\s+/g, '');
 }
 
+/** Names this short (letters, spaces ignored) are only a near match at edit distance 1 (QA2-3, AP2-11). */
+export const SHORT_NAME_LETTERS = 5;
+
+/**
+ * Largest edit distance that still counts as a typo for two squashed names.
+ * @param {string} a
+ * @param {string} b
+ * @returns {number} 1 when either name has 5 letters or fewer, else 2
+ */
+export function nearDistanceLimit(a, b) {
+  return Math.min([...a].length, [...b].length) <= SHORT_NAME_LETTERS ? 1 : 2;
+}
+
 /**
  * Whether a typed login is probably an existing student with a typo: same
  * school and class (ignoring case and spaces) and a name that is equal
- * ignoring case and spaces, or within edit distance 2. An identical id is NOT a
+ * ignoring case and spaces, or within edit distance 2 (1 when either name has
+ * 5 letters or fewer, so Aina / Alia are not confused). An identical id is NOT a
  * near match: logging in with it simply continues that student.
  * @param {{ name: string, school: string, class: string }} typed
  * @param {{ id?: string, name: string, school: string, class: string }} existing
@@ -108,7 +127,7 @@ export function isNearMatch(typed, existing) {
   if (squash(t.school) !== squash(existing.school) || squash(t.class) !== squash(existing.class)) return false;
   const a = squash(t.name);
   const b = squash(existing.name);
-  return a === b || editDistance(a, b) <= 2;
+  return a === b || editDistance(a, b) <= nearDistanceLimit(a, b);
 }
 
 /**
@@ -131,4 +150,20 @@ export function findNearMatch(typed, students) {
 export function findExact(typed, students) {
   const id = studentId({ name: cleanField(typed?.name), school: cleanField(typed?.school), class: cleanField(typed?.class) });
   return (students ?? []).find((s) => s.id === id) ?? null;
+}
+
+/** Saved students shown on the login screen before "Show all". */
+export const VISIBLE_SAVED_STUDENTS = 3;
+
+/**
+ * How many saved-student cards are visible: at most 3 until "Show all" (QA2-4).
+ * @param {number} total saved students
+ * @param {boolean} expanded "Show all" was pressed
+ * @param {number} [limit]
+ * @returns {{ visible: number, hidden: number }}
+ */
+export function visibleSavedCount(total, expanded, limit = VISIBLE_SAVED_STUDENTS) {
+  const n = Math.max(0, Number(total) || 0);
+  const visible = expanded ? n : Math.min(n, limit);
+  return { visible, hidden: n - visible };
 }

@@ -225,13 +225,36 @@
   flex: 1;
 }
 
+/* The backup reminder: a soft turmeric pill with the line and the reason (A2-6, C2-9).
+   Only "Continue" keeps the solid turmeric fill. */
 .map-foot__backup {
+  display: flex;
+  flex-direction: column;
+  max-width: 400px;
+  padding: 4px 12px;
+  border-radius: 10px;
+  background: var(--color-turmeric-soft);
+  color: var(--color-turmeric-ink);
   font: var(--type-body-14);
-  color: var(--color-ink-soft);
 }
 
 .map-foot__backup:empty {
   display: none;
+}
+
+.map-foot__backup-line {
+  font: var(--type-label-13);
+}
+
+.map-foot__save.is-nudging {
+  background: var(--color-turmeric-soft);
+  border-color: var(--color-turmeric-ink);
+  color: var(--color-turmeric-ink);
+}
+
+.map-foot__save.is-nudging:hover:not(:disabled) {
+  background: var(--color-turmeric);
+  border-color: var(--color-turmeric-ink);
 }
 
 .map-foot .btn {
@@ -278,5 +301,50 @@
 
   .map-nodes {
     row-gap: 10px;
+  }
+}
+
+/* ---------- Narrow windows (150-200% zoom): one column, vertical scroll only (A2-1) ---------- */
+@media (max-width: 1000px) {
+  .map {
+    height: auto;
+    min-height: max(100%, 600px);
+  }
+
+  .map__body {
+    flex: 1 0 auto;
+    padding: var(--space-2) var(--page-pad);
+  }
+
+  .map-welcome {
+    flex-wrap: wrap;
+  }
+
+  .map-worlds {
+    flex: none;
+    flex-direction: column;
+  }
+
+  .map-world {
+    flex-shrink: 0;
+    min-width: 0;
+    overflow: visible;
+  }
+
+  .map-foot {
+    flex-wrap: wrap;
+  }
+
+  .map-foot__spacer {
+    display: none;
+  }
+
+  .map-foot__text {
+    flex: 1 1 100%;
+  }
+
+  .map-foot__backup {
+    flex: 1 1 100%;
+    max-width: none;
   }
 }

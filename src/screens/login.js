@@ -7,7 +7,7 @@ import { createLangToggle } from '../ui/lang-toggle.js';
 import { heroIllustration, iconChevronRight, iconDownload } from '../ui/art.js';
 import { openDialog } from '../ui/dialog.js';
 import { cleanField } from '../store/store.js';
-import { listSavedStudents, findExact, findNearMatch, MAX_SAVED_STUDENTS } from '../app/students.js';
+import { listSavedStudents, findExact, findNearMatch, visibleSavedCount, MAX_SAVED_STUDENTS } from '../app/students.js';
 
 let cleanups = [];
 
@@ -102,6 +102,7 @@ export function render(root, ctx) {
             <span class="continue-card__chevron">${iconChevronRight()}</span>
           </button>`).join('')}
         </div>
+        ${saved.length > visibleSavedCount(saved.length, false).visible ? '<button type="button" class="link-button continue-more" aria-expanded="false"></button>' : ''}
         <div class="login-divider"><span data-i18n="login.or"></span></div>` : ''}
         <form class="login-form card" novalidate>
           <h2 class="login-form__title" data-i18n="login.title"></h2>
@@ -143,6 +144,30 @@ export function render(root, ctx) {
     card.addEventListener('click', () => enter({ name: sv.name, school: sv.school, class: sv.class }));
   });
 
+  // At most 3 cards until "Show all (n)", so the form stays above the fold (QA2-4).
+  const cards = [...screen.querySelectorAll('.continue-card')];
+  const moreBtn = screen.querySelector('.continue-more');
+  const showCards = (expanded) => {
+    const { visible } = visibleSavedCount(cards.length, expanded);
+    cards.forEach((c, i) => {
+      c.hidden = i >= visible;
+    });
+    if (moreBtn) {
+      moreBtn.hidden = expanded;
+      moreBtn.setAttribute('aria-expanded', String(expanded));
+    }
+  };
+  const fillMore = () => {
+    if (moreBtn) moreBtn.textContent = t('login.showAll', { n: cards.length });
+  };
+  showCards(false);
+  fillMore();
+  cleanups.push(onLangChange(fillMore));
+  moreBtn?.addEventListener('click', () => {
+    showCards(true);
+    cards[visibleSavedCount(cards.length, false).visible]?.focus();
+  });
+
   // Form. The button stays enabled; a missing field gets its own message (A11Y-6).
   const form = screen.querySelector('.login-form');
   const inputs = [...form.querySelectorAll('.field__input')];
@@ -174,14 +199,20 @@ export function render(root, ctx) {
         <div class="small-dialog__inner">
           <h2 class="small-dialog__title" id="near-title"></h2>
           <p class="small-dialog__body near-dialog__body"></p>
+          <p class="small-dialog__body near-dialog__line near-dialog__typed"></p>
+          <p class="small-dialog__body near-dialog__line near-dialog__saved"></p>
           <div class="small-dialog__actions">
             <button type="button" class="btn btn-secondary near-dialog__no"></button>
-            <button type="button" class="btn btn-primary near-dialog__yes"></button>
+            <button type="button" class="btn btn-secondary near-dialog__yes"></button>
           </div>
         </div>`;
       const fill = () => {
         dialog.querySelector('.small-dialog__title').textContent = t('login.near.title');
-        dialog.querySelector('.near-dialog__body').textContent = t('login.near.body', { name: near.name, school: near.school, class: near.class });
+        dialog.querySelector('.near-dialog__body').textContent = t('login.near.body');
+        dialog.querySelector('.near-dialog__typed').textContent = t('login.near.typed', { name: typed.name, school: typed.school, class: typed.class });
+        dialog.querySelector('.near-dialog__saved').textContent = t('login.near.saved', {
+          name: near.name, school: near.school, class: near.class, passed: near.passed ?? 0,
+        });
         dialog.querySelector('.near-dialog__no').textContent = t('login.near.no');
         dialog.querySelector('.near-dialog__yes').textContent = t('login.near.yes', { name: near.name });
       };
@@ -191,7 +222,8 @@ export function render(root, ctx) {
       const handle = openDialog(screen, {
         dialog,
         labelledBy: 'near-title',
-        initialFocus: dialog.querySelector('.near-dialog__yes'),
+        // "No, I'm new" first: an Enter press never logs into someone else's record (QA2-3).
+        initialFocus: dialog.querySelector('.near-dialog__no'),
         returnFocus: () => inputs[0],
         onClose: (reason) => {
           off();

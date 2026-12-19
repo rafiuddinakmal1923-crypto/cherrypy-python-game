@@ -122,6 +122,7 @@ export function describeOutcome(outcome, level, { lang, code, t }) {
       levelApi: level.api,
       studentNames: namesFromCode(code),
       concept: level.concept,
+      code,
     });
     out.line = tr.line;
     out.title = tr.line != null ? t('level.confused', { n: tr.line }) : t('level.confusedNoLine');
@@ -159,9 +160,13 @@ export function showStuckLine(failedRuns) {
  */
 export function announceText(outcome, desc) {
   if (outcome?.kind === 'passed') return desc.title;
-  const plain = String(desc.message ?? '').replace(/[`*]/g, '').replace(/\s+/g, ' ').trim();
+  let plain = String(desc.message ?? '').replace(/[`*]/g, '').replace(/\s+/g, ' ').trim();
+  // The message may open with the same words as the title ("Robo got confused at line 1."): say them once.
+  const title = String(desc.title ?? '');
+  const bare = (x) => x.toLowerCase().replace(/[\s.:!?]+$/, '');
+  if (title && bare(plain).startsWith(bare(title))) plain = plain.slice(title.length).replace(/^[\s.:!?-]+/, '');
   const first = plain.match(/^.*?[.!?](?=\s|$)/)?.[0] ?? plain;
-  return first ? `${desc.title}. ${first}` : desc.title;
+  return first ? `${title}. ${first}` : title;
 }
 
 /**
@@ -182,6 +187,7 @@ export function applyRun(entry, outcome, { code, nowIso }) {
   const newlyEarned = { passed: false, short: false, bonus: false };
   if (outcome.kind === 'passed') {
     next.status = 'passed';
+    next.passedCode = code; // the code that passed, kept for the .py download
     next.passedAt = entry.passedAt ?? nowIso;
     next.stars = mergeStars(entry.stars, outcome.stars);
     for (const k of Object.keys(newlyEarned)) newlyEarned[k] = next.stars[k] && !entry.stars?.[k];

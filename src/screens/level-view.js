@@ -148,6 +148,16 @@ export function nextLevelHash(id) {
 }
 
 /**
+ * Where the pass dialog's main button goes: the next level, or the report card
+ * after the last one.
+ * @param {number} id current level id
+ * @returns {string} hash
+ */
+export function passNextHash(id) {
+  return id >= TOTAL_LEVELS ? '#/report' : `#/level/${id + 1}`;
+}
+
+/**
  * Star text for the map list, e.g. "★★☆".
  * @param {{passed?: boolean, short?: boolean, bonus?: boolean}|undefined} stars
  * @returns {string}

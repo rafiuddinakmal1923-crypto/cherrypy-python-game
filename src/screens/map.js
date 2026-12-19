@@ -265,9 +265,17 @@ export async function render(root, ctx) {
     const status = typeof store.backupStatus === 'function' ? store.backupStatus() : null;
     const nudge = backupPrompt(status);
     const nudgeEl = main.querySelector('.map-foot__backup');
-    nudgeEl.textContent = nudge.key ? t(nudge.key, nudge.params) : '';
-    saveBtn.classList.toggle('btn-accent', nudge.prompt);
-    saveBtn.classList.toggle('btn-secondary', !nudge.prompt);
+    nudgeEl.replaceChildren();
+    if (nudge.key) {
+      // The line, and why a backup matters, in one soft pill beside the button (A2-6, C2-9).
+      const line = document.createElement('span');
+      line.className = 'map-foot__backup-line';
+      line.textContent = t(nudge.key, nudge.params);
+      nudgeEl.append(line);
+      if (nudge.reasonKey) nudgeEl.append(t(nudge.reasonKey));
+    }
+    // Continue stays the only solid turmeric button; the nudge is an outlined one.
+    saveBtn.classList.toggle('is-nudging', nudge.prompt);
   }
   renderAll();
   inst.cleanups.push(onLangChange(renderAll));

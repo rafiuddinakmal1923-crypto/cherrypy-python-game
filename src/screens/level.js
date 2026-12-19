@@ -17,14 +17,14 @@ import {
 import { awardBadges } from '../store/badges.js';
 import { canOpenLevel } from '../store/unlock.js';
 import { MAX_CODE } from '../store/store.js';
-import { downloadText } from '../store/download.js';
+import { triggerBackup } from '../app/backup.js';
 import { badgeLine, needsCheckpoint } from './map-view.js';
 import {
   pickText, scenarioChips, runOutcome, describeOutcome, applyRun, showStuckLine, announceText,
 } from './level-logic.js';
 import { createGameView } from '../game/renderer.js';
 import {
-  parseLevelId, levelContext, initialCode, chipParts, hintPanelState, passRows, nextLevelHash,
+  parseLevelId, levelContext, initialCode, chipParts, hintPanelState, passRows, passNextHash,
   createTimeTracker, worldKey, isPreviewOnly, groupOf,
 } from './level-view.js';
 
@@ -97,7 +97,8 @@ export async function render(root, ctx, params = {}) {
   const sid = store.progress.student.id;
   // Presenter mode on a level the student has not unlocked: a read-only preview.
   // Nothing (code, runs, hints, time, passes) is written to the student's record.
-  const readOnly = isPreviewOnly(canOpenLevel(store.progress, level.id));
+  // It ends as soon as the level becomes unlocked (the presenter panel's Unlock button).
+  let readOnly = isPreviewOnly(canOpenLevel(store.progress, level.id));
   const sameStudent = () => !readOnly && store.progress?.student?.id === sid;
   /** The stored entry, read fresh each time (a run replaces the object). */
   const entry = () => (sameStudent() ? store.progress.levels?.[key] ?? null : null);
@@ -176,13 +177,14 @@ export async function render(root, ctx, params = {}) {
     </section>
     <div class="workspace">
       <section class="editor-panel">
+        <div class="editor-panel__code"></div>
+        <!-- After the editor in the DOM (so Esc, Tab lands on Run); CSS order puts the bar on top. -->
         <div class="editor-panel__bar">
           <span class="editor-panel__file code">main.py</span>
           <span class="editor-panel__spacer"></span>
-          <button type="button" class="btn btn-code editor-panel__reset" data-i18n="level.reset"></button>
           <button type="button" class="btn btn-accent editor-panel__run" aria-keyshortcuts="Control+Enter Meta+Enter"></button>
+          <button type="button" class="btn btn-code editor-panel__reset" data-i18n="level.reset"></button>
         </div>
-        <div class="editor-panel__code"></div>
         <p class="sr-only" id="editor-keys" data-i18n="level.editorKeys"></p>
         <p class="editor-panel__keys" aria-hidden="true" data-i18n="level.keysHint"></p>
         <p class="editor-panel__foot">
@@ -223,6 +225,7 @@ export async function render(root, ctx, params = {}) {
                 <pre class="message__raw" id="python-raw" hidden></pre>
               </div>
             </div>
+            <button type="button" class="btn btn-primary output-card__next" hidden><span class="output-card__next-text"></span><span aria-hidden="true">→</span></button>
             <ul class="chips" data-i18n-aria="level.tests"></ul>
             <p class="output-card__stuck" hidden></p>
           </div>
@@ -260,6 +263,7 @@ export async function render(root, ctx, params = {}) {
   const msgRaw = $('.message__raw');
   const chipsEl = $('.chips');
   const stuckEl = $('.output-card__stuck');
+  const nextCardBtn = $('.output-card__next');
   const bonusEl = $('.story__bonus');
   const runStatus = $('#run-status');
   const speedBtns = [...body.querySelectorAll('.speed__btn')];
@@ -385,6 +389,7 @@ export async function render(root, ctx, params = {}) {
 
   function setHintsOpen(open) {
     hintsPanel.hidden = !open;
+    screen.dataset.hints = open ? 'open' : 'closed';
     if (open && hintState().opened === 0) openNextHint();
     else renderHints();
   }
@@ -509,12 +514,23 @@ export async function render(root, ctx, params = {}) {
     const focusedId = document.activeElement?.closest?.('.chip')?.dataset.id;
     chipsEl.innerHTML = chips.map((c) => `
       <li class="chips__item"><button type="button" class="chip" data-id="${escapeHtml(c.id)}" data-state="${c.state}" aria-pressed="false">${chipHtml(c, lang)}</button></li>`).join('');
+    // After a pass the way forward stays in the card, even if the dialog was closed.
+    nextCardBtn.hidden = outcome?.kind !== 'passed';
+    nextCardBtn.querySelector('.output-card__next-text').textContent = t(level.id >= 16 ? 'pass.toReport' : 'pass.next');
     stuckEl.hidden = !(showStuckLine(failedRuns) && outcome && outcome.kind !== 'passed');
     stuckEl.textContent = stuckEl.hidden ? '' : t('level.stuck');
     syncChips();
     if (focusedId) [...chipsEl.querySelectorAll('.chip')].find((b) => b.dataset.id === focusedId)?.focus({ preventScroll: true });
     outScroll.scrollTop = scroll;
   }
+
+  /** Next level, via the backup checkpoint on levels 7 and 13 (after level 16: the report card). */
+  function goNext() {
+    if (checkpointDialog) return;
+    if (needsCheckpoint(level) && !readOnly) openCheckpointDialog();
+    else ctx.go(passNextHash(level.id));
+  }
+  nextCardBtn.addEventListener('click', goNext);
 
   msgToggle.addEventListener('click', () => {
     rawOpen = !rawOpen;
@@ -556,6 +572,8 @@ export async function render(root, ctx, params = {}) {
       p.badges = awarded.badges;
       newBadges = awarded.newBadges;
     });
+    // Keep the code that passed (the .py download uses it, not a later half-finished bonus try).
+    if (outcome.kind === 'passed' && typeof store.recordPass === 'function') store.recordPass(level.id, code);
     store.flush();
     return { newly, newBadges };
   }
@@ -648,7 +666,7 @@ export async function render(root, ctx, params = {}) {
     dialog.className = 'pass-modal';
     dialog.innerHTML = `
       <div class="pass-modal__art">${roboCelebrates()}</div>
-      <h2 class="pass-modal__title" id="pass-title"></h2>
+      <h2 class="pass-modal__title" id="pass-title" tabindex="-1"></h2>
       <p class="pass-modal__summary"></p>
       <div class="pass-modal__stars" role="img"></div>
       <ul class="pass-rows"></ul>
@@ -688,7 +706,7 @@ export async function render(root, ctx, params = {}) {
         : line.html;
       bonusBtn.textContent = t('pass.tryBonus');
       bonusBtn.hidden = Boolean(stars.bonus);
-      dialog.querySelector('.pass-modal__next-text').textContent = t(level.id >= 16 ? 'pass.toMap' : 'pass.next');
+      dialog.querySelector('.pass-modal__next-text').textContent = t(level.id >= 16 ? 'pass.toReport' : 'pass.next');
       const savedEl = dialog.querySelector('.pass-modal__saved');
       const ok = readOnly ? false : typeof store.saveOk === 'function' ? store.saveOk() : saveOk;
       savedEl.querySelector('span').textContent = readOnly ? t('level.previewNote') : t(ok ? 'pass.saved' : 'pass.saveFailed');
@@ -700,7 +718,8 @@ export async function render(root, ctx, params = {}) {
     const handle = openDialog(screen, {
       dialog,
       labelledBy: 'pass-title',
-      initialFocus: nextBtn,
+      // On the heading, not a button: a stray Enter or Space cannot skip the dialog.
+      initialFocus: dialog.querySelector('.pass-modal__title'),
       returnFocus: () => runBtn,
       onClose: () => {
         passDialog = null;
@@ -714,8 +733,7 @@ export async function render(root, ctx, params = {}) {
     });
     nextBtn.addEventListener('click', () => {
       handle.close('action', null);
-      if (needsCheckpoint(level) && !readOnly) openCheckpointDialog();
-      else ctx.go(nextLevelHash(level.id));
+      goNext();
     });
   }
   inst.cleanups.push(() => passDialog?.handle.close('action', null));
@@ -753,7 +771,7 @@ export async function render(root, ctx, params = {}) {
     function proceed() {
       if (!checkpointDialog) return;
       checkpointDialog.handle.close('action', null);
-      ctx.go(nextLevelHash(level.id));
+      ctx.go(passNextHash(level.id));
     }
 
     const handle = openDialog(screen, {
@@ -761,9 +779,10 @@ export async function render(root, ctx, params = {}) {
       labelledBy: 'checkpoint-title',
       initialFocus: saveBtn,
       returnFocus: () => runBtn,
-      onClose: () => {
-        // Esc just closes the dialog: the student stays on the level (no auto-advance).
+      onClose: (reason) => {
         checkpointDialog = null;
+        // Esc does the same as "Later": move on.
+        if (reason === 'escape' && inst.alive) ctx.go(passNextHash(level.id));
       },
     });
     checkpointDialog = { handle, fill };
@@ -771,10 +790,11 @@ export async function render(root, ctx, params = {}) {
     laterBtn.addEventListener('click', proceed);
     saveBtn.addEventListener('click', () => {
       if (saved) return;
-      store.flush();
-      const backup = store.exportBackup();
-      if (backup) downloadText(backup.fileName, backup.text);
-      if (typeof store.markBackupSaved === 'function') store.markBackupSaved();
+      // Same path as the map button: "saved" only after the file was really offered.
+      if (!triggerBackup(store)) {
+        ctx.toast?.('checkpoint.saveFailed');
+        return;
+      }
       saved = true;
       saveBtn.disabled = true;
       fill();
@@ -807,6 +827,23 @@ export async function render(root, ctx, params = {}) {
     addTime();
     store.flush();
   });
+
+  // ---------- Preview ends when the level gets unlocked ----------
+  function leavePreviewIfUnlocked() {
+    if (!readOnly || !inst.alive || !store.progress || store.progress.student?.id !== sid) return;
+    if (!canOpenLevel(store.progress, level.id)) return;
+    readOnly = false;
+    store.level(level.id);
+    const nowIso = new Date().toISOString();
+    store.update((p) => {
+      if (p.levels[key] && !p.levels[key].firstOpenedAt) p.levels[key].firstOpenedAt = nowIso;
+    });
+    saveCode(editor.getCode()); // what is already typed is kept from now on
+    renderStory();
+    renderHints();
+    passDialog?.fill();
+  }
+  inst.cleanups.push(store.subscribe?.(leavePreviewIfUnlocked) ?? (() => {}));
 
   // ---------- First paint and language switch ----------
   function renderAll() {

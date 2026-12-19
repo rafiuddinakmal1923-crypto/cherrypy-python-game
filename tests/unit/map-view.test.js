@@ -98,8 +98,10 @@ describe('nodeView', () => {
     expect(locked).toMatchObject({ state: 'locked', href: null, stars: '' });
     expect(locked.aria).toBe('Level 9, If / else, locked');
     const { progress } = facilitatorUnlock(p, 10);
-    expect(nodeView({ id: 10, concept: 'if' }, 10, progress, t)).toMatchObject({ state: 'open', href: '#/level/10' });
-    expect(nodeView({ id: 10, concept: 'if' }, 10, progress, t).aria).toBe('Level 10, If / else, open');
+    // E2: after a facilitator unlock the newest level is current; the stuck level stays open and reachable.
+    expect(nodeView({ id: 10, concept: 'if' }, 10, progress, t)).toMatchObject({ state: 'current', href: '#/level/10' });
+    expect(nodeView(level8, 8, progress, t)).toMatchObject({ state: 'open', href: '#/level/8' });
+    expect(nodeView(level8, 8, progress, t).aria).toBe('Level 8, If / else, open');
   });
 
   it('a level without data still gets a node', () => {
@@ -145,8 +147,10 @@ describe('worldCards with the real levels', () => {
     const { progress } = facilitatorUnlock(withPassed(fresh(), [1]), 14);
     const cards = worldCards(loaded, progress, t);
     expect(cards[2].locked).toBe(false);
-    expect(cards[2].nodes.map((n) => n.state)).toEqual(['open', 'locked', 'locked']);
-    expect(cards[0].nodes[1].state).toBe('current');
+    // E2: Continue points at the newest unlocked level (14); the stuck level 2 stays open on the map.
+    expect(cards[2].nodes.map((n) => n.state)).toEqual(['current', 'locked', 'locked']);
+    expect(cards[0].nodes[1]).toMatchObject({ state: 'open', href: '#/level/2' });
+    expect(welcomeView(progress, loaded, 'en', t).next).toBe(14);
   });
 
   it('copes with missing data', () => {

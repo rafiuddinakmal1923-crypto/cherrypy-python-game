@@ -139,13 +139,26 @@
 }
 
 .continue-list--many .continue-card {
-  padding: 8px 14px;
+  padding: 6px 14px;
 }
 
 .continue-list--many .continue-card__avatar {
-  width: 36px;
-  height: 36px;
-  font-size: 18px;
+  width: 32px;
+  height: 32px;
+  font-size: 16px;
+}
+
+/* "Show all (n)" sits right under the three cards. */
+.continue-more {
+  align-self: flex-start;
+  margin: -12px 0 -8px -4px;
+}
+
+/* "Is this you?": what was typed and what is saved, side by side in plain lines. */
+.near-dialog__line {
+  font: var(--type-body-16-bold);
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
 }
 
 .continue-card {
@@ -295,6 +308,37 @@
 
   .field__input {
     padding-block: 9px;
+  }
+}
+
+/* ---------- Narrow windows (150-200% zoom): one column, vertical scroll only (A2-1) ---------- */
+@media (max-width: 960px) {
+  .login {
+    grid-template-columns: 1fr;
+    height: auto;
+    min-height: max(100%, 600px);
+  }
+
+  .login-hero {
+    padding: var(--space-3) var(--page-pad);
+  }
+
+  .login-hero__inner {
+    height: auto;
+    max-height: none;
+    gap: var(--space-2);
+  }
+
+  .login-hero__art {
+    display: none;
+  }
+
+  .login-hero__title {
+    font-size: 44px;
+  }
+
+  .login-panel {
+    overflow: visible;
   }
 }
 

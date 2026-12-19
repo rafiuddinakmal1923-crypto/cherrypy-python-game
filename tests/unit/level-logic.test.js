@@ -151,6 +151,22 @@ describe('applyRun', () => {
   });
 });
 
+describe('applyRun passedCode', () => {
+  const NOW = '2027-01-15T10:00:00.000Z';
+  const LATER = '2027-01-15T11:00:00.000Z';
+  const passed = (stars) => ({ kind: 'passed', stars });
+  const notyet = { kind: 'notyet', reason: 'x', scenarioId: 'a', scenarioIndex: 1 };
+  it('keeps the code of every pass, not of a failed run', () => {
+    const e1 = applyRun(emptyLevel(), passed({ passed: true, short: true, bonus: false }), { code: 'good', nowIso: NOW }).entry;
+    expect(e1.passedCode).toBe('good');
+    const e2 = applyRun(e1, notyet, { code: 'half done', nowIso: LATER }).entry;
+    expect(e2.code).toBe('half done');
+    expect(e2.passedCode).toBe('good');
+    const e3 = applyRun(e2, passed({ passed: true, short: false, bonus: true }), { code: 'better', nowIso: LATER }).entry;
+    expect(e3.passedCode).toBe('better');
+  });
+});
+
 describe('formatAction', () => {
   it.each([
     [{ t: 'move', x: 0 }, 'move()  → 1'],
