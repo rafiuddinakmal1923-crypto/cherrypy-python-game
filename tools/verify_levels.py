@@ -131,6 +131,8 @@ def check_one(c, r, code):
         if c.get("ignoreCase"):
             a, b = a.lower(), b.lower()
         return b in a
+    if rule == "stdout_not_empty":
+        return r["stdout"].strip() != ""
     if rule == "var_equals":
         if c["name"] not in r["vars"]:
             return False
