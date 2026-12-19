@@ -20,6 +20,23 @@ function sourceLine(e) {
   return i >= 0 && lines[i + 1] != null ? lines[i + 1] : '';
 }
 
+const KEYWORDS = new Set([
+  'and', 'as', 'assert', 'break', 'class', 'continue', 'def', 'del', 'elif', 'else', 'except', 'finally',
+  'for', 'from', 'global', 'if', 'import', 'in', 'is', 'lambda', 'nonlocal', 'not', 'or', 'pass', 'raise',
+  'return', 'try', 'while', 'with', 'yield', 'True', 'False', 'None',
+]);
+
+/** A source line with quoted text and any trailing comment removed. */
+function bareLine(e) {
+  return sourceLine(e).replace(/(["']).*?\1/g, '""').replace(/#.*$/, '');
+}
+
+/** Words separated by single or more spaces, none of them a Python keyword; null otherwise. */
+function plainWords(text) {
+  const words = text.trim().split(/\s+/);
+  return words.length >= 2 && words.every((w) => /^[A-Za-z_]\w*$/.test(w) && !KEYWORDS.has(w)) ? words : null;
+}
+
 /**
  * Ordered patterns. test() returns a params object (possibly empty) or null.
  * @type {Array<{ key: string, test: (error: {type: string, message: string}) => (object|null) }>}
@@ -139,6 +156,67 @@ export const PATTERNS = [
       if (e.type !== 'SyntaxError' || e.message !== 'invalid syntax') return null;
       const m = /([A-Za-z0-9_.)\]]+)\s+[xX]\s+([A-Za-z0-9_.(\[]+)/.exec(sourceLine(e));
       return m ? { a: m[1], b: m[2] } : null;
+    },
+  },
+  {
+    // `else if x:` (from other languages): Python writes `elif`.
+    key: 'else_if',
+    test: (e) => (e.type === 'SyntaxError' && /^\s*else\s+if\b/.test(sourceLine(e)) ? {} : null),
+  },
+  {
+    // `If`, `Else`, `For`, `While`: Python keywords are all lowercase.
+    key: 'capital_keyword',
+    test: (e) => {
+      if (e.type !== 'SyntaxError') return null;
+      const m = /^\s*(If|Elif|Else|For|While|Print)\b/.exec(sourceLine(e));
+      return m ? { word: m[1], kw: m[1].toLowerCase() } : null;
+    },
+  },
+  {
+    // `money => bill`: the equals sign comes second in `>=`.
+    key: 'bad_gte',
+    test: (e) => (e.type === 'SyntaxError' && /=>/.test(bareLine(e)) ? {} : null),
+  },
+  {
+    key: 'bad_lte',
+    test: (e) => (e.type === 'SyntaxError' && /=</.test(bareLine(e)) ? {} : null),
+  },
+  {
+    // `kuih mod per_box`: the remainder sign is `%`.
+    key: 'mod_sign',
+    test: (e) => {
+      if (e.type !== 'SyntaxError') return null;
+      const m = /([A-Za-z0-9_.)\]]+)\s+mod\s+([A-Za-z0-9_.(\[]+)/.exec(bareLine(e));
+      return m ? { a: m[1], b: m[2] } : null;
+    },
+  },
+  {
+    // `nasi lemak = 3`: a space inside a variable name.
+    key: 'space_in_name',
+    test: (e) => {
+      if (e.type !== 'SyntaxError') return null;
+      const m = /^\s*([A-Za-z_][\w ]*?)\s*=(?!=)/.exec(bareLine(e));
+      const words = m && plainWords(m[1]);
+      return words ? { name: words.join('_') } : null;
+    },
+  },
+  {
+    // `dish = Teh Tarik`: text without quotes.
+    key: 'text_no_quotes',
+    test: (e) => {
+      if (e.type !== 'SyntaxError') return null;
+      const m = /^\s*([A-Za-z_]\w*)\s*=(?!=)\s*(.+?)\s*$/.exec(bareLine(e));
+      const words = m && plainWords(m[2]);
+      return words ? { name: m[1], text: words.join(' ') } : null;
+    },
+  },
+  {
+    // `total = nasi lemak * 2`: two names side by side, most likely one name with a space in it.
+    key: 'space_in_name',
+    test: (e) => {
+      if (e.type !== 'SyntaxError' || e.message !== 'invalid syntax') return null;
+      const m = /(?<![\w.])([A-Za-z_]\w*)[ \t]+([A-Za-z_]\w*)(?![\w(])/.exec(bareLine(e));
+      return m && !KEYWORDS.has(m[1]) && !KEYWORDS.has(m[2]) ? { name: `${m[1]}_${m[2]}` } : null;
     },
   },
   {

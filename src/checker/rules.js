@@ -18,6 +18,30 @@ export function codeLines(code) {
     }).length;
 }
 
+/**
+ * Student code with `# comments` removed (a `#` inside quotes is kept), so a
+ * comment such as `# use range(5)` never counts as code. Line breaks are kept.
+ * @param {string} code
+ * @returns {string}
+ */
+export function stripComments(code) {
+  return String(code ?? '')
+    .split(/\r?\n/)
+    .map((line) => {
+      let quote = null;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (quote) {
+          if (ch === '\\') i++;
+          else if (ch === quote) quote = null;
+        } else if (ch === '"' || ch === "'") quote = ch;
+        else if (ch === '#') return line.slice(0, i);
+      }
+      return line;
+    })
+    .join('\n');
+}
+
 const actionsOf = (r) => (Array.isArray(r?.actions) ? r.actions : []);
 const varsOf = (r) => (r?.vars && typeof r.vars === 'object' ? r.vars : {});
 const stdoutOf = (r) => (typeof r?.stdout === 'string' ? r.stdout : '');
@@ -139,8 +163,30 @@ export const RULES = {
     return found && deepEqual(value, c.value);
   },
 
+  // Comments are ignored: `# use range(5)` does not count as code.
   code_contains(c, r, code) {
-    return new RegExp(c.pattern).test(String(code ?? ''));
+    return new RegExp(c.pattern, c.flags).test(stripComments(code));
+  },
+
+  // The opposite of code_contains (e.g. a bare `count + 1` line that stores nothing).
+  code_not_contains(c, r, code) {
+    return !new RegExp(c.pattern, c.flags).test(stripComments(code));
+  },
+
+  // Behavioural loop check: passes when the run did `action` exactly `equals` times, or when the
+  // first literal `range(...)` in the code is not the cause (no literal range, or it runs `equals` times).
+  // Only a literal range of the wrong length fails, so `range(0, 5)`, `range(n)` and a list all pass.
+  range_iterations(c, r, code) {
+    if (actionsOf(r).filter((a) => a.t === c.action).length === c.equals) return true;
+    const m = /\brange\(\s*(-?\d+)\s*(?:,\s*(-?\d+)\s*(?:,\s*(-?\d+)\s*)?)?\)/.exec(stripComments(code));
+    if (!m) return true;
+    const two = m[2] !== undefined;
+    const start = two ? Number(m[1]) : 0;
+    const stop = Number(two ? m[2] : m[1]);
+    const step = m[3] !== undefined ? Number(m[3]) : 1;
+    if (step === 0) return true;
+    const runs = step > 0 ? Math.ceil((stop - start) / step) : Math.ceil((start - stop) / -step);
+    return Math.max(0, runs) === c.equals;
   },
 
   code_lines_max(c, r, code) {
@@ -160,17 +206,29 @@ export const RULES = {
     return !actionsOf(r).some((a) => a.t === 'serve' && !a.ok);
   },
 
+  // Every serve() names the item as text, e.g. "durian", not a variable that happens to hold a number.
+  serve_item(c, r) {
+    const want = String(c.item ?? '').toLowerCase();
+    return actionsOf(r).every((a) => a.t !== 'serve' || String(a.item).toLowerCase() === want);
+  },
+
   // Every customer whose money covers `price` is served before the next customer is called
-  // (or before the run ends): catches `money > 15` when a customer has exactly RM15.
+  // (or before the run ends), as long as Robo still has stock (picked minus served):
+  // catches `money > 15` when a customer has exactly RM15, but not a correct program that
+  // calls more customers than it has durian.
   no_missed_sales(c, r) {
     const price = Number(c.price);
     let waiting = false;
+    let stock = 0;
     for (const a of actionsOf(r)) {
       if (a.t === 'customer') {
         if (waiting) return false;
-        waiting = isNum(a.money) && a.money >= price;
+        waiting = isNum(a.money) && a.money >= price && stock > 0;
+      } else if (a.t === 'pick' && a.ok) {
+        stock += 1;
       } else if (a.t === 'serve' && a.ok) {
         waiting = false;
+        stock = Math.max(0, stock - 1);
       }
     }
     return !waiting;

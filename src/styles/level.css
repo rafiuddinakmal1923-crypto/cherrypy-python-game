@@ -204,6 +204,22 @@
   list-style: none;
 }
 
+/* Scroll cue: the list fades out where more hints are cut off (data-more set in level.js). */
+.hints__list[data-more='below'] {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent);
+}
+
+.hints__list[data-more='above'] {
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 22px);
+  mask-image: linear-gradient(to bottom, transparent, #000 22px);
+}
+
+.hints__list[data-more='both'] {
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 22px, #000 calc(100% - 22px), transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 22px, #000 calc(100% - 22px), transparent);
+}
+
 .hint {
   display: flex;
   align-items: baseline;
@@ -323,7 +339,7 @@
 }
 
 .output-card__next {
-  margin-top: 10px;
+  flex: none; /* outside the scrolling message area, always whole (D4-1) */
 }
 
 .output-card__next[hidden] {
@@ -432,9 +448,7 @@
   min-width: 0;
   font: var(--type-heading-22);
   color: var(--color-ink);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere; /* wraps on narrow windows instead of "Barisan makan t…" (D4-4) */
 }
 
 .game-card__spacer {
@@ -677,14 +691,10 @@
   list-style: none;
 }
 
-/* Short screen (hints + a long message): the message scrolls, the test chips stay
-   pinned at the bottom of the Output card so they are never cut in half (D3-3). */
-.output-card__scroll > .chips {
-  position: sticky;
-  bottom: 0;
-  z-index: 1;
-  background: var(--color-surface);
-  box-shadow: 0 -6px 6px -4px rgba(0, 0, 0, 0.08);
+/* The test chips sit below the scrolling message area, never inside it: on short
+   screens the message scrolls and the chips stay whole, covering nothing (D3-3, D4-1). */
+.output-card__chips {
+  flex: none;
 }
 
 /* A chip is a button: it shows that test in the game view. */
@@ -989,9 +999,25 @@
     display: none;
   }
 
-  /* A shorter hints list (it scrolls) leaves the Output card room for the message. */
+  /* The list gets room for the newest hint (a code hint is about 140 px) and the
+     canvas gives up height instead; older hints fold to one line (focus or hover
+     opens them) and the list scrolls with a fade cue at the cut edge. */
   .hints {
-    max-height: min(19vh, 124px);
+    max-height: min(34vh, 212px);
+  }
+
+  /* Exactly the newest hint's height (set in level.js), so no room is wasted. */
+  .hints__list {
+    max-height: var(--hint-fit, none);
+  }
+
+  .hint:not(:last-child):not(:focus-within):not(:hover) .hint__text {
+    max-height: 1.5em;
+    overflow: hidden;
+  }
+
+  .hint:not(:last-child):not(:focus-within):not(:hover) .md-code {
+    display: none;
   }
 }
 

@@ -14,7 +14,7 @@
   },
   "task": {
     "en": "Use `if is_ripe():` so Robo only calls `pick()` when the fruit is ripe. An `if` asks a yes/no question. The indented line under it runs only when the answer is yes.",
-    "ms": "Guna `if is_ripe():` supaya Robo hanya panggil `pick()` bila buah masak. `if` tanya soalan ya/tidak. Baris berinden di bawahnya hanya jalan bila jawapannya ya."
+    "ms": "Guna `if is_ripe():` supaya Robo hanya panggil `pick()` bila buah masak. `if` tanya soalan ya/tidak. Baris di bawahnya yang ada 4 ruang kosong di depan hanya jalan bila jawapannya ya."
   },
   "api": [
     "print",

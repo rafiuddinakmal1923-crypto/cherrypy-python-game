@@ -288,10 +288,10 @@
   "login.err.name": "Sila taip nama anda.",
   "login.err.school": "Sila taip nama sekolah anda.",
   "login.err.class": "Sila taip kelas anda.",
-  "err.elif_no_condition": "`elif` perlukan soalan, contohnya `elif is_rotten():`.",
+  "err.elif_no_condition": "`elif` perlukan soalan, contohnya `elif state == \"raw\":`.",
   "err.while_wrong_bigger": "`{var}` jadi makin besar setiap pusingan, jadi `{cond}` kekal benar. Kecilkan: `{var} = {var} - {step}`.",
   "err.while_wrong_smaller": "`{var}` jadi makin kecil setiap pusingan, jadi `{cond}` kekal benar. Besarkan: `{var} = {var} + {step}`.",
-  "level.starterUnchanged": "Robo sedang tunggu kod anda. Tulis baris anda di bawah komen, kemudian tekan Run.",
+  "level.starterUnchanged": "Robo sedang tunggu kod anda. Tambah baris anda, kemudian tekan Jalankan.",
   "login.near.passed0": "belum ada level lulus",
   "login.near.passed1": "1 level lulus",
   "login.near.passedN": "{n} level lulus",
@@ -317,5 +317,13 @@
   "login.showAll": "Tunjuk semua ({n})",
   "map.backupWhy": "Simpan satu salinan supaya level anda tidak hilang jika PC ini dibersihkan.",
   "error.bodyUnsaved": "Perubahan terakhir anda mungkin belum disimpan di PC ini. Simpan fail sandaran dahulu, kemudian muat semula halaman.",
-  "error.toastUnsaved": "Ada yang tidak kena, dan simpanan ke PC ini gagal. Simpan fail sandaran sekarang."
+  "error.toastUnsaved": "Ada yang tidak kena, dan simpanan ke PC ini gagal. Simpan fail sandaran sekarang.",
+  "err.else_if": "Dalam Python, else-if ditulis sebagai satu perkataan: `elif`, contohnya `elif state == \"raw\":`.",
+  "err.capital_keyword": "Kata kunci Python semuanya huruf kecil: tulis `{kw}`, bukan `{word}`.",
+  "err.bad_gte": "Untuk \"lebih besar atau sama\", tulis `>=` (tanda `>` dahulu), bukan `=>`.",
+  "err.bad_lte": "Untuk \"lebih kecil atau sama\", tulis `<=` (tanda `<` dahulu), bukan `=<`.",
+  "err.mod_sign": "Python guna `%` untuk baki, bukan `mod`. Tulis `{a} % {b}`.",
+  "err.space_in_name": "Nama tak boleh ada ruang kosong. Guna garis bawah: `{name}`.",
+  "err.text_no_quotes": "Teks perlu tanda petik: `{name} = \"{text}\"`.",
+  "err.equals_statement": "Untuk simpan nilai, guna satu `=`: `{name} = {value}`. Dua `==` ialah soalan."
 }

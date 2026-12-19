@@ -115,6 +115,21 @@ const CASES = [
     'for over a whole-number variable', 'n = 3\nfor k in n:\n    print(k)', {}, 'for_number', 2,
     { var: 'k', what: 'n' },
   ],
+  ['text without quotes in an assignment', 'dish = Teh Tarik', {}, 'text_no_quotes', 1, { name: 'dish', text: 'Teh Tarik' }],
+  ['space in a variable name', 'nasi lemak = 3', {}, 'space_in_name', 1, { name: 'nasi_lemak' }],
+  ['space in a name inside a sum', 'total = nasi lemak * 2', {}, 'space_in_name', 1, { name: 'nasi_lemak' }],
+  ['mod instead of %', 'kuih = 7\nleft = kuih mod 3', {}, 'mod_sign', 2, { a: 'kuih', b: '3' }],
+  ['=> instead of >=', 'money = 5\nbill = 2\nif money => bill:\n    pass', {}, 'bad_gte', 3],
+  ['=< instead of <=', 'money = 5\nif money =< 9:\n    pass', {}, 'bad_lte', 2],
+  ['capital If', 'If 1 > 0:\n    pass', {}, 'capital_keyword', 1, { word: 'If', kw: 'if' }],
+  ['capital Else', 'x = 1\nif x == 2:\n    pass\nElse:\n    pass', {}, 'capital_keyword', 4, { word: 'Else', kw: 'else' }],
+  ['capital For', 'For i in range(3):\n    pass', {}, 'capital_keyword', 1, { word: 'For', kw: 'for' }],
+  ['capital While', 'While 1 > 2:\n    pass', {}, 'capital_keyword', 1, { word: 'While', kw: 'while' }],
+  ['capital Print without brackets', 'Print "x"', {}, 'capital_keyword', 1, { word: 'Print', kw: 'print' }],
+  ['else if', 'x = 1\nif x == 1:\n    pass\nelse if x == 2:\n    pass', {}, 'else_if', 4],
+  ['== used to store a value', 'price == 3', {}, 'equals_statement', 1, { name: 'price', value: '3' }],
+  ['== to store, with a comment', 'x = 1\nprice == 3  # RM', {}, 'equals_statement', 2, { name: 'price', value: '3' }],
+  ['no "did you mean print" for prit ==', 'if prit == 3:\n    pass', {}, 'name_undefined', 1, { name: 'prit' }],
   [
     'game command in an if', 'if is_ripe:\n    pick()', { api: ['is_ripe', 'pick'] },
     'bare_function', 1, { name: 'is_ripe' }, 'api',
@@ -127,7 +142,7 @@ describe('translate: real Pyodide errors, EN and BM', () => {
       it(`${label} -> ${key} (${lang})`, () => {
         const error = realError(code, opts);
         expect(error, 'run should fail').toBeTruthy();
-        const tOpts = { lang };
+        const tOpts = { lang, code };
         if (mode === 'student') tOpts.studentNames = namesFromCode(code);
         if (mode === 'api') tOpts.levelApi = opts.api;
         const r = translate(error, tOpts);
@@ -394,6 +409,36 @@ describe('while loop step and direction (C3-3, C3-4)', () => {
       expect(r.message).toContain('`tank = tank - 2`');
     });
   }
+  it('whileWrongWay ignores != and == loops (they do not say which way to go)', () => {
+    expect(whileWrongWay('tank = 9\nwhile tank != 0:\n    tank = tank - 3\n')).toBeNull();
+    expect(whileWrongWay('tank = 9\nwhile tank == 9:\n    tank = tank + 1\n')).toBeNull();
+  });
+
+  describe('while hints on a level whose concept is not while (the capstone)', () => {
+    const code = 'durian = 0\nfor i in range(10):\n    move()\nwhile durian > 0:\n    money = next_customer()\n    serve("durian", 1)\n';
+    for (const lang of ['en', 'ms']) {
+      it(`ActionLimit inside the while loop names the variable (${lang})`, () => {
+        const r = translate({ type: 'ActionLimit', message: 'x', line: 6, whileVar: 'durian' }, { lang, concept: 'capstone', code, solution: 'durian = durian - 1' });
+        expect(r.key).toBe('action_limit');
+        expect(r.message).toContain(expected(lang, 'while_cause', { var: 'durian', op: '-', step: 1 }));
+      });
+      it(`Timeout with a while loop whose variable never changes is while_stuck (${lang})`, () => {
+        const r = translate({ type: 'Timeout' }, { lang, concept: 'capstone', code, solution: 'durian = durian - 1' });
+        expect(r.key).toBe('while_stuck');
+        expect(r.params.var).toBe('durian');
+      });
+    }
+    it('an error in the for loop before the while loop is not blamed on the while loop', () => {
+      const r = translate({ type: 'RowEnd', message: 'x', line: 3, whileVar: 'durian' }, { concept: 'capstone', code });
+      expect(r.key).toBe('row_end');
+      expect(r.message).not.toContain('durian');
+    });
+    it('without a while loop nothing changes', () => {
+      const r = translate({ type: 'Timeout' }, { concept: 'capstone', code: 'for i in range(3):\n    move()\n' });
+      expect(r.key).toBe('timeout');
+    });
+  });
+
   it('whileWrongWay finds both directions and ignores correct loops', () => {
     expect(whileWrongWay('t = 9\nwhile t > 0:\n    t = t + 1\n')).toEqual({ var: 't', cond: 't > 0', want: '-' });
     expect(whileWrongWay('b = 9\nwhile b < 8:\n    b = b - 1\n')).toEqual({ var: 'b', cond: 'b < 8', want: '+' });

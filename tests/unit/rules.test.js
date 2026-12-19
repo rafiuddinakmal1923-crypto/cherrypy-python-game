@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { RULES, checkOne, codeLines } from '../../src/checker/rules.js';
+import { RULES, checkOne, codeLines, stripComments } from '../../src/checker/rules.js';
 
 /** Hand-built run result with defaults. */
 function res(over = {}) {
@@ -47,8 +47,8 @@ describe('checkOne', () => {
   it('exposes every documented rule', () => {
     expect(Object.keys(RULES).sort()).toEqual(
       [
-        'action_count', 'all_ripe_picked', 'changes_equal', 'code_contains', 'code_lines_max',
-        'no_bad_picks', 'no_bad_sales', 'no_missed_sales', 'picked_count', 'robot_at', 'state_equals',
+        'action_count', 'all_ripe_picked', 'changes_equal', 'code_contains', 'code_lines_max', 'code_not_contains',
+        'no_bad_picks', 'no_bad_sales', 'range_iterations', 'serve_item', 'no_missed_sales', 'picked_count', 'robot_at', 'state_equals',
         'stdout_contains', 'stdout_equals', 'stdout_not_empty', 'var_equals', 'var_type',
       ].sort(),
     );
@@ -275,6 +275,59 @@ describe('code_contains', () => {
   });
 });
 
+describe('code_contains ignores comments', () => {
+  it('a pattern that only appears in a comment does not count', () => {
+    expect(t('code_contains', { pattern: 'range\\(\\s*5\\s*\\)' }, res(), '# use range(5)\nrange(4)')).toBe(false);
+    expect(t('code_contains', { pattern: 'range\\(5\\)' }, res(), 'for i in range(5):  # five')).toBe(true);
+  });
+  it('keeps a # inside quotes', () => {
+    expect(stripComments('print("a # b")  # note')).toBe('print("a # b")  ');
+    expect(stripComments("x = '#'\n# all comment\ny = 1")).toBe("x = '#'\n\ny = 1");
+  });
+  it('code_not_contains is the opposite and honours flags', () => {
+    const bare = { pattern: '^\\s*count\\s*[-+]\\s*\\d+\\s*$', flags: 'm' };
+    expect(t('code_not_contains', bare, res(), 'if x:\n    count + 1\n')).toBe(false);
+    expect(t('code_not_contains', bare, res(), 'count = count + 1\n')).toBe(true);
+    expect(t('code_not_contains', bare, res(), '# count + 1\n')).toBe(true);
+  });
+});
+
+describe('range_iterations', () => {
+  const water = (n) => res({ actions: Array.from({ length: n }, () => ({ t: 'water' })) });
+  const c = { action: 'water', equals: 5 };
+  it('passes when the run did the action the right number of times, whatever the loop looks like', () => {
+    for (const code of ['for i in range(0, 5):', 'for i in range(1, 6):', 'n = 5\nfor i in range(n):', 'for i in [1,2,3,4,5]:']) {
+      expect(t('range_iterations', c, water(5), code)).toBe(true);
+    }
+  });
+  it('fails only for a literal range of the wrong length when the count is wrong', () => {
+    expect(t('range_iterations', c, water(4), 'for i in range(4):')).toBe(false);
+    expect(t('range_iterations', c, water(4), 'for i in range(1, 5):')).toBe(false);
+    expect(t('range_iterations', c, water(10), 'for i in range(10, 0, -1):')).toBe(false);
+    expect(t('range_iterations', c, water(5), 'for i in range(10, 0, -2):')).toBe(true);
+  });
+  it('passes (leaves it to the next check) when the loop length is right or unknown', () => {
+    expect(t('range_iterations', c, water(1), 'for i in range(5):\n    move()\nwater()')).toBe(true);
+    expect(t('range_iterations', c, water(3), 'n = 3\nfor i in range(n):')).toBe(true);
+  });
+  it('a range in a comment is ignored', () => {
+    expect(t('range_iterations', c, water(4), '# range(5)\nfor i in range(4):')).toBe(false);
+  });
+});
+
+describe('serve_item', () => {
+  const serve = (item) => res({ actions: [{ t: 'serve', item, qty: 1, ok: true }] });
+  it('passes for the right word (any case) and when nothing was served', () => {
+    expect(t('serve_item', { item: 'durian' }, serve('durian'))).toBe(true);
+    expect(t('serve_item', { item: 'durian' }, serve('Durian'))).toBe(true);
+    expect(t('serve_item', { item: 'durian' }, res())).toBe(true);
+  });
+  it('fails for a number or another item', () => {
+    expect(t('serve_item', { item: 'durian' }, serve(4))).toBe(false);
+    expect(t('serve_item', { item: 'durian' }, serve('teh tarik'))).toBe(false);
+  });
+});
+
 describe('code_lines_max', () => {
   it('passes at the limit and fails above it', () => {
     expect(t('code_lines_max', { max: 2 }, res(), 'a = 1\nb = 2\n# c\n')).toBe(true);
@@ -310,7 +363,9 @@ describe('changes_equal', () => {
 describe('no_missed_sales', () => {
   const cust = (money) => ({ t: 'customer', money });
   const sale = { t: 'serve', ok: true };
-  const m = (actions) => t('no_missed_sales', { price: 15 }, res({ actions }));
+  // Robo starts each run with five picked durian unless a test says otherwise.
+  const stocked = Array.from({ length: 5 }, () => ({ t: 'pick', ok: true }));
+  const m = (actions, stock = stocked) => t('no_missed_sales', { price: 15 }, res({ actions: [...stock, ...actions] }));
   it('passes when every customer who can pay is served', () => {
     expect(m([cust(20), sale, cust(10), cust(15), sale])).toBe(true);
     expect(m([])).toBe(true);
@@ -323,6 +378,18 @@ describe('no_missed_sales', () => {
   });
   it('a serve that was not ok does not count', () => {
     expect(m([cust(15), { t: 'serve', ok: false }, cust(5)])).toBe(false);
+  });
+  describe('stock', () => {
+    const pick = { t: 'pick', ok: true };
+    it('does not flag customers who arrive after the last durian was sold', () => {
+      expect(m([cust(20), sale, cust(15), sale, cust(30), cust(15), cust(40)], [pick, pick])).toBe(true);
+    });
+    it('still flags a missed sale while there is stock', () => {
+      expect(m([cust(20), sale, cust(15), cust(30), sale], [pick, pick])).toBe(false);
+    });
+    it('a failed pick adds no stock', () => {
+      expect(m([cust(20)], [{ t: 'pick', ok: false }])).toBe(true);
+    });
   });
 });
 

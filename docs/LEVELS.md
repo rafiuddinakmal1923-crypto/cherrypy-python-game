@@ -26,7 +26,11 @@ These are used by the levels below and must be implemented by `robo.py` and the 
 | Check rule | `changes_equal(values)` | The amounts passed to `give_change()` equal `values`, in order (±0.001) |
 | Check rule | `stdout_not_empty` | Anything other than whitespace was printed (level 1: empty `print("")` gets its own reason) |
 | Check rule | `no_bad_sales` | No `serve` to a customer who could not pay |
-| Check rule | `no_missed_sales(price)` | Every customer whose money is at least `price` is served (ok) before the next `next_customer()` call or the end of the run. Catches `money > 15` when a customer has exactly RM15 |
+| Check rule | `no_missed_sales(price)` | Every customer whose money is at least `price` is served (ok) before the next `next_customer()` call or the end of the run, **while Robo still has stock** (successful picks minus successful serves is above 0). Catches `money > 15` when a customer has exactly RM15, but never blames a correct program that calls more customers than it has durian |
+| Check rule | `code_contains(pattern, flags?)` | Now matches the code with `# comments` removed (a `#` inside quotes is kept), so `# use range(5)` is not code. Optional `flags` (`m`, `i`) |
+| Check rule | `code_not_contains(pattern, flags?)` | The opposite: fails when the (comment-free) code matches. Level 13 uses it for a bare `count + 1` line that stores nothing |
+| Check rule | `range_iterations(action, equals)` | Behavioural loop check. Passes when the run did `action` exactly `equals` times; otherwise it fails only if the first literal `range(...)` in the code (one, two or three whole-number arguments) does not run `equals` times. `range(0, 5)`, `range(n)` and a list therefore never get the range message; their wrong counts fall through to the next check |
+| Check rule | `serve_item(item)` | Every `serve()` names `item` as text (case-insensitive), so `serve(durian, 1)` with the number is caught |
 | Check option | `var_equals(..., ignoreCase)` | Case-insensitive, trimmed text comparison |
 | Level field | `reasons` | Per-level reason messages `{key: {en, ms}}` shown when a check fails |
 | Level field | `bonusSolution`, `checkpoint` | Reference bonus answer (tests, presenter panel); checkpoint levels prompt a backup save |
@@ -796,6 +800,7 @@ give_change(change)
 | Check | Scenario | Reason key |
 |---|---|---|
 | `action_count(action="customer", equals=3)` | all | `serve_all` |
+| `action_count(action="change", equals=3)` | all | `change_missing` |
 | `changes_equal(values=[2.5, 12.5, 0])` | rush | `change_wrong` |
 | `changes_equal(values=[42.5, 0.5, 2.5])` | rush2 | `change_wrong` |
 
@@ -855,6 +860,8 @@ takings = takings + bill
   give_change(change)
   ```
 
+- Expect **change_missing**: the formula is right, but the last customer gets no `give_change(...)` line.
+
 - Expect **change_wrong**:
 
   ```python
@@ -872,6 +879,7 @@ takings = takings + bill
 | Key | English | BM |
 |---|---|---|
 | `serve_all` | All 3 customers need to be served. Call `next_customer()` three times. | Ketiga-tiga pelanggan perlu dilayan. Panggil `next_customer()` tiga kali. |
+| `change_missing` | Robo must give change to every customer: one `give_change(...)` for each. | Robo mesti beri baki kepada setiap pelanggan: satu `give_change(...)` untuk setiap seorang. |
 | `change_wrong` | Some change is wrong. Change is money minus bill: `money - bill`. | Ada baki yang salah. Baki ialah duit tolak bil: `money - bill`. |
 | `bonus_takings` | Start with `takings = 0` and add `bill` after each customer. | Mula dengan `takings = 0` dan tambah `bill` selepas setiap pelanggan. |
 
@@ -887,7 +895,7 @@ World **dusun** · concept **if** · 6 min · line target 2 · API: `print()`, `
 *BM:* Pak Abu berkata: "Petik durian bila dah masak sahaja. Durian mentah tak sedap!"
 
 **Task.** Use `if is_ripe():` so Robo only calls `pick()` when the fruit is ripe. An `if` asks a yes/no question. The indented line under it runs only when the answer is yes.  
-*BM:* Guna `if is_ripe():` supaya Robo hanya panggil `pick()` bila buah masak. `if` tanya soalan ya/tidak. Baris berinden di bawahnya hanya jalan bila jawapannya ya.
+*BM:* Guna `if is_ripe():` supaya Robo hanya panggil `pick()` bila buah masak. `if` tanya soalan ya/tidak. Baris di bawahnya yang ada 4 ruang kosong di depan hanya jalan bila jawapannya ya.
 
 **Starter code**
 
@@ -1275,7 +1283,7 @@ for i in range(5):
 | Check | Scenario | Reason key |
 |---|---|---|
 | `code_contains(pattern="\\bfor\\b")` | all | `use_for` |
-| `code_contains(pattern="range\\(\\s*5\\s*\\)")` | all | `range_count` |
+| `range_iterations(action="water", equals=5)` | all | `range_count` |
 | `action_count(action="water", equals=5)` | all | `water_all` |
 | `robot_at(x=4)` | all | `not_at_end` |
 
@@ -1298,7 +1306,7 @@ for i in range(5):
 **Hints**
 
 1. `for i in range(5):` repeats the indented lines 5 times.
-   *BM:* `for i in range(5):` ulang baris yang diinden 5 kali.
+   *BM:* `for i in range(5):` ulang baris di bawahnya (yang ada 4 ruang kosong di depan) sebanyak 5 kali.
 2. Put `move()` and `water()` under the `for` line, each with 4 spaces.
    *BM:* Letak `move()` dan `water()` di bawah baris `for`, setiap satu dengan 4 ruang.
 3. Try:
@@ -1362,7 +1370,7 @@ for i in range(5):
 | Key | English | BM |
 |---|---|---|
 | `range_count` | There are 5 trees, so the loop should run 5 times: use `range(5)`. | Ada 5 pokok, jadi gelung patut jalan 5 kali: guna `range(5)`. |
-| `water_all` | Robo should water each tree once. Write `water()` once, indented (4 spaces) inside the loop. | Robo patut siram setiap pokok sekali. Tulis `water()` sekali sahaja, diinden (4 ruang) di dalam gelung. |
+| `water_all` | Robo should water each tree once. Write `water()` once, indented (4 spaces) inside the loop. | Robo patut siram setiap pokok sekali. Tulis `water()` sekali sahaja, dengan 4 ruang kosong di depan (tekan Tab), di dalam gelung. |
 | `not_at_end` | Robo should finish at the last tree. | Robo patut berhenti di pokok terakhir. |
 | `use_for` | Use a `for` loop instead of writing the lines 5 times. | Guna gelung `for` dan bukan tulis baris 5 kali. |
 | `bonus_print` | Inside the loop, `print(i + 1)` shows 1 to 5. | Dalam gelung, `print(i + 1)` papar 1 hingga 5. |
@@ -1551,12 +1559,15 @@ print(count, earnings)
 |---|---|---|
 | `all_ripe_picked()` | all | `missed_ripe` |
 | `no_bad_picks()` | all | `bad_pick` |
+| `code_not_contains(pattern="^\\s*count\\s*[-+]\\s*\\d+\\s*$", flags="m")` | all | `count_not_stored` |
 | `var_equals(name="count", value=4)` | rowA | `count_wrong` |
 | `var_equals(name="count", value=6)` | rowB | `count_wrong` |
 | `var_equals(name="earnings", value=60)` | rowA | `earnings_wrong` |
 | `var_equals(name="earnings", value=90)` | rowB | `earnings_wrong` |
 | `stdout_contains(text="60")` | rowA | `earnings_not_printed` |
 | `stdout_contains(text="90")` | rowB | `earnings_not_printed` |
+| `stdout_contains(text="4")` | rowA | `count_not_printed` |
+| `stdout_contains(text="6")` | rowB | `count_not_printed` |
 
 **Bonus.** Also count rotten durian in `rotten` (and throw them away).  
 *BM:* Kira juga durian busuk dalam `rotten` (dan buang).
@@ -1639,6 +1650,8 @@ print(count, earnings, rotten)
   ```
 
 - Expect **earnings_not_printed**: the solution, but ending with `print(count)` only.
+- Expect **count_not_stored**: `count + 1` on its own line, which works out a number but stores nothing.
+- Expect **count_not_printed**: the solution, but ending with `print(earnings)` only.
 
 **Reason messages**
 
@@ -1647,6 +1660,8 @@ print(count, earnings, rotten)
 | `missed_ripe` | Some ripe durian are still on the trees. | Masih ada durian masak di pokok. |
 | `bad_pick` | Robo tried to pick a durian that isn't ripe. | Robo cuba petik durian yang belum masak. |
 | `count_wrong` | `count` doesn't match the durian picked. Start `count = 0` before the loop, and add 1 inside the `if`. | `count` tak sama dengan durian dipetik. Mula `count = 0` sebelum gelung, dan tambah 1 dalam `if`. |
+| `count_not_stored` | `count + 1` works out a number but doesn't store it. Write `count = count + 1`. | `count + 1` mengira nombor tetapi tidak menyimpannya. Tulis `count = count + 1`. |
+| `count_not_printed` | Print the count too, not only the earnings: `print(count, earnings)`. | Print `count` juga, bukan `earnings` sahaja: `print(count, earnings)`. |
 | `earnings_not_printed` | Print `earnings` too: `print(count, earnings)`. | Print `earnings` juga: `print(count, earnings)`. |
 | `earnings_wrong` | `earnings` should be `count * 15`, worked out from `count`. | `earnings` sepatutnya `count * 15`, dikira daripada `count`. |
 | `bonus_rotten` | Start `rotten = 0`, and add 1 when `check()` says "rotten". | Mula `rotten = 0`, dan tambah 1 bila `check()` kata "rotten". |
@@ -1982,6 +1997,7 @@ print("Takings: RM", takings)
 |---|---|---|
 | `all_ripe_picked()` | all | `missed_ripe` |
 | `no_bad_picks()` | all | `bad_pick` |
+| `serve_item(item="durian")` | all | `serve_item` |
 | `no_bad_sales()` | all | `bad_sale` |
 | `no_missed_sales(price=15)` | all | `missed_sale` |
 | `action_count(action="serve", equals=6)` | dayA | `sales_count` |
@@ -2085,8 +2101,9 @@ print("Takings: RM", takings)
 |---|---|---|
 | `missed_ripe` | Some ripe durian are still on the trees. | Masih ada durian masak di pokok. |
 | `bad_pick` | Robo tried to pick a durian that isn't ripe. | Robo cuba petik durian yang belum masak. |
+| `serve_item` | Serve the word "durian" in quotes: `serve("durian", 1)`. | Layan perkataan "durian" dalam tanda petik: `serve("durian", 1)`. |
 | `bad_sale` | Robo sold a durian to someone who didn't have RM15. Check `money >= 15` first. | Robo jual durian kepada orang yang tiada RM15. Semak `money >= 15` dulu. |
-| `missed_sale` | A customer with exactly RM15 can pay, but Robo sent them away. Use `money >= 15` (greater than or equal to), not `money > 15`. | Pelanggan yang ada tepat RM15 mampu bayar, tetapi Robo menolaknya. Guna `money >= 15` (lebih besar atau sama), bukan `money > 15`. |
+| `missed_sale` | A customer with exactly RM15 can pay, but Robo sent them away. Check your comparison: RM15 is enough, so use `money >= 15`. | Pelanggan yang ada tepat RM15 mampu bayar, tetapi Robo menolaknya. Semak perbandingan anda: RM15 sudah cukup, jadi guna `money >= 15`. |
 | `sales_count` | Robo should sell every durian he picked: one per paying customer. | Robo patut jual semua durian yang dipetik: satu untuk setiap pelanggan yang bayar. |
 | `durian_left` | There is durian left over. Take 1 away from `durian` after each sale. | Masih ada durian berbaki. Tolak 1 daripada `durian` selepas setiap jualan. |
 | `takings_wrong` | `takings` should go up by 15 for each durian sold. | `takings` patut naik 15 untuk setiap durian dijual. |

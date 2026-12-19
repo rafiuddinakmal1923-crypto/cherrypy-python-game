@@ -227,10 +227,10 @@ export async function render(root, ctx, params = {}) {
                 <pre class="message__raw" id="python-raw" hidden></pre>
               </div>
             </div>
-            <button type="button" class="btn btn-primary output-card__next" hidden><span class="output-card__next-text"></span><span aria-hidden="true">→</span></button>
-            <ul class="chips" data-i18n-aria="level.tests"></ul>
             <p class="output-card__stuck" hidden></p>
           </div>
+          <button type="button" class="btn btn-primary output-card__next" hidden><span class="output-card__next-text"></span><span aria-hidden="true">→</span></button>
+          <ul class="chips output-card__chips" data-i18n-aria="level.tests"></ul>
         </section>
       </div>
     </div>
@@ -369,6 +369,43 @@ export async function render(root, ctx, params = {}) {
     hintsNote.hidden = hintsNote.textContent === '';
   }
 
+  /** Marks the list when hints are cut off above/below, so CSS can fade that edge. */
+  function updateHintCue() {
+    const above = hintsList.scrollTop > 2;
+    const below = hintsList.scrollTop + hintsList.clientHeight < hintsList.scrollHeight - 2;
+    if (above && below) hintsList.dataset.more = 'both';
+    else if (above) hintsList.dataset.more = 'above';
+    else if (below) hintsList.dataset.more = 'below';
+    else delete hintsList.dataset.more;
+  }
+  hintsList.addEventListener('scroll', updateHintCue);
+
+  /** Scrolls so the newest hint starts at the top of the list (whole hint if it fits). */
+  function showNewestHint() {
+    const items = hintsList.querySelectorAll('.hint');
+    const newest = items[items.length - 1];
+    if (!newest) return;
+    hintsList.style.removeProperty('--hint-fit');
+    hintsList.style.setProperty('--hint-fit', `${Math.ceil(newest.getBoundingClientRect().height)}px`);
+    hintsList.scrollTop += newest.getBoundingClientRect().top - hintsList.getBoundingClientRect().top;
+    updateHintCue();
+  }
+  /** Same, again after the layout settles (the story strip folds, hints open). */
+  function showNewestHintSoon() {
+    showNewestHint();
+    requestAnimationFrame(() => requestAnimationFrame(showNewestHint));
+  }
+
+  // The window or panel changed size (zoom, rotate): keep the newest hint in view.
+  if (typeof ResizeObserver !== 'undefined') {
+    let lastH = 0;
+    new ResizeObserver(() => {
+      if (hintsPanel.hidden || hintsList.clientHeight === lastH) return;
+      lastH = hintsList.clientHeight;
+      showNewestHint();
+    }).observe(hintsList);
+  }
+
   function renderHints() {
     const lang = getLang();
     const { opened } = hintState();
@@ -379,6 +416,7 @@ export async function render(root, ctx, params = {}) {
         <div class="hint__text">${renderMini(pickText(h, lang))}</div>
       </li>`).join('');
     hintsList.scrollTop = scroll;
+    updateHintCue();
     markEnglish(hintsList);
     hintBtn.setAttribute('aria-expanded', String(!hintsPanel.hidden));
     renderHintFoot();
@@ -397,15 +435,18 @@ export async function render(root, ctx, params = {}) {
     renderHints();
     const items = hintsList.querySelectorAll('.hint');
     const newest = items[items.length - 1];
-    newest?.scrollIntoView({ block: 'nearest' });
     newest?.focus({ preventScroll: true });
+    showNewestHintSoon();
   }
 
   function setHintsOpen(open) {
     hintsPanel.hidden = !open;
     screen.dataset.hints = open ? 'open' : 'closed';
     if (open && hintState().opened === 0) openNextHint();
-    else renderHints();
+    else {
+      renderHints();
+      if (open) showNewestHintSoon();
+    }
   }
   hintBtn.addEventListener('click', () => setHintsOpen(hintsPanel.hidden));
   $('.hints__close').addEventListener('click', () => {

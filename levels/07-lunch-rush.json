@@ -61,6 +61,12 @@
       "reason": "serve_all"
     },
     {
+      "rule": "action_count",
+      "action": "change",
+      "equals": 3,
+      "reason": "change_missing"
+    },
+    {
       "rule": "changes_equal",
       "values": [
         2.5,
@@ -119,12 +125,20 @@
     {
       "code": "bill = 7.50\nmoney = next_customer()\ngive_change(bill - money)\nmoney = next_customer()\ngive_change(bill - money)\nmoney = next_customer()\ngive_change(bill - money)\n",
       "expectFail": "change_wrong"
+    },
+    {
+      "code": "bill = 7.50\nmoney = next_customer()\nchange = money - bill\ngive_change(change)\nmoney = next_customer()\nchange = money - bill\ngive_change(change)\nmoney = next_customer()\nchange = money - bill\n",
+      "expectFail": "change_missing"
     }
   ],
   "reasons": {
     "serve_all": {
       "en": "All 3 customers need to be served. Call `next_customer()` three times.",
       "ms": "Ketiga-tiga pelanggan perlu dilayan. Panggil `next_customer()` tiga kali."
+    },
+    "change_missing": {
+      "en": "Robo must give change to every customer: one `give_change(...)` for each.",
+      "ms": "Robo mesti beri baki kepada setiap pelanggan: satu `give_change(...)` untuk setiap seorang."
     },
     "change_wrong": {
       "en": "Some change is wrong. Change is money minus bill: `money - bill`.",

@@ -48,8 +48,9 @@
       "reason": "use_for"
     },
     {
-      "rule": "code_contains",
-      "pattern": "range\\(\\s*5\\s*\\)",
+      "rule": "range_iterations",
+      "action": "water",
+      "equals": 5,
       "reason": "range_count"
     },
     {
@@ -80,7 +81,7 @@
   "hints": [
     {
       "en": "`for i in range(5):` repeats the indented lines 5 times.",
-      "ms": "`for i in range(5):` ulang baris yang diinden 5 kali."
+      "ms": "`for i in range(5):` ulang baris di bawahnya (yang ada 4 ruang kosong di depan) sebanyak 5 kali."
     },
     {
       "en": "Put `move()` and `water()` under the `for` line, each with 4 spaces.",
@@ -122,7 +123,7 @@
     },
     "water_all": {
       "en": "Robo should water each tree once. Write `water()` once, indented (4 spaces) inside the loop.",
-      "ms": "Robo patut siram setiap pokok sekali. Tulis `water()` sekali sahaja, diinden (4 ruang) di dalam gelung."
+      "ms": "Robo patut siram setiap pokok sekali. Tulis `water()` sekali sahaja, dengan 4 ruang kosong di depan (tekan Tab), di dalam gelung."
     },
     "not_at_end": {
       "en": "Robo should finish at the last tree.",

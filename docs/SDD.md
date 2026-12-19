@@ -277,8 +277,11 @@ One file per level: `levels/NN-slug.json`. Text fields are objects with `en` and
 | `all_ripe_picked` | — | Every ripe tree in the row was picked |
 | `robot_at` | `x` | Robo's final position |
 | `state_equals` | `path`, `value` | A value in `finalState`, e.g. `basket.length` |
-| `code_contains` | `pattern` (regex) | Student code uses the required construct |
-| `no_missed_sales` | `price` | Every customer with money >= price is served before the next `next_customer()` (or the run ends) |
+| `code_contains` | `pattern` (regex), `flags?` | Student code uses the required construct. `# comments` are removed first |
+| `code_not_contains` | `pattern`, `flags?` | The opposite of `code_contains` (comments removed first) |
+| `range_iterations` | `action`, `equals` | Passes if the run did `action` `equals` times; else fails only when the first literal `range(...)` in the code does not run `equals` times (see LEVELS.md "Extensions") |
+| `serve_item` | `item` | Every `serve()` names `item` as text (case-insensitive) |
+| `no_missed_sales` | `price` | Every customer with money >= price is served before the next `next_customer()` (or the run ends) while Robo still has stock (picks minus serves > 0) |
 | `code_lines_max` | `max` | Non-empty, non-comment lines ≤ max |
 
 Each failed check returns its `reason` key; the page shows `t("reason." + key)` with the scenario label. The **first** failed check in level order is shown, so feedback stays focused.

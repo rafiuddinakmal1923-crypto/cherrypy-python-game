@@ -110,6 +110,11 @@
       "reason": "bad_pick"
     },
     {
+      "rule": "serve_item",
+      "item": "durian",
+      "reason": "serve_item"
+    },
+    {
       "rule": "no_bad_sales",
       "reason": "bad_sale"
     },
@@ -196,6 +201,10 @@
     {
       "code": "durian = 0\nfor i in range(10):\n    move()\n    if is_ripe():\n        pick()\n        durian = durian + 1\ntakings = 0\nwhile durian > 0:\n    money = next_customer()\n    if money > 15:\n        serve(\"durian\", 1)\n        durian = durian - 1\n        takings = takings + 15\n",
       "expectFail": "missed_sale"
+    },
+    {
+      "code": "durian = 0\nfor i in range(10):\n    move()\n    if is_ripe():\n        pick()\n        durian = durian + 1\ntakings = 0\nwhile durian > 0:\n    money = next_customer()\n    if money >= 15:\n        serve(durian, 1)\n        durian = durian - 1\n        takings = takings + 15\n",
+      "expectFail": "serve_item"
     }
   ],
   "reasons": {
@@ -207,13 +216,17 @@
       "en": "Robo tried to pick a durian that isn't ripe.",
       "ms": "Robo cuba petik durian yang belum masak."
     },
+    "serve_item": {
+      "en": "Serve the word \"durian\" in quotes: `serve(\"durian\", 1)`.",
+      "ms": "Layan perkataan \"durian\" dalam tanda petik: `serve(\"durian\", 1)`."
+    },
     "bad_sale": {
       "en": "Robo sold a durian to someone who didn't have RM15. Check `money >= 15` first.",
       "ms": "Robo jual durian kepada orang yang tiada RM15. Semak `money >= 15` dulu."
     },
     "missed_sale": {
-      "en": "A customer with exactly RM15 can pay, but Robo sent them away. Use `money >= 15` (greater than or equal to), not `money > 15`.",
-      "ms": "Pelanggan yang ada tepat RM15 mampu bayar, tetapi Robo menolaknya. Guna `money >= 15` (lebih besar atau sama), bukan `money > 15`."
+      "en": "A customer with exactly RM15 can pay, but Robo sent them away. Check your comparison: RM15 is enough, so use `money >= 15`.",
+      "ms": "Pelanggan yang ada tepat RM15 mampu bayar, tetapi Robo menolaknya. Semak perbandingan anda: RM15 sudah cukup, jadi guna `money >= 15`."
     },
     "sales_count": {
       "en": "Robo should sell every durian he picked: one per paying customer.",

@@ -113,9 +113,10 @@ html.presenter .toast {
   min-height: var(--touch);
 }
 
+/* No height cap: the whole solution shows and the panel itself scrolls, so the
+   projector never shows half an answer (D4-3). */
 .presenter-solution {
-  min-height: 0;
-  max-height: calc(46vh / var(--presenter-scale, 1));
+  flex: none;
   display: flex;
 }
 

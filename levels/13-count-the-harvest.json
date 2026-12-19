@@ -78,6 +78,12 @@
       "reason": "bad_pick"
     },
     {
+      "rule": "code_not_contains",
+      "pattern": "^\\s*count\\s*[-+]\\s*\\d+\\s*$",
+      "flags": "m",
+      "reason": "count_not_stored"
+    },
+    {
       "rule": "var_equals",
       "name": "count",
       "value": 4,
@@ -116,6 +122,18 @@
       "text": "90",
       "scenario": "rowB",
       "reason": "earnings_not_printed"
+    },
+    {
+      "rule": "stdout_contains",
+      "text": "4",
+      "scenario": "rowA",
+      "reason": "count_not_printed"
+    },
+    {
+      "rule": "stdout_contains",
+      "text": "6",
+      "scenario": "rowB",
+      "reason": "count_not_printed"
     }
   ],
   "bonus": {
@@ -160,6 +178,14 @@
     {
       "code": "count = 0\nfor i in range(8):\n    move()\n    if is_ripe():\n        pick()\n        count = count + 1\nearnings = count * 15\nprint(count)\n",
       "expectFail": "earnings_not_printed"
+    },
+    {
+      "code": "count = 0\nfor i in range(8):\n    move()\n    if is_ripe():\n        pick()\n        count + 1\nearnings = count * 15\nprint(count, earnings)\n",
+      "expectFail": "count_not_stored"
+    },
+    {
+      "code": "count = 0\nfor i in range(8):\n    move()\n    if is_ripe():\n        pick()\n        count = count + 1\nearnings = count * 15\nprint(earnings)\n",
+      "expectFail": "count_not_printed"
     }
   ],
   "reasons": {
@@ -186,6 +212,14 @@
     "bonus_rotten": {
       "en": "Start `rotten = 0`, and add 1 when `check()` says \"rotten\".",
       "ms": "Mula `rotten = 0`, dan tambah 1 bila `check()` kata \"rotten\"."
+    },
+    "count_not_stored": {
+      "en": "`count + 1` works out a number but doesn't store it. Write `count = count + 1`.",
+      "ms": "`count + 1` mengira nombor tetapi tidak menyimpannya. Tulis `count = count + 1`."
+    },
+    "count_not_printed": {
+      "en": "Print the count too, not only the earnings: `print(count, earnings)`.",
+      "ms": "Print `count` juga, bukan `earnings` sahaja: `print(count, earnings)`."
     }
   }
 }

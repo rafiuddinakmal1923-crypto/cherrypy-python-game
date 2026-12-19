@@ -119,6 +119,34 @@ def run(code, level, setup):
     return {"stdout": out.getvalue(), "actions": w.actions, "vars": simple, "x": w.x, "trees": w.trees, "error": err}
 
 
+def strip_comments(code):
+    """Student code with `# comments` removed (a # inside quotes is kept)."""
+    out = []
+    for line in code.splitlines():
+        quote = None
+        i = 0
+        while i < len(line):
+            ch = line[i]
+            if quote:
+                if ch == "\\":
+                    i += 1
+                elif ch == quote:
+                    quote = None
+            elif ch in "\"'":
+                quote = ch
+            elif ch == "#":
+                line = line[:i]
+                break
+            i += 1
+        out.append(line)
+    return "\n".join(out)
+
+
+def _regex_flags(c):
+    f = c.get("flags", "")
+    return (re.M if "m" in f else 0) | (re.I if "i" in f else 0)
+
+
 def code_lines(code):
     return len([l for l in code.splitlines() if l.strip() and not l.strip().startswith("#")])
 
@@ -162,7 +190,26 @@ def check_one(c, r, code):
     if rule == "robot_at":
         return r["x"] == c["x"]
     if rule == "code_contains":
-        return re.search(c["pattern"], code) is not None
+        return re.search(c["pattern"], strip_comments(code), _regex_flags(c)) is not None
+    if rule == "code_not_contains":
+        return re.search(c["pattern"], strip_comments(code), _regex_flags(c)) is None
+    if rule == "range_iterations":
+        if sum(1 for a in acts if a["t"] == c["action"]) == c["equals"]:
+            return True
+        m = re.search(r"\brange\(\s*(-?\d+)\s*(?:,\s*(-?\d+)\s*(?:,\s*(-?\d+)\s*)?)?\)", strip_comments(code))
+        if not m:
+            return True
+        two = m.group(2) is not None
+        start = int(m.group(1)) if two else 0
+        stop = int(m.group(2) if two else m.group(1))
+        step = int(m.group(3)) if m.group(3) is not None else 1
+        if step == 0:
+            return True
+        runs = -(-(stop - start) // step) if step > 0 else -(-(start - stop) // -step)
+        return max(0, runs) == c["equals"]
+    if rule == "serve_item":
+        want = str(c["item"]).lower()
+        return all(a["t"] != "serve" or str(a["item"]).lower() == want for a in acts)
     if rule == "code_lines_max":
         return code_lines(code) <= c["max"]
     if rule == "changes_equal":
@@ -172,13 +219,17 @@ def check_one(c, r, code):
         return not any(a["t"] == "serve" and not a["ok"] for a in acts)
     if rule == "no_missed_sales":
         waiting = False
+        stock = 0
         for a in acts:
             if a["t"] == "customer":
                 if waiting:
                     return False
-                waiting = isinstance(a["money"], (int, float)) and a["money"] >= c["price"]
+                waiting = isinstance(a["money"], (int, float)) and a["money"] >= c["price"] and stock > 0
+            elif a["t"] == "pick" and a["ok"]:
+                stock += 1
             elif a["t"] == "serve" and a["ok"]:
                 waiting = False
+                stock = max(0, stock - 1)
         return not waiting
     raise ValueError(f"unknown rule {rule}")
 

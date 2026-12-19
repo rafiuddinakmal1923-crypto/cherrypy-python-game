@@ -203,9 +203,22 @@ export function translate(error, options) {
       const builtins = SUGGESTABLE_BUILTINS.filter((b) => b[0] === first);
       const names = [...new Set([...mine, ...api, ...SUGGESTABLE_BUILTINS, ...CASE_ONLY])];
       const sameLetters = names.find((c) => c !== params.name && c.toLowerCase() === params.name.toLowerCase());
-      const suggest =
+      let suggest =
         sameLetters ?? suggestName(params.name, [...new Set([...mine, ...api, ...builtins])]);
-      if (suggest) {
+      // `price == 3` or `prit = 3`: the student is storing or comparing a value, so a game command
+      // or built-in is never the fix; only one of their own names is.
+      const src = codeLine(code, line);
+      const before = new RegExp(`^\\s*${params.name}\\s*==(?!=)\\s*([^#]*?)\\s*(?:#.*)?$`).exec(src);
+      if (before) {
+        key = 'equals_statement';
+        params.value = before[1] || '0';
+        suggest = null;
+      } else if (suggest && !mine.includes(suggest) && new RegExp(`\\b${params.name}\\s*==?(?!=)`).test(src)) {
+        suggest = null;
+      }
+      if (before) {
+        // key is already equals_statement
+      } else if (suggest) {
         key = suggest.toLowerCase() === params.name.toLowerCase() ? 'name_case' : 'name_typo';
         params.suggest = suggest;
       } else {
@@ -214,15 +227,16 @@ export function translate(error, options) {
     }
   }
   if (key === 'timeout' && concept === 'while') key = 'timeout_while';
-  // A loop that never changes its variable, or changes it the wrong way: name it (while levels only).
+  // A loop that never changes its variable, or changes it the wrong way: name it. On a while level
+  // always; on any other level (the capstone) when the code has a while loop and the error is in it.
   let cause = null;
-  if (concept === 'while' && ['timeout_while', 'row_end', 'action_limit'].includes(key)) {
+  if (['timeout', 'timeout_while', 'row_end', 'action_limit'].includes(key) && inWhileLoop(code, concept, key, line)) {
     const v = (typeof e.whileVar === 'string' && e.whileVar) || whileVariable(code);
     if (v) {
       params.var = v;
       params.op = whileStep(code, v);
       params.step = solutionStep(solution, v);
-      if (key === 'timeout_while') key = 'while_stuck';
+      if (key === 'timeout_while' || key === 'timeout') key = 'while_stuck';
       else cause = 'while_cause';
     } else {
       const wrong = whileWrongWay(code);
@@ -249,6 +263,45 @@ export function translate(error, options) {
   let message = format(lang, key, params);
   if (cause) message += ` ${format(lang, cause, params)}`;
   return { key, line, params, message, raw };
+}
+
+/**
+ * One line (1-based) of the student's code, or '' when there is none.
+ * @param {string} code
+ * @param {number|null} line
+ * @returns {string}
+ */
+function codeLine(code, line) {
+  if (typeof code !== 'string' || line == null) return '';
+  return code.split(/\r?\n/)[line - 1] ?? '';
+}
+
+/**
+ * Whether the while-loop hints apply: on a `while` level always; elsewhere only when the code has a
+ * while loop and the error is a timeout or happened on a line inside that loop (so a RowEnd in an
+ * earlier `for` loop never blames the while loop).
+ * @param {string} code
+ * @param {string} concept
+ * @param {string} key
+ * @param {number|null} line
+ * @returns {boolean}
+ */
+function inWhileLoop(code, concept, key, line) {
+  if (concept === 'while') return key !== 'timeout';
+  if (typeof code !== 'string') return false;
+  const lines = code.split(/\r?\n/);
+  const at = lines.findIndex((l) => /^\s*while\b.*:\s*(#.*)?$/.test(l));
+  if (at < 0) return false;
+  if (key === 'timeout') return true;
+  if (line == null) return false;
+  const indent = (l) => /^\s*/.exec(l)[0].length;
+  let end = at;
+  for (let i = at + 1; i < lines.length; i++) {
+    if (lines[i].trim() === '') continue;
+    if (indent(lines[i]) <= indent(lines[at])) break;
+    end = i;
+  }
+  return line - 1 >= at && line - 1 <= end;
 }
 
 /**
@@ -302,6 +355,8 @@ export function whileWrongWay(code) {
   const text = body.join('\n');
   const cond = lines[at].replace(/^\s*while\b/, '').replace(/:\s*(#.*)?$/, '').trim();
   const bare = cond.replace(/(["']).*?\1/g, '');
+  // Only `<`, `<=`, `>`, `>=` say which way the variable must go; `!=` and `==` do not.
+  if (!/[<>]/.test(bare)) return null;
   const names = [...bare.matchAll(/([A-Za-z_][A-Za-z0-9_]*)(\s*\()?/g)]
     .filter((m) => !m[2] && !COND_WORDS.has(m[1]))
     .map((m) => m[1]);

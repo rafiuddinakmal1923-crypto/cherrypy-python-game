@@ -288,10 +288,10 @@
   "login.err.name": "Please type your name.",
   "login.err.school": "Please type your school.",
   "login.err.class": "Please type your class.",
-  "err.elif_no_condition": "`elif` needs a question, like `elif is_rotten():`.",
+  "err.elif_no_condition": "`elif` needs a question, like `elif state == \"raw\":`.",
   "err.while_wrong_bigger": "`{var}` gets bigger each time round, so `{cond}` stays true. Make it smaller: `{var} = {var} - {step}`.",
   "err.while_wrong_smaller": "`{var}` gets smaller each time round, so `{cond}` stays true. Make it bigger: `{var} = {var} + {step}`.",
-  "level.starterUnchanged": "Robo is waiting for your code. Write your lines under the comments, then press Run.",
+  "level.starterUnchanged": "Robo is waiting for your code. Add your lines, then press Run.",
   "login.near.passed0": "no levels passed yet",
   "login.near.passed1": "1 level passed",
   "login.near.passedN": "{n} levels passed",
@@ -317,5 +317,13 @@
   "login.showAll": "Show all ({n})",
   "map.backupWhy": "Save a copy so you don't lose your levels if this PC is cleared.",
   "error.bodyUnsaved": "Your last changes may not be saved on this PC. Save a backup file first, then reload the page.",
-  "error.toastUnsaved": "Something went wrong, and saving to this PC is failing. Save a backup file now."
+  "error.toastUnsaved": "Something went wrong, and saving to this PC is failing. Save a backup file now.",
+  "err.else_if": "Python writes else-if as one word: `elif`, like `elif state == \"raw\":`.",
+  "err.capital_keyword": "Python keywords are lowercase: write `{kw}`, not `{word}`.",
+  "err.bad_gte": "To say \"greater than or equal\", write `>=` (the `>` comes first), not `=>`.",
+  "err.bad_lte": "To say \"less than or equal\", write `<=` (the `<` comes first), not `=<`.",
+  "err.mod_sign": "Python uses `%` for the remainder, not `mod`. Write `{a} % {b}`.",
+  "err.space_in_name": "Names can't have spaces. Use an underscore instead: `{name}`.",
+  "err.text_no_quotes": "Text needs quotes: `{name} = \"{text}\"`.",
+  "err.equals_statement": "To store a value, use one `=`: `{name} = {value}`. Two `==` asks a question."
 }
