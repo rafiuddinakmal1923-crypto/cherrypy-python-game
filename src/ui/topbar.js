@@ -1,7 +1,8 @@
 // Top bar (UI.md §3): 56 px pandan bar with brand, context text, star total,
-// EN/BM toggle, and "Switch student" (map) or a Map link (level screen).
+// sound and music switches, EN/BM toggle, and "Switch student" (map) or a Map link (level screen).
 import { t, onLangChange } from '../i18n/i18n.js';
 import { createLangToggle } from './lang-toggle.js';
+import { createAudioToggles } from './audio-toggles.js';
 import { DEFAULT_IDS } from '../store/unlock.js';
 
 /** Stars on offer: three per level (Passed, Short code, Bonus). */
@@ -39,12 +40,15 @@ export function createTopbar(ctx, { context = () => '', showSwitch = true, showM
     <span class="topbar__context"></span>
     <span class="topbar__spacer"></span>
     <span class="topbar__stars"><span class="topbar__star" aria-hidden="true">★</span><span class="topbar__stars-text"></span></span>
+    <span class="topbar__audio"></span>
     <span class="topbar__toggle"></span>
     ${showMap ? '<a class="btn btn-on-pandan topbar__map" href="#/map"></a>' : ''}
     ${showSwitch ? '<button type="button" class="btn btn-on-pandan topbar__switch"></button>' : ''}`;
 
   const toggle = createLangToggle({ variant: 'pandan' });
   el.querySelector('.topbar__toggle').replaceWith(toggle.el);
+  const audioToggles = createAudioToggles();
+  el.querySelector('.topbar__audio').replaceWith(audioToggles.el);
   const ctxEl = el.querySelector('.topbar__context');
   const starsEl = el.querySelector('.topbar__stars-text');
 
@@ -65,7 +69,7 @@ export function createTopbar(ctx, { context = () => '', showSwitch = true, showM
   }
 
   refresh();
-  const unsubs = [onLangChange(refresh), ctx.store.subscribe(refresh), toggle.destroy];
+  const unsubs = [onLangChange(refresh), ctx.store.subscribe(refresh), toggle.destroy, audioToggles.destroy];
   return {
     el,
     refresh,

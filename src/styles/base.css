@@ -167,6 +167,7 @@ samp,
 }
 
 .btn-on-pandan:focus-visible,
+.audio-toggle__btn:focus-visible,
 .lang-toggle--pandan .lang-toggle__pill:focus-visible {
   outline-color: var(--color-surface);
 }
@@ -279,6 +280,41 @@ samp,
 
 .lang-toggle--light .lang-toggle__pill {
   color: var(--color-pandan-dark);
+}
+
+/* ---------- Sound and music switches (top bar, next to EN/BM) ---------- */
+.audio-toggle {
+  display: inline-flex;
+  gap: 0;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--color-pandan-dark);
+}
+
+.audio-toggle__btn {
+  display: inline-grid;
+  place-items: center;
+  min-width: 36px;
+  height: 30px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-surface);
+  cursor: pointer;
+}
+
+.audio-toggle__btn[aria-pressed='true'] {
+  background: var(--color-surface);
+  color: var(--color-pandan-dark);
+}
+
+.audio-toggle__btn[aria-pressed='false']:hover {
+  background: var(--color-pandan);
+}
+
+.audio-toggle__btn[aria-pressed='true'] .audio-toggle__slash {
+  display: none;
 }
 
 /* ---------- Top bar (UI.md §3) ---------- */
@@ -493,6 +529,11 @@ samp,
 
   .topbar__context {
     display: none;
+  }
+
+  .audio-toggle__btn {
+    min-width: 30px;
+    padding: 0 5px;
   }
 }
 

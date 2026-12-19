@@ -8,6 +8,7 @@ For the people who run the 4-hour CherryPy session (UTP, 15–17 Jan 2027). Abou
 2. Start `start.bat` on **one PC first**: wait for "Python is ready", log in, run level 1, close the browser, start again. You should land on the same address and see the same student.
 3. Starting `start.bat` again is safe: if the game runs it just reopens it. **If you copied a NEW bundle onto a PC, close the old small "Robo Pak Abu server" window first** (or restart the PC). Otherwise start.bat tells you an old copy is still running. Never close that window during the session.
 4. Check that Downloads is writable and the projector PC works at 1920×1080.
+5. Sound is off by default (the speaker and music-note buttons in the top bar). With 80 PCs in one room keep it off or use headphones; the projector PC can turn music on.
 
 ## Roles
 

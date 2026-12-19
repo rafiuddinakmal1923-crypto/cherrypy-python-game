@@ -8,6 +8,7 @@ import { createTopbar } from '../ui/topbar.js';
 import { openDialog } from '../ui/dialog.js';
 import { pakAbuAvatar, iconLock } from '../ui/art.js';
 import { triggerBackup, backupPrompt } from '../app/backup.js';
+import { play } from '../audio/audio.js';
 import { escapeHtml } from '../ui/mini-markdown.js';
 import { DEFAULT_IDS, syncStatuses, facilitatorUnlock, checkPin } from '../store/unlock.js';
 import { awardBadges } from '../store/badges.js';
@@ -162,6 +163,7 @@ function openPinDialog(host, ctx, upTo, returnFocus, track) {
           q.levels = res.progress.levels;
         });
         store.saveNow();
+        play('unlock');
       }
     }
     handle.close('action');

@@ -18,6 +18,7 @@ import { parseLevelId } from './screens/level-view.js';
 import { loadLevels } from './levels/loader.js';
 import { canEnterLevel } from './presenter/presenter-logic.js';
 import { installPresenter } from './presenter/presenter.js';
+import { initAudio } from './audio/audio.js';
 
 const DEFAULT_CONFIG = { defaultLang: 'en', runTimeoutMs: 5000 };
 
@@ -242,6 +243,7 @@ async function boot() {
   router.onChange(updateTitle);
   onLangChange(updateTitle);
   ctx.presenter = installPresenter(ctx);
+  initAudio();
   await router.start();
 }
 

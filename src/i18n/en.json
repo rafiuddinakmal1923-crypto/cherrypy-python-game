@@ -327,5 +327,10 @@
   "err.mod_sign": "Python uses `%` for the remainder, not `mod`. Write `{a} % {b}`.",
   "err.space_in_name": "Names can't have spaces. Use an underscore instead: `{name}`.",
   "err.text_no_quotes": "Text needs quotes: `{name} = \"{text}\"`.",
-  "err.equals_statement": "To store a value, use one `=`: `{name} = {value}`. Two `==` asks a question."
+  "err.equals_statement": "To store a value, use one `=`: `{name} = {value}`. Two `==` asks a question.",
+  "audio.group": "Sound",
+  "audio.sfx.on": "Sound effects: on",
+  "audio.sfx.off": "Sound effects: off",
+  "audio.music.on": "Music: on",
+  "audio.music.off": "Music: off"
 }

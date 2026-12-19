@@ -105,6 +105,7 @@ flowchart LR
 | Hints | `src/screens/level.js` (hint panel) | Tiered unlock rules | FR-22 |
 | Badges | `src/store/badges.js` | Awards concept badges from passed levels | FR-25 |
 | Report generator | `src/report/report.js`, `template.html`, `print.css` | Builds the self-contained HTML, the .py export, the print view | FR-29–33 |
+| Audio | `src/audio/audio.js`, `sounds.js`, `music.js`, `src/ui/audio-toggles.js` | Sound effects and a looping soundtrack, synthesised with Web Audio (no audio files, no fetch). One lazily created `AudioContext`, created or resumed only from a click on a top-bar switch. `play(name)` is silent when the switch is off or Web Audio is missing. The music uses a look-ahead scheduler (25 ms timer, 0.12 s window) on the audio clock and pauses on `visibilitychange`. Both switches default off; the choice is in `sessionStorage['cherrypy.audio.v1']` only | UI.md §6a |
 | Presenter mode | `src/presenter/presenter.js` | Shortcut `Ctrl+Shift+P`, PIN check, 150% scale, solution panel | FR-37 |
 | Facilitator unlock | `src/presenter/unlock.js` | PIN dialog from the level padlock | FR-08 |
 | Config | `public/config.json` | PIN, default language, timeouts | FR-38 |
@@ -507,6 +508,7 @@ cherrypy-python-game/
 │   ├── game/ (renderer.js, gerai.js, dusun.js)
 │   ├── store/ (store.js, badges.js)
 │   ├── report/ (report.js, template.html, print.css)
+│   ├── audio/ (audio.js, sounds.js, music.js)
 │   └── presenter/ (presenter.js, unlock.js)
 ├── tests/
 │   ├── unit/        # checker, translator, store

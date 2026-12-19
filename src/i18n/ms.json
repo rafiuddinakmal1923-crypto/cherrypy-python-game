@@ -327,5 +327,10 @@
   "err.mod_sign": "Python guna `%` untuk baki, bukan `mod`. Tulis `{a} % {b}`.",
   "err.space_in_name": "Nama tak boleh ada ruang kosong. Guna garis bawah: `{name}`.",
   "err.text_no_quotes": "Teks perlu tanda petik: `{name} = \"{text}\"`.",
-  "err.equals_statement": "Untuk simpan nilai, guna satu `=`: `{name} = {value}`. Dua `==` ialah soalan."
+  "err.equals_statement": "Untuk simpan nilai, guna satu `=`: `{name} = {value}`. Dua `==` ialah soalan.",
+  "audio.group": "Bunyi",
+  "audio.sfx.on": "Kesan bunyi: buka",
+  "audio.sfx.off": "Kesan bunyi: tutup",
+  "audio.music.on": "Muzik: buka",
+  "audio.music.off": "Muzik: tutup"
 }

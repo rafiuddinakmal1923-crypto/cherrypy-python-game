@@ -60,7 +60,8 @@ Radii: 12 px buttons and inputs, 16 px cards, 20 px form card, 24 px dialog, 999
 |---|---|---|
 | Button | Style = Primary, Secondary, Accent · Label | Real `<button>` or `<a>`; verb-first labels |
 | Level node | State = Passed, Current, Locked · Number, Stars, Label | 60 px disc; Current has a 4 px ink ring; Locked shows a padlock and is a non-interactive element with `aria-label` |
-| Top bar | Context, Stars | 56 px, pandan; brand, context, star total, EN/BM toggle, Map link on the level screen |
+| Top bar | Context, Stars | 56 px, pandan; brand, context, star total, Sound and Music switches, EN/BM toggle, Map link on the level screen |
+| Sound / Music switches | On or off, each | Two icon buttons (speaker, music note) in a pandan-dark pill left of EN/BM; `aria-pressed`, name and tooltip "Sound effects: off/on", "Music: off/on" (BM "Kesan bunyi", "Muzik"). **Both off on every new session**; the choice is kept in `sessionStorage` only. The slash on the icon shows "off". Same pill style and focus ring as the EN/BM toggle; slightly smaller at 760 px and below. See §7a. |
 | Text field | Label, Placeholder | Visible label above, 2 px border, max 40 characters |
 | Report row | Level, Concept, Stars, Status | Used in the report card table |
 
@@ -160,6 +161,13 @@ These are the i18n keys to create first; level text comes from the level files.
 | `banner.saveFailed` | Saving to this PC failed: please save a backup file. | Gagal simpan di PC ini: sila simpan fail sandaran. |
 
 BM wording should be read once by a native speaker on the team before freeze (CR-04).
+
+## 6a. Sound and music (top bar switches)
+
+- Two independent switches, **Sound effects** and **Music**, both off by default on every new session (`sessionStorage` key `cherrypy.audio.v1`, so a fresh launch on a shared lab PC is silent). Nothing starts by itself: turning a switch on is a click. If a tab is reloaded with a switch left on, it shows on, and the music starts at the first click or key press.
+- Effects (all soft, short, under 0.8 s, never a buzzer): `run` (blip on Run), `pass` (rising arpeggio), `notYet` (gentle two notes when a run does not pass or hits an error), `star` (sparkle, once per newly earned star), `hint` (chime when a hint opens), `unlock` (flourish when the facilitator unlocks levels).
+- Music: one calm, original 16-bar loop, quiet, pauses while the tab is hidden. Presenter mode follows the same switches.
+- Strings: `audio.group`, `audio.sfx.on/off`, `audio.music.on/off` in `en.json` and `ms.json`.
 
 ## 7. Accessibility
 

@@ -20,6 +20,7 @@ import { awardBadges } from '../store/badges.js';
 import { canOpenLevel } from '../store/unlock.js';
 import { MAX_CODE } from '../store/store.js';
 import { triggerBackup } from '../app/backup.js';
+import { play } from '../audio/audio.js';
 import { badgeLine, needsCheckpoint } from './map-view.js';
 import {
   pickText, scenarioChips, runOutcome, describeOutcome, applyRun, showStuckLine, announceText,
@@ -433,6 +434,7 @@ export async function render(root, ctx, params = {}) {
       });
     }
     renderHints();
+    play('hint');
     const items = hintsList.querySelectorAll('.hint');
     const newest = items[items.length - 1];
     newest?.focus({ preventScroll: true });
@@ -670,6 +672,7 @@ export async function render(root, ctx, params = {}) {
     }
     if (python.state.phase !== 'ready') return;
     running = true;
+    play('run');
     syncRun();
     const code = editor.getCode();
     saveCode(code);
@@ -705,6 +708,16 @@ export async function render(root, ctx, params = {}) {
     showScenario(outcome?.shownScenarioId ?? shownId);
     renderHintFoot();
     announce(outcome ? describeOutcome(outcome, level, { lang: getLang(), code, t }) : null, outcome);
+
+    // Sounds follow the Sound effects switch (play() is silent when it is off).
+    if (outcome?.kind === 'passed') {
+      play('pass');
+      // One sparkle per star earned for the first time, after the pass arpeggio.
+      const earned = ['passed', 'short', 'bonus'].filter((k) => newly?.[k]).length;
+      for (let i = 0; i < earned; i += 1) setTimeout(() => inst.alive && play('star'), 650 + i * 350);
+    } else {
+      play('notYet');
+    }
 
     if (outcome?.kind === 'error') {
       const d = describeOutcome(outcome, level, { lang: getLang(), code, t });
