@@ -33,8 +33,10 @@ import {
 
 /** How often time on the level is added to the store while the screen is open. */
 const TIME_SAVE_MS = 30_000;
-/** Longest wait for the replay before the Level passed dialog opens anyway. */
+/** Longest wait for the replay before the Continue button shows anyway. */
 const PASS_WAIT_MS = 6_000;
+/** Shortest time the student sees Robo's run and the output before Continue shows. */
+const PASS_MIN_MS = 1_500;
 
 let current = null; // the live screen instance: { alive, cleanups }
 let speed = 1; // replay speed (1 or 2); kept across levels
@@ -135,7 +137,11 @@ export async function render(root, ctx, params = {}) {
   let rawOpen = false;
   let passDialog = null; // { handle, fill }
   let checkpointDialog = null; // { handle, fill, timer }
-  let pendingPass = null; // { timer, off } while the passed dialog waits for the replay
+  let pendingPass = null; // { timer, off } while Continue waits for the replay
+  // After a pass: Continue shows once the replay has played (passReady); it opens the
+  // Level passed dialog, and after that dialog (passSeen) the card button goes on.
+  let passReady = false;
+  let passSeen = false;
   let shownId = level.scenarios?.[0]?.id ?? null; // scenario in the game view
 
   const screen = document.createElement('div');
@@ -572,8 +578,11 @@ export async function render(root, ctx, params = {}) {
     chipsEl.innerHTML = chips.map((c) => `
       <li class="chips__item"><button type="button" class="chip" data-id="${escapeHtml(c.id)}" data-state="${c.state}" aria-pressed="false">${chipHtml(c, lang)}</button></li>`).join('');
     // After a pass the way forward stays in the card, even if the dialog was closed.
-    nextCardBtn.hidden = outcome?.kind !== 'passed';
-    nextCardBtn.querySelector('.output-card__next-text').textContent = t(level.id >= 16 ? 'pass.toReport' : 'pass.next');
+    // It waits for the replay, so the student sees what Robo did first.
+    nextCardBtn.hidden = !(outcome?.kind === 'passed' && passReady);
+    nextCardBtn.querySelector('.output-card__next-text').textContent = !passSeen
+      ? t('pass.continue')
+      : t(level.id >= 16 ? 'pass.toReport' : 'pass.next');
     stuckEl.hidden = !(showStuckLine(failedRuns) && outcome && outcome.kind !== 'passed');
     stuckEl.textContent = stuckEl.hidden ? '' : t('level.stuck');
     syncChips();
@@ -587,7 +596,10 @@ export async function render(root, ctx, params = {}) {
     if (needsCheckpoint(level) && !readOnly) openCheckpointDialog();
     else ctx.go(passNextHash(level.id));
   }
-  nextCardBtn.addEventListener('click', goNext);
+  nextCardBtn.addEventListener('click', () => {
+    if (passSeen) goNext();
+    else if (!passDialog) openPassDialog();
+  });
 
   msgToggle.addEventListener('click', () => {
     rawOpen = !rawOpen;
@@ -643,15 +655,29 @@ export async function render(root, ctx, params = {}) {
   }
   inst.cleanups.push(cancelPendingPass);
 
-  /** Open the Level passed dialog when the replay ends (at most PASS_WAIT_MS later). */
-  function openPassAfterReplay() {
+  /**
+   * Show Continue once the replay ends and at least PASS_MIN_MS have passed (at most
+   * PASS_WAIT_MS if the replay never reports back). Nothing opens by itself: the student
+   * watches Robo and reads the output, then chooses Continue.
+   */
+  function showContinueAfterReplay() {
     cancelPendingPass();
-    const openNow = () => {
+    const started = Date.now();
+    const reveal = () => {
       cancelPendingPass();
-      // Not if the student has started editing since Run: the dialog would grab their keys.
-      if (inst.alive && !passDialog && last?.outcome?.kind === 'passed' && editor.getCode() === last.code) openPassDialog();
+      if (!inst.alive || last?.outcome?.kind !== 'passed') return;
+      passReady = true;
+      renderOutput();
     };
-    pendingPass = { timer: setTimeout(openNow, PASS_WAIT_MS), off: game.onDone(openNow) };
+    const onDone = () => {
+      const wait = PASS_MIN_MS - (Date.now() - started);
+      if (wait <= 0) reveal();
+      else if (pendingPass) {
+        clearTimeout(pendingPass.timer);
+        pendingPass.timer = setTimeout(reveal, wait);
+      }
+    };
+    pendingPass = { timer: setTimeout(reveal, PASS_WAIT_MS), off: game.onDone(onDone) };
   }
 
   /** One short sentence for screen readers per run (the Output card is not a live region). */
@@ -696,6 +722,8 @@ export async function render(root, ctx, params = {}) {
     if (!inst.alive) return;
 
     rawOpen = false;
+    passReady = false;
+    passSeen = false;
     if (!outcome) {
       last = { internal: true };
     } else {
@@ -723,7 +751,7 @@ export async function render(root, ctx, params = {}) {
       const d = describeOutcome(outcome, level, { lang: getLang(), code, t });
       if (d.line != null && editor.getCode() === code) editor.setErrorLine(d.line);
     } else if (outcome?.kind === 'passed') {
-      openPassAfterReplay();
+      showContinueAfterReplay();
     }
   }
   runBtn.addEventListener('click', run);
@@ -788,12 +816,15 @@ export async function render(root, ctx, params = {}) {
       labelledBy: 'pass-title',
       // On the heading, not a button: a stray Enter or Space cannot skip the dialog.
       initialFocus: dialog.querySelector('.pass-modal__title'),
-      returnFocus: () => runBtn,
+      // Back to the card's Next level button (Run if it is not shown).
+      returnFocus: () => (nextCardBtn.hidden ? runBtn : nextCardBtn),
       onClose: () => {
         passDialog = null;
       },
     });
     passDialog = { handle, fill };
+    passSeen = true;
+    renderOutput();
 
     bonusBtn.addEventListener('click', () => {
       handle.close('action', null);

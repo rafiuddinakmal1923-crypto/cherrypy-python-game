@@ -39,12 +39,17 @@ test('login, pass level 1, reload keeps progress, export report and code', async
   await expect(page).toHaveURL(/#\/map$/);
   await expect(page.getByText('0 / 48 stars')).toBeVisible();
 
-  // 2. Level 1: write the solution, Run, pass dialog.
+  // 2. Level 1: write the solution, Run, watch Robo, Continue, pass dialog.
   await page.getByRole('link', { name: 'Continue level 1' }).click();
   await expect(page).toHaveURL(/#\/level\/1$/);
   await setEditorCode(page, CODE);
   await page.getByRole('button', { name: 'Run', exact: true }).click();
   const dialog = page.getByRole('dialog');
+  // The dialog never opens by itself: the student sees the run, then chooses Continue.
+  const cont1 = page.getByRole('button', { name: 'Continue', exact: true });
+  await expect(cont1).toBeVisible({ timeout: 60_000 });
+  await expect(dialog).toHaveCount(0);
+  await cont1.click();
   await expect(dialog.getByRole('heading', { name: 'Level 1 passed!' })).toBeVisible({ timeout: 60_000 });
   await expect(dialog.getByRole('img', { name: '2 of 3 stars' })).toBeVisible();
   await expect(dialog.getByText('Progress saved on this PC')).toBeVisible();

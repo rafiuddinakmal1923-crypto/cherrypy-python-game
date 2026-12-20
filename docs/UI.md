@@ -92,6 +92,7 @@ Radii: 12 px buttons and inputs, 16 px cards, 20 px form card, 24 px dialog, 999
 - **Hints panel:** opens under the story strip. Hint 1 always; hints 2 and 3 unlock one at a time: hint 2 after one failed run or 60 seconds on the level, hint 3 after two failed runs or 120 seconds. Render inline code and fenced code blocks from the hint text (a tiny Markdown subset: `` `code` `` and ```` ``` ```` blocks only).
 
 ### 4.4 Level passed (modal): Figma frame 4
+- Never opens by itself. After a passing run the student first sees Robo's replay and the Output card ("Level passed", what was printed, green test chips). Once the replay has finished, and at least 1.5 s after Run (at most 6 s if the replay never reports back), a primary **Continue** button appears in the Output card; it opens this dialog. After the dialog has been opened, the same card button reads **Next level** (**See your report card** after level 16). Closing the dialog returns focus to it.
 - Scrim; dialog 620 px: celebrating Robo, "Level <n> passed!", one-line summary, three stars, a row per star (Passed, Short code with the line target, Bonus with its task; dashed border while not earned), badge line, **Try the bonus** and **Next level**, "Progress saved on this PC".
 - New badge earned: replace the badge line with the badge chip and "New badge: <name>".
 - After levels 7 and 13 (checkpoints), **Next level** first opens the **Checkpoint save** dialog: "Save a backup so your progress is safe" with **Save backup now** (downloads the file) and **Later**.
